@@ -1,0 +1,92 @@
+/******************************************************************************
+ * main.c - The main function of Atlas7 Demo
+ *
+ * Copyright Cambridge Silicon Radio Limited 2015.
+ *
+ ******************************************************************************/
+
+/* Scheduler include files. */
+#include "FreeRTOS.h"
+#include "task.h"
+#include "queue.h"
+#include "croutine.h"
+
+/* Library include files. */
+#include "soc_irq.h"
+#include "core_cm3.h"
+
+/* platform include files */
+#include "io.h"
+
+#include "soc_clkc.h"
+#include "soc_timer.h"
+#include "soc_uart.h"
+
+#include "debug.h"
+
+/*-----------------------------------------------------------*/
+/* if configUSE_IDLE_HOOK == 1, IDLE will call this function*/
+void vApplicationIdleHook( void )
+{
+	/* The co-routines are executed in the idle task using the idle task
+	hook. */
+	for( ;; )
+	{
+		vCoRoutineSchedule();
+	}
+}
+
+/*-----------------------------------------------------------*/
+extern unsigned int Vectors;
+/*-----------------------------------------------------------*/
+void prvSetupHardware( void )
+{
+	/* IPC need this clk */
+	clkc_enable_audmscm_nocr();
+
+	/* OTP need this clk */
+	clkc_enable_gnssm_io();
+
+	/* IOCTOP & TIMER need this clk */
+	clkc_enable_audmscm_io();
+
+	/* enable ioc_top */
+	clkc_enable_ioc_top_io();
+
+	/* enable timer */
+	clkc_enable_timer_io();
+
+	/* Write Vector table to SCB */
+	SCB->VTOR = (unsigned int)(&Vectors);
+
+	os_timer_init(configSOC_IO_CLK, 0);
+
+	/* tell A7, M3 is ready */
+	clkc_set_m3_ready_flags();
+
+#if 0
+	/* Wait A7 ready */
+	clkc_check_a7_ready_flags();
+#endif
+
+	/* clear flag register */
+	clkc_clr_m3_ready_flags();
+	clkc_clr_a7_ready_flags();
+
+	atlas7_uart_init(configCLI_BAUD_RATE, configSOC_IO_CLK);
+}
+
+void Main(void)
+{
+	/* Setup the ports used by the demo and the clock. */
+	prvSetupHardware();
+
+	DebugMsg("FreeRTOS main entry\r\n");
+
+	/* Start the scheduler running the tasks and co-routines just created. */
+	vTaskStartScheduler();
+
+	/* Should not get here unless we did not have enough memory to start the
+	scheduler. */
+	while ( 1 );
+}

@@ -1,0 +1,17 @@
+#*****************************************************************************
+# system.mk - Rules for building the system code
+#
+# Copyright Cambridge Silicon Radio Limited 2015.
+#
+#*****************************************************************************
+
+# Add MACROs to CFLAGS
+CFLAGS+=-D CONFIG_SYSRTC_IO_BRIDGE -D CONFIG_PWRC_IO_BRIDGE
+
+# Virtual Path for Compiler
+VPATH += ${DIR_PROJECT}/system
+
+# Objects for device drivers
+OBJS += ${COMPILER}/handler.o
+OBJS += ${COMPILER}/timer.o
+OBJS += ${COMPILER}/uart.o

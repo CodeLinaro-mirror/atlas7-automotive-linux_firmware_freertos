@@ -1,0 +1,136 @@
+/******************************************************************************
+#
+# standalone.ld - Linker script for applications using startup.S and libs
+#
+# Copyright (c) 2014 Cambridge Silicon Radio Limited, a CSR plc group company
+#
+# Software License Agreement
+#
+# THIS SOFTWARE IS PROVIDED "AS IS".  NO WARRANTIES, WHETHER EXPRESS, IMPLIED
+# OR STATUTORY, INCLUDING, BUT NOT LIMITED TO, IMPLIED WARRANTIES OF
+# MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE APPLY TO THIS SOFTWARE.
+# CSR SHALL NOT, IN ANY CIRCUMSTANCES, BE LIABLE FOR SPECIAL, INCIDENTAL, OR
+# CONSEQUENTIAL DAMAGES, FOR ANY REASON WHATSOEVER.
+#
+#
+#*****************************************************************************/
+MEMORY
+{
+	FLASH (rx) : ORIGIN = 0x0fe00000, LENGTH = 64K
+	DDRRAM (rwx) : ORIGIN = 0x0fe08000, LENGTH = 960K
+	SPRAM (rwx) : ORIGIN = 0x17e00000, LENGTH = 32K
+	RETAIN (rwx) : ORIGIN = 0x17e08000, LENGTH = 32K
+}
+
+REGION_ALIAS("REGION_TEXT", FLASH);
+REGION_ALIAS("REGION_RODATA", FLASH);
+REGION_ALIAS("REGION_DATA", DDRRAM);
+REGION_ALIAS("REGION_BSS", DDRRAM);
+
+/*
+ * REGION_SPRAM can store the data & code after DRAM power off.
+ * For example, hiberation operating code.
+ */
+REGION_ALIAS("REGION_SPRAM", SPRAM);
+
+/*
+ * REGION_RETAIN can store the data & code after SPRAM power off.
+ * For example, wake up code.
+ */
+REGION_ALIAS("REGION_RETAIN", RETAIN);
+
+
+_m3_rom_start_addr = ORIGIN(FLASH);
+_m3_rom_size = LENGTH(FLASH);
+
+_m3_ddr_start_addr = ORIGIN(DDRRAM);
+_m3_ddr_size = LENGTH(DDRRAM);
+
+_m3_spram_start_addr = ORIGIN(SPRAM);
+_m3_spram_size = LENGTH(SPRAM);
+
+_m3_retain_start_addr = ORIGIN(RETAIN);
+_m3_retain_size = LENGTH(RETAIN);
+
+_m3_stack_size = 0x1000;	/* 4K for stack size */
+_m3_databss_max_size = 0x20000;	/* 128K for data and bss area */
+
+/* Place data & bss on DRAM */
+_m3_databss_start_addr = _m3_ddr_start_addr;
+
+/* Hibernation code & stack are placed on SPRAM */
+_m3_spram_section_addr = _m3_spram_start_addr + _m3_stack_size;
+
+/* Wake up code & recovery data are placed on RETAIN */
+_m3_retain_section_addr = _m3_retain_start_addr;
+
+SECTIONS
+{
+	.startup _m3_rom_start_addr :
+	{
+		KEEP(*(.text.Startup))
+		KEEP(*(.Vector))
+	} > FLASH
+
+	.text :
+	{
+		*(.text)
+		*(.rodata*)
+		*(.constdata*)
+		_etext = .;
+	} > FLASH
+
+	/* data and bss will be placed at SRAM */
+	.data _m3_databss_start_addr :
+	{
+		_data = .;
+		*(vtable)
+		*(.data)
+		_edata = .;
+	} > DDRRAM AT>FLASH
+
+	_data_size = SIZEOF(.data);
+	_data_load_start = LOADADDR(.data);
+
+	.bss :
+	{
+		_bss = .;
+		*(.bss)
+		_ebss = .;
+		. = ALIGN (8);
+		_end = .;
+	} > DDRRAM AT>FLASH
+
+	_data_bss_size = SIZEOF(.data) + SIZEOF(.bss);
+
+	.spram _m3_spram_section_addr :
+	{
+		_spram = .;
+		*(.spram)
+		. = ALIGN (8);
+		_espram = .;
+
+	} > SPRAM AT>FLASH
+
+	_spram_size = SIZEOF(.spram);
+	_spram_load_start = LOADADDR(.spram);
+	_stack_top_addr = _m3_spram_section_addr;
+
+	.retain _m3_retain_section_addr :
+	{
+		_retain = .;
+		*(.retain)
+		. = ALIGN (8);
+		_eretain = .;
+
+	} > RETAIN AT>FLASH
+
+	_retain_size = SIZEOF(.retain);
+	_retain_load_start = LOADADDR(.retain);
+}
+
+	/* end of allocated ram _end */
+PROVIDE( _HEAP_START = _end );
+
+	/* end of the heap -> align 8 byte */
+PROVIDE ( _HEAP_END = ALIGN(ORIGIN(DDRRAM) + LENGTH(DDRRAM) - 8 ,8) );
