@@ -1,0 +1,101 @@
+/******************************************************************************
+ * soc_pwrc.h - Register and bit definitions for the PWRC
+ *
+ * Copyright Cambridge Silicon Radio Limited 2015.
+ *
+ ******************************************************************************/
+#ifndef __ATLAS7_PWRC_H__
+#define __ATLAS7_PWRC_H__
+
+#ifdef CONFIG_PWRC_IO_BRIDGE
+/* If PWRC connect to IO Bridge, we have to use the offset only */
+#define _PWRC_BASE 0x0
+#else
+/* If PWRC connect to system bus, we can use the absolute address */
+#define _PWRC_BASE 0x18840000
+#endif
+
+#define A7DA_PWRC_PDN_CTRL_SET		(_PWRC_BASE + 0x3000)
+#define A7DA_PWRC_PDN_CTRL_CLR		(_PWRC_BASE + 0x3004)
+#define A7DA_PWRC_PON_STATUS		(_PWRC_BASE + 0x3008)
+#define A7DA_PWRC_TRIGGER_EN_SET	(_PWRC_BASE + 0x300C)
+#define A7DA_PWRC_TRIGGER_EN_CLR	(_PWRC_BASE + 0x3010)
+#define A7DA_PWRC_INT_MASK_SET		(_PWRC_BASE + 0x3014)
+#define A7DA_PWRC_INT_MASK_CLR		(_PWRC_BASE + 0x3018)
+#define A7DA_PWRC_INT_STATUS		(_PWRC_BASE + 0x301C)
+#define A7DA_PWRC_PIN_STATUS		(_PWRC_BASE + 0x3020)
+#define A7DA_PWRC_SPARE			(_PWRC_BASE + 0x3024)
+#define A7DA_PWRC_RTC_PLL_CTRL		(_PWRC_BASE + 0x3028)
+#define A7DA_PWRC_GPIO3_DEBUG		(_PWRC_BASE + 0x3034)
+#define A7DA_PWRC_RTC_NOC_PWRCTL_SET	(_PWRC_BASE + 0x3038)
+#define A7DA_PWRC_RTC_NOC_PWRCTL_CLR	(_PWRC_BASE + 0x303C)
+#define A7DA_PWRC_RTC_CAN_CTRL		(_PWRC_BASE + 0x3048)
+#define A7DA_PWRC_RTC_CAN_STATUS	(_PWRC_BASE + 0x304C)
+#define A7DA_PWRC_FSM_M3_CTRL		(_PWRC_BASE + 0x3050)
+#define A7DA_PWRC_FSM_STATE		(_PWRC_BASE + 0x3054)
+#define A7DA_PWRC_RTCLDO_REG		(_PWRC_BASE + 0x3058)
+#define A7DA_PWRC_GNSS_CTRL		(_PWRC_BASE + 0x305C)
+#define A7DA_PWRC_GNSS_STATUS		(_PWRC_BASE + 0x3060)
+#define A7DA_PWRC_XTAL_REG		(_PWRC_BASE + 0x3064)
+#define A7DA_PWRC_XTAL_LDO_MUX_SEL	(_PWRC_BASE + 0x3068)
+#define A7DA_PWRC_RTC_SW_RSTC_SET	(_PWRC_BASE + 0x306C)
+#define A7DA_PWRC_RTC_SW_RSTC_CLR	(_PWRC_BASE + 0x3070)
+#define A7DA_PWRC_POWER_SW_CTRL_SET	(_PWRC_BASE + 0x3074)
+#define A7DA_PWRC_POWER_SW_CTRL_CLR	(_PWRC_BASE + 0x3078)
+#define A7DA_PWRC_RTC_DCOG		(_PWRC_BASE + 0x307C)
+#define A7DA_PWRC_M3_MEMORIES		(_PWRC_BASE + 0x3080)
+#define A7DA_PWRC_CAN0_MEMORY		(_PWRC_BASE + 0x3084)
+#define A7DA_PWRC_RTC_GNSS_MEMORY	(_PWRC_BASE + 0x3088)
+#define A7DA_PWRC_M3_CLK_EN		(_PWRC_BASE + 0x308C)
+#define A7DA_PWRC_CAN0_CLK_EN		(_PWRC_BASE + 0x3090)
+#define A7DA_PWRC_SPI0_CLK_EN		(_PWRC_BASE + 0x3094)
+#define A7DA_PWRC_RTC_SEC_CLK_EN	(_PWRC_BASE + 0x3098)
+#define A7DA_PWRC_RTC_NOC_CLK_EN	(_PWRC_BASE + 0x309C)
+
+/* The bits of A7DA_PWRC_RTC_NOC_PWRCTL_SET/CLR */
+#define PWRC_NOC_REGI_IDLE_REQ		0x0001
+#define PWRC_NOC_REGI_IDLE_ACK		0x0002
+#define PWRC_NOC_REGI_IDLE		0x0004
+#define PWRC_NOC_REGT_IDLE_REQ		0x0008
+#define PWRC_NOC_REGT_IDLE_ACK		0x0010
+#define PWRC_NOC_REGT_IDLE		0x0020
+#define PWRC_NOC_DRAMT_IDLE_REQ		0x0040
+#define PWRC_NOC_DRAMT_IDLE_ACK		0x0080
+#define PWRC_NOC_DRAMT_IDLE		0x0100
+#define PWRC_NOC_SECURITY_IDLE_REQ	0x0200
+#define PWRC_NOC_SECURITY_IDLE_ACK	0x0400
+#define PWRC_NOC_SECURITY_IDLE		0x0800
+#define PWRC_NOC_SPI0_IDLE_REQ		0x1000
+#define PWRC_NOC_SPI0_IDLE_ACK		0x2000
+#define PWRC_NOC_SPI0_IDLE		0x4000
+
+/* The values of A7DA_PWRC_FSM_STATE */
+#define PWRC_FSM_COLDBOOT_MODE		0x0
+#define PWRC_FSM_BEGIN_POWER_ON		0x1
+#define PWRC_FSM_MEM_ON			0x2
+#define PWRC_FSM_IO_ON			0x3
+#define PWRC_FSM_ANALOG_ON		0x4
+#define PWRC_FSM_CORE_ON		0x5
+#define PWRC_FSM_BOOT_RET_OFF		0x6
+#define PWRC_FSM_BOOT_RESET_OFF		0x7
+#define PWRC_FSM_NORMAL_MODE		0x8
+#define PWRC_FSM_PREPARE_RET		0x9
+#define PWRC_FSM_BEGIN_RET		0xA
+#define PWRC_FSM_RET_DONE		0xB
+#define PWRC_FSM_BEGIN_POWER_OFF	0xC
+#define PWRC_FSM_ONE_OFF		0xD
+#define PWRC_FSM_ANALOG_OFF		0xE
+#define PWRC_FSM_IO_OFF			0xF
+#define PWRC_FSM_MEM_OFF		0x10
+#define PWRC_FSM_CORE_OFF		0x11
+#define PWRC_FSM_BOOT_RESET_ON		0x12
+#define PWRC_FSM_PSAVING_MODE		0x13
+#define PWRC_FSM_PSAVING_MODE_M3	0x14
+#define PWRC_FSM_M3_RESET_OFF		0x15
+#define PWRC_FSM_M3_RESET_ON		0x16
+#define PWRC_FSM_CAN_ACTIVE		0x17
+#define PWRC_FSM_M3_ON			0x18
+#define PWRC_FSM_M3_OFF			0x19
+#define PWRC_FSM_START			0x1A
+
+#endif /* __ATLAS7_PWRC_H__ */
