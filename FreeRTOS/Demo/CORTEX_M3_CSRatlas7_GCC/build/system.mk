@@ -15,3 +15,4 @@ VPATH += ${DIR_PROJECT}/system
 OBJS += ${COMPILER}/handler.o
 OBJS += ${COMPILER}/timer.o
 OBJS += ${COMPILER}/uart.o
+OBJS += ${COMPILER}/iobridge.o
