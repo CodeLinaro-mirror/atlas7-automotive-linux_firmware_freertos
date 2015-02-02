@@ -11,6 +11,10 @@ CFLAGS+=-D CONFIG_ENABLE_TEST
 # Virtual Path for Compiler
 VPATH += ${DIR_PROJECT}/utils/test
 
+# Objects for register access test
+CFLAGS+=-D CONFIG_ENABLE_REGOPS_TEST
+OBJS += ${COMPILER}/regops_test.o
+
 # Objects for sysrtc test
 CFLAGS+=-D CONFIG_ENABLE_SYSRTC_TEST
 OBJS += ${COMPILER}/rtc_test.o
