@@ -18,3 +18,4 @@ OBJS += ${COMPILER}/timer.o
 OBJS += ${COMPILER}/uart.o
 OBJS += ${COMPILER}/gpio.o
 OBJS += ${COMPILER}/iobridge.o
+OBJS += ${COMPILER}/qspi.o

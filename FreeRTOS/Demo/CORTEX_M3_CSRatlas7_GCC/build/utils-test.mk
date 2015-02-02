@@ -15,3 +15,12 @@ VPATH += ${DIR_PROJECT}/utils/test
 CFLAGS+=-D CONFIG_ENABLE_SYSRTC_TEST
 OBJS += ${COMPILER}/rtc_test.o
 
+# Objects for pwrc test
+CFLAGS+=-D CONFIG_ENABLE_PWRC_TEST
+OBJS += ${COMPILER}/pwrc_test.o
+
+# Objects for QSPI test
+CFLAGS+=-D CONFIG_ENABLE_QSPI_TEST
+OBJS += ${COMPILER}/qspi_mem_lib.o
+OBJS += ${COMPILER}/qspi_mem.o
+
