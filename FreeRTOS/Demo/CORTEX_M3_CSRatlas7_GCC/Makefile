@@ -28,6 +28,9 @@ include build/system.mk
 # config file for canbus
 include build/canbus.mk
 
+# config file for rpmsg
+include build/rpmsg.mk
+
 # config file for utils
 include build/utils.mk
 

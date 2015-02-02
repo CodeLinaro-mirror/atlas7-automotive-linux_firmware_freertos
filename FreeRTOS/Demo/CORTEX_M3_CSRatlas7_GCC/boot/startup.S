@@ -61,6 +61,10 @@ Reset_Handler:
 .extern INT_TIMER_5_Handler
 .extern INT_SYSRTC_ALARM0_Handler
 .extern INT_SYSRTC_ALARM1_Handler
+.extern INT_IPC_TRGT2_INIT0_INTR1_Handler
+.extern INT_IPC_TRGT2_INIT0_INTR2_Handler
+.extern INT_IPC_TRGT2_INIT1_INTR1_Handler
+.extern INT_IPC_TRGT2_INIT1_INTR2_Handler
 .extern INT_CBUS0_Handler
 .extern INT_CBUS1_Handler
 

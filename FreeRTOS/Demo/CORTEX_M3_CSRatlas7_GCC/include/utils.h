@@ -7,6 +7,8 @@
 #ifndef __UTILS_H__
 #define __UTILS_H__
 
+int vTaskRemoteprocCreate(void);
+
 void vRegisterSampleCLICommands(void);
 
 #define mainUART_COMMAND_CONSOLE_STACK_SIZE     ( configMINIMAL_STACK_SIZE * 3UL )
