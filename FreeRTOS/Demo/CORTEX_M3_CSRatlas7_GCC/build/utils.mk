@@ -8,3 +8,5 @@
 # config file for cli
 include build/utils-cli.mk
 
+# config file for test utils
+include build/utils-test.mk

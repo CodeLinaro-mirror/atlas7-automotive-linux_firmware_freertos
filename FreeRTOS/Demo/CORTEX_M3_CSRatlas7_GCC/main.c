@@ -17,6 +17,7 @@
 
 /* platform include files */
 #include "io.h"
+#include "utils.h"
 
 #include "soc_clkc.h"
 #include "soc_timer.h"
@@ -60,6 +61,9 @@ void prvSetupHardware( void )
 	/* Write Vector table to SCB */
 	SCB->VTOR = (unsigned int)(&Vectors);
 
+	/* set priority grouping */
+	NVIC_SetPriorityGrouping(0x0);
+
 	os_timer_init(configSOC_IO_CLK, 0);
 
 	/* tell A7, M3 is ready */
@@ -84,6 +88,9 @@ void Main(void)
 	prvSetupHardware();
 
 	DebugMsg("FreeRTOS main entry\r\n");
+
+	vUARTCommandConsoleStart( mainUART_COMMAND_CONSOLE_STACK_SIZE, tskIDLE_PRIORITY + 1 );
+	vRegisterSampleCLICommands();
 
 	/* Start the scheduler running the tasks and co-routines just created. */
 	vTaskStartScheduler();
