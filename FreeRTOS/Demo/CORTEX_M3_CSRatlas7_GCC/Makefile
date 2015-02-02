@@ -25,6 +25,9 @@ include build/freertos-plus.mk
 # config file for system resource
 include build/system.mk
 
+# config file for canbus
+include build/canbus.mk
+
 # config file for utils
 include build/utils.mk
 

@@ -31,6 +31,11 @@ OBJS += ${COMPILER}/pwrc_test.o
 CFLAGS+=-D CONFIG_ENABLE_WATCHDOG_TEST
 OBJS += ${COMPILER}/watchdog_test.o
 
+# Objects for canbus test
+CFLAGS+=-D CONFIG_ENABLE_CANBUS_TEST
+OBJS += ${COMPILER}/canbus_test_lib.o
+OBJS += ${COMPILER}/canbus_test.o
+
 # Objects for QSPI test
 CFLAGS+=-D CONFIG_ENABLE_QSPI_TEST
 OBJS += ${COMPILER}/qspi_mem_lib.o

@@ -61,6 +61,8 @@ Reset_Handler:
 .extern INT_TIMER_5_Handler
 .extern INT_SYSRTC_ALARM0_Handler
 .extern INT_SYSRTC_ALARM1_Handler
+.extern INT_CBUS0_Handler
+.extern INT_CBUS1_Handler
 
 	.section .Vector,"a",%progbits
 	.align 7
