@@ -19,8 +19,14 @@ include build/boot.mk
 # config file for FreeRTOS
 include build/freertos.mk
 
+# config file for FreeRTOS-Plus
+include build/freertos-plus.mk
+
 # config file for system resource
 include build/system.mk
+
+# config file for utils
+include build/utils.mk
 
 # config file for main
 include build/main.mk

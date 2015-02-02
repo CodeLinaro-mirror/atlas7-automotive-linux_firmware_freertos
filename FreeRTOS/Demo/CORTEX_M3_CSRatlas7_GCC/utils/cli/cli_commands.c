@@ -1,0 +1,66 @@
+/******************************************************************************
+ * cli_commands.c - CLI commands for Atals7 Demo
+ *
+ * Copyright Cambridge Silicon Radio Limited 2015.
+ *
+ ******************************************************************************/
+/* Standard includes. */
+#include <stdint.h>
+#include <string.h>
+
+/* FreeRTOS includes. */
+#include <FreeRTOS.h>
+#include <task.h>
+
+/* FreeRTOS+CLI includes. */
+#include "FreeRTOS-Plus-CLI/FreeRTOS_CLI.h"
+
+#ifdef CONFIG_ENABLE_TEST
+extern CLI_Command_Definition_t *P_PWRC_CLI_Parameter;
+extern CLI_Command_Definition_t *P_IPC_CLI_Parameter;
+extern CLI_Command_Definition_t *P_REGOPS_CLI_Parameter;
+extern CLI_Command_Definition_t *P_RTC_CLI_Parameter;
+extern CLI_Command_Definition_t *P_WATCHDOG_CLI_Parameter;
+extern CLI_Command_Definition_t *P_CANBUS_RobusTestTest_CLI_Parameter;
+extern CLI_Command_Definition_t *P_CANBUS_TranMesTest_CLI_Parameter;
+extern CLI_Command_Definition_t *P_CANBUS_RetanTest_CLI_Parameter;
+extern CLI_Command_Definition_t *P_CANBUS_ArbTest_CLI_Parameter;
+#endif
+
+/*
+ * Registers the CLI commands defined within this file with the FreeRTOS+CLI
+ * command line interface.
+ */
+void vRegisterSampleCLICommands( void )
+{
+#ifdef CONFIG_ENABLE_TEST
+	/* Register all the command line commands defined immediately above. */
+#ifdef CONFIG_ENABLE_PWRC_TEST
+	FreeRTOS_CLIRegisterCommand( P_PWRC_CLI_Parameter );
+#endif
+
+#ifdef CONFIG_ENABLE_IPC_TEST
+	FreeRTOS_CLIRegisterCommand( P_IPC_CLI_Parameter );
+#endif
+
+#ifdef CONFIG_ENABLE_REGOPS_TEST
+	FreeRTOS_CLIRegisterCommand( P_REGOPS_CLI_Parameter );
+#endif
+
+#ifdef CONFIG_ENABLE_SYSRTC_TEST
+	FreeRTOS_CLIRegisterCommand( P_RTC_CLI_Parameter );
+#endif
+
+#ifdef CONFIG_ENABLE_WATCHDOG_TEST
+	FreeRTOS_CLIRegisterCommand( P_WATCHDOG_CLI_Parameter );
+#endif
+
+#ifdef CONFIG_ENABLE_CANBUS_TEST
+	FreeRTOS_CLIRegisterCommand( P_CANBUS_RobusTestTest_CLI_Parameter );
+	FreeRTOS_CLIRegisterCommand( P_CANBUS_TranMesTest_CLI_Parameter );
+	FreeRTOS_CLIRegisterCommand( P_CANBUS_RetanTest_CLI_Parameter );
+	FreeRTOS_CLIRegisterCommand( P_CANBUS_ArbTest_CLI_Parameter );
+#endif
+
+#endif
+}
