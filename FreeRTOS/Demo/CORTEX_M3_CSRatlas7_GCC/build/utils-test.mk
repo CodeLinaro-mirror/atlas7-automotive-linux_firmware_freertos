@@ -23,6 +23,10 @@ OBJS += ${COMPILER}/rtc_test.o
 CFLAGS+=-D CONFIG_ENABLE_PWRC_TEST
 OBJS += ${COMPILER}/pwrc_test.o
 
+# Objects for watchdog test
+CFLAGS+=-D CONFIG_ENABLE_WATCHDOG_TEST
+OBJS += ${COMPILER}/watchdog_test.o
+
 # Objects for QSPI test
 CFLAGS+=-D CONFIG_ENABLE_QSPI_TEST
 OBJS += ${COMPILER}/qspi_mem_lib.o
