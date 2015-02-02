@@ -21,6 +21,7 @@
 #include "soc_clkc.h"
 #include "soc_timer.h"
 #include "soc_uart.h"
+#include "soc_gpio.h"
 
 #include "debug.h"
 
@@ -73,6 +74,7 @@ void prvSetupHardware( void )
 	clkc_clr_m3_ready_flags();
 	clkc_clr_a7_ready_flags();
 
+	atlas7_gpio_rtcm_init();
 	atlas7_uart_init(configCLI_BAUD_RATE, configSOC_IO_CLK);
 }
 
