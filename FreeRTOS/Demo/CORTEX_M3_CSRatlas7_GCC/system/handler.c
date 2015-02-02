@@ -8,7 +8,6 @@
 #include "debug.h"
 
 #include "io.h"
-#include "soc_clkc.h"
 
 void __get_registers_from_stack(u32 *p_fault_stack_addr)
 {
@@ -82,3 +81,4 @@ void BusFault_Handler(void)
 {
 	DebugMsg("BusFault_Handler");
 }
+

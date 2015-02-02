@@ -64,6 +64,18 @@ void prvSetupHardware( void )
 	/* set priority grouping */
 	NVIC_SetPriorityGrouping(0x0);
 
+	/* Setup IPC interrupts' priority */
+	NVIC_SetPriority(INT_IPC_TRGT2_INIT0_INTR1_IRQn, 0x1);
+	NVIC_SetPriority(INT_IPC_TRGT2_INIT0_INTR2_IRQn, 0x1);
+	NVIC_SetPriority(INT_IPC_TRGT2_INIT1_INTR1_IRQn, 0x1);
+	NVIC_SetPriority(INT_IPC_TRGT2_INIT1_INTR2_IRQn, 0x1);
+
+	/* enable ipc irq from m3 side */
+	NVIC_EnableIRQ(INT_IPC_TRGT2_INIT0_INTR1_IRQn);
+	NVIC_EnableIRQ(INT_IPC_TRGT2_INIT0_INTR2_IRQn);
+	NVIC_EnableIRQ(INT_IPC_TRGT2_INIT1_INTR1_IRQn);
+	NVIC_EnableIRQ(INT_IPC_TRGT2_INIT1_INTR2_IRQn);
+
 	os_timer_init(configSOC_IO_CLK, 0);
 
 	/* tell A7, M3 is ready */

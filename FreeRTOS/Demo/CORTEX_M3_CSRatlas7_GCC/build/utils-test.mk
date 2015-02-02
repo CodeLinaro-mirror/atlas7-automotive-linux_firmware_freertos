@@ -19,6 +19,10 @@ OBJS += ${COMPILER}/regops_test.o
 CFLAGS+=-D CONFIG_ENABLE_SYSRTC_TEST
 OBJS += ${COMPILER}/rtc_test.o
 
+# Objects for ipc test
+CFLAGS+=-D CONFIG_ENABLE_IPC_TEST
+OBJS += ${COMPILER}/ipc_test.o
+
 # Objects for pwrc test
 CFLAGS+=-D CONFIG_ENABLE_PWRC_TEST
 OBJS += ${COMPILER}/pwrc_test.o
