@@ -14,6 +14,7 @@ VPATH += ${DIR_PROJECT}/system
 # Objects for device drivers
 OBJS += ${COMPILER}/handler.o
 OBJS += ${COMPILER}/sysrtc.o
+OBJS += ${COMPILER}/pm.o
 OBJS += ${COMPILER}/timer.o
 OBJS += ${COMPILER}/uart.o
 OBJS += ${COMPILER}/gpio.o
