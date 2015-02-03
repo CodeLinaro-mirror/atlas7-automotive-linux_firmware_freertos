@@ -101,7 +101,8 @@ void Main(void)
 
 	DebugMsg("FreeRTOS main entry\r\n");
 
-	vUARTCommandConsoleStart( mainUART_COMMAND_CONSOLE_STACK_SIZE, tskIDLE_PRIORITY + 1 );
+	vUARTCommandConsoleStart( mainUART_COMMAND_CONSOLE_STACK_SIZE,
+				mainUART_COMMAND_CONSOLE_TASK_PRIORITY );
 	vRegisterSampleCLICommands();
 
 	/* Start the scheduler running the tasks and co-routines just created. */

@@ -13,6 +13,7 @@
 /* Library include files. */
 #include "ctypes.h"
 #include "debug.h"
+#include "misclib.h"
 
 static u32 reg_read(u32 address)
 {

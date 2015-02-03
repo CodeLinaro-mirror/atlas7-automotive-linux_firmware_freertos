@@ -18,6 +18,7 @@
 #include "soc_pwrc.h"
 #include "soc_iobridge.h"
 
+#include "misclib.h"
 
 static portBASE_TYPE pwrccmd( char *pcWriteBuffer,
 			size_t xWriteBufferLen,

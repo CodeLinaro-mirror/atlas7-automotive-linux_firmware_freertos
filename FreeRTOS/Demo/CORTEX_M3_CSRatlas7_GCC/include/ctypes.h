@@ -9,6 +9,7 @@
 
 #include <stdint.h>
 #include <stdio.h>
+#include <ctype.h>
 #include "compiler.h"
 
 #ifndef container_of

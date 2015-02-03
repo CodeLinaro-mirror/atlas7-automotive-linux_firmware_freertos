@@ -81,7 +81,7 @@ LD=${CROSS_COMPILE}ld
 #
 # The flags passed to the linker.
 #
-LDFLAGS= -Map gcc/out.map
+LDFLAGS= -nostdlib -Map gcc/out.map
 
 #
 # Get the location of libgcc.a from the GCC front-end.

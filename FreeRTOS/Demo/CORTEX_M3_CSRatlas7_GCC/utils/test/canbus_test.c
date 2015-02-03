@@ -19,6 +19,8 @@
 
 #include "CANmod3.h"
 #include "canbus.h"
+
+#include "misclib.h"
 #include "canbus_test_lib.h"
 
 static portBASE_TYPE prvCanBusRobusTestCommand( char *pcWriteBuffer, size_t xWriteBufferLen, const char *pcCommandString )
