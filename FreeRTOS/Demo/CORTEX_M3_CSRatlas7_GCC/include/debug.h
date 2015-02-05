@@ -10,14 +10,15 @@
 #define DebugMsg _DebugMsg
 void _DebugMsg (char *sz, ...);
 
-#define fprintf	DebugMsg
 #define printf	DebugMsg
 #define fprintf	DebugMsg
 #define puts	DebugMsg
 
 #define DebugZone(cond,msg) ((cond)?(DebugMsg msg):0)
 
-#define ASSERT(expr) ((void)0)
+#ifndef ASSERT
+#define ASSERT(expr)	((void)0)
+#endif
 
 #ifdef __DEBUG_LOG__
 #define LOG(format, ...) DebugMsg(format, ##__VA_ARGS__)
