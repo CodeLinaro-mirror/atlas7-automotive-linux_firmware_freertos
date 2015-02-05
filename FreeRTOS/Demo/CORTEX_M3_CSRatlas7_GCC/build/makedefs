@@ -20,7 +20,7 @@
 #
 #******************************************************************************
 ifndef CROSS_COMPILE
-CROSS_COMPILE=arm-none-eabi-
+CROSS_COMPILE=arm-linux-gnueabihf-
 endif
 
 #******************************************************************************
@@ -58,7 +58,10 @@ CC=${CROSS_COMPILE}gcc
 #
 AFLAGS=-mthumb         \
        -mcpu=cortex-m3 \
-       -MD
+       -MD             \
+       -U__VFP_FP__    \
+       -Wall           \
+       -fno-stack-protector
 
 #
 # The flags passed to the compiler.
@@ -66,7 +69,10 @@ AFLAGS=-mthumb         \
 CFLAGS=-mthumb         \
        -mcpu=cortex-m3 \
        -O2             \
-       -MD
+       -MD             \
+       -U__VFP_FP__    \
+       -Wall           \
+       -fno-stack-protector
 
 #
 # The command for calling the library archiver.
@@ -92,6 +98,15 @@ LIBGCC=${shell ${CC} -mthumb -march=armv7-m -print-libgcc-file-name}
 # Get the location of libc.a from the GCC front-end.
 #
 LIBC=${shell ${CC} -mthumb -march=armv7-m -print-file-name=libc.a}
+
+#
+# If want to link GCC libs, set LIBC_USED = YES.
+#
+ifeq (${LIBC_USED}, NO)
+	GCC_LIBS =
+else
+	GCC_LIBS = '${LIBC}' '${LIBGCC}'
+endif
 
 #
 # The command for extracting images from the linked executables.
@@ -182,12 +197,12 @@ ifeq (${COMPILER}, gcc)
 	                --entry ${ENTRY_${notdir ${@:.axf=}}} \
 	                ${LDFLAGSgcc_${notdir ${@:.axf=}}}    \
 	                ${LDFLAGS} -o ${@} ${^}               \
-	                '${LIBC}' '${LIBGCC}';                \
+	                ${GCC_LIBS};                          \
 	 fi
 	@${LD} -T ${SCATTER_${notdir ${@:.axf=}}}    \
 	       --entry ${ENTRY_${notdir ${@:.axf=}}} \
 	       ${LDFLAGSgcc_${notdir ${@:.axf=}}}    \
 	       ${LDFLAGS} -o ${@} ${^}               \
-	       '${LIBC}' '${LIBGCC}'
+	       ${GCC_LIBS}
 	@${OBJCOPY} -O binary ${@} ${@:.axf=.bin}
 endif

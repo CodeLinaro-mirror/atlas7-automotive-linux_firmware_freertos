@@ -8,8 +8,6 @@
 #define __C_TYPES_H__
 
 #include <stdint.h>
-#include <stdio.h>
-#include <ctype.h>
 #include "compiler.h"
 
 #ifndef container_of
@@ -20,12 +18,6 @@
 #ifndef offsetof
 #define offsetof(TYPE, MEMBER) ((size_t) &((TYPE *)0)->MEMBER)
 #endif
-
-typedef char * va_list;
-#define _INTSIZEOF(n)   ((sizeof(n) + sizeof(int) - 1) & ~(sizeof(int) - 1))
-#define va_start(ap,v)  (ap = (va_list)&v + _INTSIZEOF(v))
-#define va_arg(ap,t)    (*(t *)((ap += _INTSIZEOF(t)) - _INTSIZEOF(t)))
-#define va_end(ap)      (ap = (va_list)0)
 
 typedef long long INT64;
 typedef long LONG;
@@ -58,6 +50,8 @@ typedef unsigned int u32;
 typedef unsigned short u16;
 typedef unsigned char u8;
 typedef unsigned long dma_addr_t;
+typedef unsigned int size_t;
+typedef unsigned long off_t;
 
 typedef volatile unsigned long ulv;
 typedef volatile unsigned char u8v;
@@ -72,5 +66,41 @@ typedef enum {
 	FALSE = 0,
 	TRUE = 1,
 } BOOL;
+
+static inline int isspace (int ch)
+{
+	if ((ch == ' ') || (ch == '\r') ||
+		(ch == '\n') || (ch == '\v') ||
+		(ch == '\t') || (ch == '\f'))
+		return TRUE;
+	return FALSE;
+}
+
+static inline int isalnum (int ch)
+{
+	/* ASCII only */
+	if (((ch >= '0') && (ch <= '9')) ||
+		((ch >= 'A') && (ch <= 'Z')) ||
+		((ch >= 'a') && (ch <= 'z')))
+		return TRUE;
+	return FALSE;
+}
+
+static inline int isdigit (int ch)
+{
+	/* ASCII only */
+	if ((ch >= '0') && (ch <= '9'))
+		return TRUE;
+	return FALSE;
+}
+
+static inline int isupper (int ch)
+{
+	/* ASCII only */
+	if ((ch >= 'A') && (ch <= 'Z'))
+		return TRUE;
+	return FALSE;
+}
+
 
 #endif /* __C_TYPES_H__ */

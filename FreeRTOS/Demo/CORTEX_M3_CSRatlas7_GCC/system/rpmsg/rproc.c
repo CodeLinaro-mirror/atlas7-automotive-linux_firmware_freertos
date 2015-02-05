@@ -4,11 +4,6 @@
  * Copyright Cambridge Silicon Radio Limited 2015.
  *
  ******************************************************************************/
-/* Standard includes. */
-#include <string.h>
-#include <stdio.h>
-#include <stdint.h>
-
 /* FreeRTOS includes. */
 #include "FreeRTOS.h"
 #include "task.h"
@@ -19,6 +14,8 @@
 #include "debug.h"
 #include "errno.h"
 #include "io.h"
+#include "misclib.h"
+
 #include "soc_irq.h"
 #include "soc_ipc.h"
 #include "core_cm3.h"

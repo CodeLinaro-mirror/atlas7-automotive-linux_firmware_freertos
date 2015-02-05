@@ -16,11 +16,6 @@
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
  * GNU General Public License for more details.
  */
-/* Standard includes. */
-#include <string.h>
-#include <stdio.h>
-#include <stdint.h>
-
 /* FreeRTOS includes. */
 #include "FreeRTOS.h"
 #include "task.h"
@@ -31,6 +26,7 @@
 #include "errno.h"
 #include "debug.h"
 #include "io.h"
+#include "misclib.h"
 
 /* Internal includes */
 #include "virtio.h"

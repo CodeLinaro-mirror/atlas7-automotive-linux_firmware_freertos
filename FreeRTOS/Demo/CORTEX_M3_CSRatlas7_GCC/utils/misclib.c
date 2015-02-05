@@ -1,0 +1,268 @@
+/******************************************************************************
+ * misclib.c - Misc Libary for utils
+ *
+ * Copyright Cambridge Silicon Radio Limited 2015.
+ *
+ ******************************************************************************/
+ /* FreeRTOS includes. */
+#include "FreeRTOS.h"
+
+/* Library include files. */
+#include "ctypes.h"
+
+#define UNALIGNED(X)		((long)X & ((sizeof (long)) - 1))
+#define BIGBLOCKSIZE		(sizeof (long) << 2)
+#define LITTLEBLOCKSIZE		(sizeof (long))
+#define TOO_SMALL_B(LEN)	((LEN) < BIGBLOCKSIZE)
+#define TOO_SMALL_L(LEN)	((LEN) < LITTLEBLOCKSIZE)
+
+void *memcpy(void *dst, const void *src, size_t n)
+{
+	char *dst0 = (char *)dst;
+	char *src0 = (char *)src;
+	long *aligned_dst;
+	long *aligned_src;
+
+	/* If the size is small, or either SRC or DST is unaligned,
+	then punt into the byte copy loop.  This should be rare.  */
+	if (!TOO_SMALL_B(n) &&
+		!(UNALIGNED(src0) | UNALIGNED(dst0))) {
+		aligned_dst = (long*)dst0;
+		aligned_src = (long*)src0;
+
+		/* Copy 4X long words at a time if possible.  */
+		while (n >= BIGBLOCKSIZE) {
+			*aligned_dst++ = *aligned_src++;
+			*aligned_dst++ = *aligned_src++;
+			*aligned_dst++ = *aligned_src++;
+			*aligned_dst++ = *aligned_src++;
+			n -= BIGBLOCKSIZE;
+		}
+
+		/* Copy one long word at a time if possible.  */
+		while (n >= LITTLEBLOCKSIZE) {
+			*aligned_dst++ = *aligned_src++;
+			n -= LITTLEBLOCKSIZE;
+		}
+
+		/* Pick up any residual with a byte copier.  */
+		dst0 = (char*)aligned_dst;
+		src0 = (char*)aligned_src;
+	}
+
+	while (n--)
+		*dst0++ = *src0++;
+
+	return dst;
+}
+
+void *memset(void *m, int c, size_t n)
+{
+	int i;
+	ulong buffer;
+	ulong *aligned_addr;
+	char *s = m;
+	int d = c & 0xff;
+
+
+	while (UNALIGNED(s)) {
+		if (n--)
+			*s++ = (char) c;
+		else
+			return m;
+	}
+
+	if (!TOO_SMALL_L(n)) {
+		/* If we get this far, we know that n is large and s is word-aligned. */
+		aligned_addr = (ulong *)s;
+
+		/* Store D into each char sized location in BUFFER so that
+		we can set large blocks quickly.  */
+		buffer = (d << 8) | d;
+		buffer |= (buffer << 16);
+		for (i = 32; i < LITTLEBLOCKSIZE * 8; i <<= 1)
+			buffer = (buffer << i) | buffer;
+
+		/* Unroll the loop.  */
+		while (n >= LITTLEBLOCKSIZE*4) {
+			*aligned_addr++ = buffer;
+			*aligned_addr++ = buffer;
+			*aligned_addr++ = buffer;
+			*aligned_addr++ = buffer;
+			n -= 4*LITTLEBLOCKSIZE;
+		}
+
+		while (n >= LITTLEBLOCKSIZE) {
+			*aligned_addr++ = buffer;
+			n -= LITTLEBLOCKSIZE;
+		}
+		/* Pick up the remainder with a bytewise loop.  */
+		s = (char*)aligned_addr;
+	}
+
+	while (n--)
+		*s++ = (char) c;
+
+	return m;
+}
+
+u32 strtoul (char *str, char **ptr, int base)
+{
+	unsigned long rvalue = 0;
+	int neg = 0;
+	int c;
+
+	/* Validate parameters */
+	if ((str != NULL) && (base >= 0) && (base <= 36))
+	{
+		/* Skip leading white spaces */
+		while (isspace(*str))
+			++str;
+
+		/* Check for notations */
+		switch (str[0])
+		{
+		case '0':
+			if (base == 0)
+			{
+				if ((str[1] == 'x') || (str[1] == 'X'))
+				{
+					base = 16;
+					str += 2;
+				}
+				else
+				{
+					base = 8;
+					str++;
+				}
+			}
+			break;
+
+		case '-':
+			neg = 1;
+			str++;
+			break;
+
+		case '+':
+			str++;
+			break;
+
+		default:
+			break;
+		}
+
+		if (base == 0)
+			base = 10;
+
+		/* Valid "digits" are 0..9, A..Z, a..z */
+		while (isalnum(c = *str))
+		{
+			/* Convert char to num in 0..36 */
+			if ((c -= ('a' - 10)) < 10)	 /* 'a'..'z' */
+			{
+				if ((c += ('a' - 'A')) < 10)     /* 'A'..'Z' */
+					c += ('A' - '0' - 10);	/* '0'..'9' */
+			}
+
+			/* check c against base */
+			if (c >= base)
+				break;
+
+			if (neg)
+				rvalue = (rvalue * base) - c;
+			else
+				rvalue = (rvalue * base) + c;
+
+			++str;
+		}
+	}
+
+	/* Upon exit, 'str' points to the character at which valid info */
+	/* STOPS.  No chars including and beyond 'str' are used.	*/
+
+	if (ptr != NULL)
+		*ptr = str;
+
+	return rvalue;
+}
+
+size_t strlen(char *s)
+{
+	const char *sc;
+
+	for (sc = s; *sc != '\0'; ++sc)
+		/* nothing */;
+	return sc - s;
+}
+
+char *strcpy(char *dest, const char *src)
+{
+	char *tmp = dest;
+
+	while ((*dest++ = *src++) != '\0')
+		/* nothing */;
+	return tmp;
+}
+
+char *strncpy(char *dest, const char *src, size_t count)
+{
+	char *tmp = dest;
+
+	while (count) {
+		if ((*tmp = *src) != 0)
+			src++;
+		tmp++;
+		count--;
+	}
+	return dest;
+}
+
+int strcmp(const char *cs, const char *ct)
+{
+	unsigned char c1, c2;
+
+	while (1) {
+		c1 = *cs++;
+		c2 = *ct++;
+		if (c1 != c2)
+			return c1 < c2 ? -1 : 1;
+		if (!c1)
+			break;
+	}
+	return 0;
+}
+
+int strncmp(const char *cs, const char *ct, size_t count)
+{
+	unsigned char c1, c2;
+
+	while (count) {
+		c1 = *cs++;
+		c2 = *ct++;
+		if (c1 != c2)
+			return c1 < c2 ? -1 : 1;
+		if (!c1)
+			break;
+		count--;
+	}
+	return 0;
+}
+
+char *strchr(const char *s, int c)
+{
+	for (; *s != (char)c; ++s)
+		if (*s == '\0')
+			return NULL;
+	return (char *)s;
+}
+
+char *strcat(char *dest, const char *src)
+{
+	char *tmp = dest;
+
+	while (*dest)
+		dest++;
+	while ((*dest++ = *src++) != '\0')
+		;
+	return tmp;
+}

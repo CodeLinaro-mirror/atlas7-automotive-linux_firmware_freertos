@@ -70,18 +70,15 @@
 /*
  * NOTE:  This file uses a third party USB CDC driver.
  */
-
-/* Standard includes. */
-#include <string.h>
-#include <stdio.h>
-#include <stdint.h>
-
 /* FreeRTOS includes. */
 #include "FreeRTOS.h"
 #include "task.h"
 #include "semphr.h"
 
+#include "ctypes.h"
 #include "debug.h"
+#include "misclib.h"
+
 /* Dimensions the buffer into which input characters are placed. */
 #define cmdMAX_INPUT_SIZE		50
 

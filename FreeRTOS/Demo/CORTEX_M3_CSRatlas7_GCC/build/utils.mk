@@ -5,6 +5,10 @@
 #
 #*****************************************************************************
 
+# Objects for utils misc libary
+VPATH += ${DIR_PROJECT}/utils
+OBJS += ${COMPILER}/misclib.o
+
 # config file for cli
 include build/utils-cli.mk
 

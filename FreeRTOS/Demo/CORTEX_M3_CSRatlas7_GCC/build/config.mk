@@ -25,6 +25,11 @@ export DIR_PROJECT = $(shell pwd -P)
 export BOARD ?= atlas7cb
 
 #
+# Should we link to GCC libraries?
+#
+export LIBC_USED = NO
+
+#
 # initialize variables for compiler
 #
 INC_DIR=
