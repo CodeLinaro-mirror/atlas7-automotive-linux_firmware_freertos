@@ -37,7 +37,7 @@ include build/utils.mk
 # config file for main
 include build/main.mk
 
-ifeq ($(M3_MODE), "independent")
+ifeq (${M3_MODE}, "independent")
 	CFLAGS+=-D __M3_INDEPENDENT__
 	SCATTER_RTOSDemo=m3_independent.ld
 else
