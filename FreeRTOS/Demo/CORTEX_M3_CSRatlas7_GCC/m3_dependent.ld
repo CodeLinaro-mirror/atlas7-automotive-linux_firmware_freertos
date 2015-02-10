@@ -16,8 +16,8 @@
 #*****************************************************************************/
 MEMORY
 {
-	FLASH (rx) : ORIGIN = 0x0fe00000, LENGTH = 64K
-	DDRRAM (rwx) : ORIGIN = 0x0fe08000, LENGTH = 960K
+	FLASH (rx) : ORIGIN = 0x0fe00000, LENGTH = 256K
+	DDRRAM (rwx) : ORIGIN = 0x0fe40000, LENGTH = 512K
 	SPRAM (rwx) : ORIGIN = 0x17e00000, LENGTH = 32K
 	RETAIN (rwx) : ORIGIN = 0x17e08000, LENGTH = 32K
 }
@@ -53,7 +53,7 @@ _m3_retain_start_addr = ORIGIN(RETAIN);
 _m3_retain_size = LENGTH(RETAIN);
 
 _m3_stack_size = 0x1000;	/* 4K for stack size */
-_m3_databss_max_size = 0x20000;	/* 128K for data and bss area */
+_m3_databss_max_size = 0x2000;	/* 128K for data and bss area */
 
 /* Place data & bss on DRAM */
 _m3_databss_start_addr = _m3_ddr_start_addr;
