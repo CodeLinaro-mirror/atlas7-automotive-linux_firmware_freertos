@@ -41,3 +41,6 @@ CFLAGS+=-D CONFIG_ENABLE_QSPI_TEST
 OBJS += ${COMPILER}/qspi_mem_lib.o
 OBJS += ${COMPILER}/qspi_mem.o
 
+# Objects for clock test
+CFLAGS+=-D CONFIG_ENABLE_CLOCK_TEST
+OBJS += ${COMPILER}/m3_clock_test.o

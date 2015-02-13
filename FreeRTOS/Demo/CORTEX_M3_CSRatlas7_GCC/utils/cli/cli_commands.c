@@ -21,6 +21,7 @@ extern CLI_Command_Definition_t *P_CANBUS_RobusTestTest_CLI_Parameter;
 extern CLI_Command_Definition_t *P_CANBUS_TranMesTest_CLI_Parameter;
 extern CLI_Command_Definition_t *P_CANBUS_RetanTest_CLI_Parameter;
 extern CLI_Command_Definition_t *P_CANBUS_ArbTest_CLI_Parameter;
+extern CLI_Command_Definition_t *P_CLOCK_CLI_Parameter;
 #endif
 
 /*
@@ -56,6 +57,10 @@ void vRegisterSampleCLICommands( void )
 	FreeRTOS_CLIRegisterCommand( P_CANBUS_TranMesTest_CLI_Parameter );
 	FreeRTOS_CLIRegisterCommand( P_CANBUS_RetanTest_CLI_Parameter );
 	FreeRTOS_CLIRegisterCommand( P_CANBUS_ArbTest_CLI_Parameter );
+#endif
+
+#ifdef CONFIG_ENABLE_CLOCK_TEST
+	FreeRTOS_CLIRegisterCommand( P_CLOCK_CLI_Parameter );
 #endif
 
 #endif
