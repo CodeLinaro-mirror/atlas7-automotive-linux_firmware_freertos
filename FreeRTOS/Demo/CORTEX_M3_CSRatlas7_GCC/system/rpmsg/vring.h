@@ -94,49 +94,16 @@ struct virtqueue {
 	void *priv;
 };
 
-int virtqueue_add_outbuf(struct virtqueue *vq,
-			 struct scatterlist sg[], unsigned int num,
-			 void *data);
-
-int virtqueue_add_inbuf(struct virtqueue *vq,
-			struct scatterlist sg[], unsigned int num,
-			void *data);
-
-int virtqueue_add_sgs(struct virtqueue *vq,
-		      struct scatterlist *sgs[],
-		      unsigned int out_sgs,
-		      unsigned int in_sgs,
-		      void *data);
-
 bool virtqueue_kick(struct virtqueue *vq);
 
 bool virtqueue_kick_prepare(struct virtqueue *vq);
 
 bool virtqueue_notify(struct virtqueue *vq);
 
-void *virtqueue_get_buf(struct virtqueue *vq, unsigned int *len);
-
-void *virtqueue_get_buf_with_idx(struct virtqueue *_vq,
-			unsigned int *p_idx, unsigned int *len);
+void* virtqueue_get_avail_buf(struct virtqueue *_vq, u32 *idx, u32 *len);
 
 bool virtqueue_set_used_buf(struct virtqueue *_vq,
 			unsigned int idx, unsigned int len);
-
-void virtqueue_disable_cb(struct virtqueue *vq);
-
-bool virtqueue_enable_cb(struct virtqueue *vq);
-
-unsigned virtqueue_enable_cb_prepare(struct virtqueue *vq);
-
-bool virtqueue_poll(struct virtqueue *vq, unsigned);
-
-bool virtqueue_enable_cb_delayed(struct virtqueue *vq);
-
-void *virtqueue_detach_unused_buf(struct virtqueue *vq);
-
-unsigned int virtqueue_get_vring_size(struct virtqueue *vq);
-
-bool virtqueue_is_broken(struct virtqueue *vq);
 
 struct virtqueue *vring_new_virtqueue(unsigned int index,
 				      unsigned int num,
@@ -147,5 +114,8 @@ struct virtqueue *vring_new_virtqueue(unsigned int index,
 				      bool (*notify)(struct virtqueue *),
 				      vq_callback_t *callback,
 				      const char *name);
+
+u64 virtqueue_get_data_address(struct virtqueue *_vq, u32 idx);
+
 
 #endif /* __VRING_H__ */

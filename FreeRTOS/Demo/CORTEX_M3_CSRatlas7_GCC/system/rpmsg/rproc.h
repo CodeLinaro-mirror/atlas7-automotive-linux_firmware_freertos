@@ -21,7 +21,8 @@
 * |---------------- bit(28~31) NOTIFYID TYPE (0:VQ, 2:VBUS, 4:VDEV)
 */
 #define RPROC_VRING_ALIGN_PAGE		PAGE_SIZE
-#define RPROC_VDEV_MMIO_SIZE		PAGE_SIZE
+#define RPROC_VDEV_MMIO_SIZE		32
+#define RPROC_MAX_VDEV_NUM		16
 
 /* the version of this mmio space */
 #define MMIO_VERSION		0x00
@@ -84,15 +85,15 @@
 /* The basic vring notify id */
 #define RPROC_VRING_MIN_ID	0x80
 
-/* Definition of BUS State MSG ID (0 ~ 0x1F)
+/* Definition of Device State MSG ID (0 ~ 0x1F)
  * MSG ID >= 0x20 is new device arrive msg, and
  * the id is the device's index.
  */
-#define RPROC_BUS_STATE_OFFLINE		0
-#define RPROC_BUS_STATE_SUSPENDED	1
-#define RPROC_BUS_STATE_RUNNING		2
-#define RPROC_BUS_STATE_CRASHED		3
-#define RPROC_BUS_STATE_LAST		0x1F
+#define RPROC_DEV_STATE_OFFLINE		0
+#define RPROC_DEV_STATE_SUSPENDED	1
+#define RPROC_DEV_STATE_RUNNING		2
+#define RPROC_DEV_STATE_CRASHED		3
+#define RPROC_DEV_STATE_LAST		0x1F
 
 /**
  * struct rsc_table - rproc rsc table header
@@ -136,8 +137,6 @@ enum rsc_type {
 	RSC_TRACE	= 2,
 	RSC_VDEV	= 3,
 	RSC_LAST	= 4,
-	/* Indicates the resource entry is unused */
-	RSC_NULL	= -1,
 };
 
 #define RSC_ADDR_ANY	0xFFFFFFFF
@@ -205,7 +204,7 @@ struct rproc_vring {
 	struct virtqueue *vq;
 };
 
-typedef int rproc_dev_mmio(void *dev, u32 offset);
+typedef int rproc_dev_online(void *dev, u32 offset);
 
 struct rproc_vdev {
 	struct rproc *rproc;
@@ -217,7 +216,7 @@ struct rproc_vdev {
 	u32 num_of_vring;
 	u32 features;
 	u32 status;
-	rproc_dev_mmio *mmio;
+	rproc_dev_online *online;
 };
 
 struct fifo_buffer {
@@ -234,7 +233,8 @@ enum rproc_state {
 	RPROC_SUSPENDED	= 1,
 	RPROC_RUNNING	= 2,
 	RPROC_CRASHED	= 3,
-	RPROC_LAST	= 4,
+	RPROC_ALWAYS_ON = 4,
+	RPROC_LAST	= 5,
 };
 
 struct rproc {
@@ -248,6 +248,7 @@ struct rproc {
 	u32 vdev_entry_size;
 	u32 vdev_notifyid_index;
 	u32 vq_notifyid_index;
+	u32 vq_entries;
 	void *fifo_base;
 	u32 fifo_sz;
 	u32 fifo_rlock;
@@ -288,8 +289,8 @@ static inline struct rproc_vdev *vdev_to_rvdev(struct virtio_device *vdev)
 	return container_of(vdev, struct rproc_vdev, vdev);
 }
 
-void rproc_set_mmio_handler(struct virtio_device *vdev,
-				rproc_dev_mmio *mmio);
+void rproc_set_online_handler(struct virtio_device *vdev,
+				rproc_dev_online *online);
 
 struct virtio_device *rproc_add_virtio_device(struct rproc *rproc,
 				u32 virtio_id, u32 vq_number,

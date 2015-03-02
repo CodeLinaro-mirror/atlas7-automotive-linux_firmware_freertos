@@ -38,12 +38,12 @@ void dump_hex(void *data, int len)
 		val = (*ptr) & 0xff;
 
 		if (idx & 0xf)
-			LOG(" %B", val);
+			DebugMsg(" %B", val);
 		else
-			LOG("\n%H: %B", ptr, val);
+			DebugMsg("\n%H: %B", ptr, val);
 	}
 
-	LOG("\n");
+	DebugMsg("\n");
 }
 #endif
 
@@ -76,7 +76,7 @@ static int fifo_write(struct fifo_buffer *fifo,
 	u32 overflow, count;
 	int err;
 
-	err = hwspin_lock_timeout(fifo->lock, 10);
+	err = hwspin_lock_timeout(fifo->lock, 100);
 	if (err) {
 		DebugMsg("Get hwspinlock failed!\n");
 		return err;
@@ -107,9 +107,6 @@ static int fifo_write(struct fifo_buffer *fifo,
 	err = 0;
 
 err_exit:
-	/* Trigger interrupt to remote side */
-	SOC_REG(A7DA_IPC_TRGT1_INIT2_1) = 0x01;
-
 	hwspin_unlock(fifo->lock);
 
 	return err;
@@ -166,19 +163,24 @@ static void fifo_init(struct fifo_buffer *fifo, void *buffer,
 static bool rproc_virtio_kick(struct rproc *rproc, int notify_id)
 {
 	int ret;
+	bool b_err;
 
 	xSemaphoreTake(rproc->xMutex, portMAX_DELAY);
 
 	ret = fifo_write(&rproc->w_fifo, &notify_id, sizeof(notify_id));
 	if (ret) {
 		LOG("fifo_write could not completed, err=%d\n", ret);
-		xSemaphoreGive(rproc->xMutex);
-		return false;
+		b_err =  false;
+		goto err_exit;
 	}
+	b_err = true;
 
-failed:
+err_exit:
 	xSemaphoreGive(rproc->xMutex);
-	return true;
+
+	/* Trigger interrupt to remote side */
+	SOC_REG(A7DA_IPC_TRGT1_INIT2_1) = 0x01;
+	return b_err;
 }
 
 /* kick the remote processor, and let it know which virtqueue to poke at */
@@ -322,78 +324,50 @@ void rproc_virtio_set(struct virtio_device *vdev, unsigned offset,
 		MK_DEV_NOTIFYID(rvdev->notifyid, offset));
 }
 
-
 static int rproc_vq_interrupt(struct rproc *rproc, int notifyid)
 {
+	u32 index;
+	struct rproc_vdev *rvdev;
 	struct rproc_vring *rvring;
 
-	LOG("vq index %H is interrupted\n", notifyid);
-	rvring = rproc->vrings[notifyid - RPROC_VRING_MIN_ID];
-	if (rvring->vq)
+	index = notifyid - RPROC_VRING_MIN_ID;
+	LOG("vq index[%d] %H is interrupted\n", notifyid, index);
+
+	if (index >= rproc->vq_entries)
+		return -EINVAL;
+
+	rvring = rproc->vrings[index];
+	rvdev = rvring->rvdev;
+
+	if (rvdev->status == RPROC_DEV_STATE_RUNNING)
 		vring_interrupt(notifyid, rvring->vq);
+	else {
+		LOG("vq hasn't been created, call device to init vq\n",
+				notifyid);
+		if (rvdev && rvdev->online) {
+			int ret;
+			ret = rvdev->online(&rvdev->vdev, 0);
+			if (ret)
+				rvdev->status = RPROC_DEV_STATE_CRASHED;
+			else
+				rvdev->status = RPROC_DEV_STATE_RUNNING;
+		}
+	}
 
 	return 0;
-}
-
-static int rproc_bus_interrupt(struct rproc *rproc, int notifyid)
-{
-	LOG("vbus notifyid 0x%x is interrupted\n", notifyid);
-	if (IS_DEV_NOTIFY(notifyid)) {
-		struct rproc_vdev *rvdev;
-		u32 vid, ofs;
-
-		vid = GET_NOTIFY_ID(notifyid);
-		ofs = GET_MMIO_OFFSET(notifyid);
-
-		rvdev = &rproc->rvdevs[vid - RPROC_VDEV_MIN_ID];
-		if (rvdev->mmio)
-			rvdev->mmio(&rvdev->vdev, ofs);
-		return 0;
-	}
-
-	if (IS_BUS_NOTIFY(notifyid)) {
-		int bus_state_id = GET_NOTIFY_ID(notifyid);
-
-		switch (bus_state_id) {
-		case RPROC_BUS_STATE_RUNNING:
-			rproc->state = RPROC_RUNNING;
-			LOG("remote bus is running now.\n");
-			break;
-
-		case RPROC_BUS_STATE_SUSPENDED:
-			rproc->state = RPROC_SUSPENDED;
-			break;
-
-		case RPROC_BUS_STATE_OFFLINE:
-			rproc->state = RPROC_OFFLINE;
-			break;
-
-		case RPROC_BUS_STATE_CRASHED:
-			rproc->state = RPROC_CRASHED;
-			break;
-
-		case RPROC_BUS_STATE_LAST:
-		default:
-			rproc->state = RPROC_LAST;
-			goto failed;
-		}
-
-		return 0;
-	}
-
-failed:
-	LOG("Unknown RPROC task notifyid:0x%x\n", notifyid);
-
-	return -EINVAL;
 }
 
 /* A7_NS to M3 Interrupt#1 Handler */
 void INT_IPC_TRGT2_INIT1_INTR1_Handler(void)
 {
+	volatile unsigned int reg;
 	portBASE_TYPE xHigherPriorityTaskWoken = pdFALSE;
 	struct rproc *rproc = ipc_rprocs[RPROC_A7NS_M3_1];
 
 	NVIC_DisableIRQ(INT_IPC_TRGT2_INIT1_INTR1_IRQn);
+
+	LOG("INT_IPC_TRGT2_INIT1_INTR1_Handler!!!!\n");
+
 	/* Unblock the task by releasing the semaphore. */
 	xSemaphoreGiveFromISR(rproc->xSemaphore, &xHigherPriorityTaskWoken);
 }
@@ -421,7 +395,7 @@ static int rproc_init_rsc(struct rproc *rproc)
 		rsc_hdr = (struct rsc_hdr *)(offset +
 				rproc->vdev_entry_size * index);
 		/* Set each entry to UNUSED. */
-		rsc_hdr->type = RSC_NULL;
+		rsc_hdr->type = RSC_LAST;
 		rproc->table->offset[index] = (u32)rsc_hdr - (u32)rproc->table;
 	}
 
@@ -478,8 +452,8 @@ static struct rproc_vdev *rproc_setup_rproc_vdev(struct rproc *rproc,
 	rvdev->notifyid = rsc->notifyid;
 	rvdev->num_of_vring = RVDEV_NUM_VRINGS;
 	rvdev->features = rsc->dfeatures;
-	rvdev->status = 0;
-	rvdev->mmio = NULL;
+	rvdev->status = RPROC_DEV_STATE_OFFLINE;
+	rvdev->online = NULL;
 
 	LOG("VDEV#%u RSCINFO:\n"
 		"\tid        : %u\n"
@@ -535,12 +509,12 @@ static struct virtio_config_ops s_vdev_cfg_ops = {
 	.get_features = rproc_virtio_get_features,
 };
 
-void rproc_set_mmio_handler(struct virtio_device *vdev,
-				rproc_dev_mmio *mmio)
+void rproc_set_online_handler(struct virtio_device *vdev,
+				rproc_dev_online *online)
 {
 	struct rproc_vdev *rvdev = vdev_to_rvdev(vdev);
 
-	rvdev->mmio = mmio;
+	rvdev->online = online;
 }
 
 struct virtio_device *rproc_add_virtio_device(struct rproc *rproc,
@@ -572,7 +546,7 @@ static void *rproc_alloc(void *addr, u32 rsc_sz, u32 fifo_sz,
 			 u32 rlock, u32 wlock)
 {
 	int ret;
-	u32 entry_size = 0, table_size, vdev_entries;
+	u32 entry_size = 0, table_size, vdev_entries, sszzz;
 	struct rproc *rproc;
 
 	table_size = rsc_sz - fifo_sz * 2;
@@ -586,12 +560,14 @@ static void *rproc_alloc(void *addr, u32 rsc_sz, u32 fifo_sz,
 	 */
 	vdev_entries = (table_size - sizeof(struct rsc_table))
 				/ (sizeof(u32) + entry_size);
+	if (vdev_entries > RPROC_MAX_VDEV_NUM)
+		vdev_entries = RPROC_MAX_VDEV_NUM;
 
 	rproc = pvPortMalloc(sizeof(*rproc) +
 			sizeof(struct rproc_vdev) * vdev_entries +
 			sizeof(void *) * vdev_entries * RVDEV_NUM_VRINGS);
 	if (!rproc) {
-		LOG("allocate rproc m3 failed!\n");
+		DebugMsg("allocate rproc m3 failed!\n");
 		return NULL;
 	}
 
@@ -599,7 +575,7 @@ static void *rproc_alloc(void *addr, u32 rsc_sz, u32 fifo_sz,
 	rproc->table = addr;
 	rproc->table_size = table_size;
 	rproc->table->ver = 0x1;
-	rproc->table->num = 0x0;
+	rproc->table->num = 0;
 	rproc->vdev_entries = vdev_entries;
 	rproc->vdev_entry_size = entry_size;
 	rproc->vdev_notifyid_index = RPROC_VDEV_MIN_ID;
@@ -608,6 +584,7 @@ static void *rproc_alloc(void *addr, u32 rsc_sz, u32 fifo_sz,
 	rproc->fifo_sz = fifo_sz;
 	rproc->fifo_rlock = rlock;
 	rproc->fifo_wlock = wlock;
+	rproc->vq_entries = vdev_entries * RVDEV_NUM_VRINGS;
 	rproc->vrings = (struct rproc_vring **)&rproc->rvdevs[vdev_entries];
 
 	LOG("RPROC info:\n"
@@ -645,82 +622,29 @@ static void prvRemoteprocTask( void *pvParameters )
 	fifo = &rproc->r_fifo;
 	for( ;; ) {
 		/* wait isr to release semaphore */
-		xSemaphoreTake(rproc->xSemaphore, portMAX_DELAY);
-
-		err = hwspin_lock_timeout(fifo->lock, 10);
-		if (err)
-			LOG("Get hwspinlock failed!\n");
+		if (xSemaphoreTakeFromISR(rproc->xSemaphore, NULL) == pdFALSE)
+			continue;
 
 		/* clear interrupt */
 		reg = SOC_REG(A7DA_IPC_TRGT2_INIT1_1);
-		hwspin_unlock(fifo->lock);
 
 		do {
 			err = fifo_read(fifo, &notifyid, sizeof(notifyid));
 			if (err)
 				break;
-			/* We will handle vq, vdev, vbus in different route */
-			if (IS_VQ_NOTIFY(notifyid))
-				rproc_vq_interrupt(rproc, GET_NOTIFY_ID(notifyid));
-			else
-				rproc_bus_interrupt(rproc, notifyid);
-		} while (1);
 
+			/* We will handle vq, vdev, vbus in different route */
+			rproc_vq_interrupt(rproc, notifyid);
+		} while (1);
 
 		NVIC_EnableIRQ(INT_IPC_TRGT2_INIT1_INTR1_IRQn);
 	}
-}
-
-#define ARMM3_CACHE_BASE	0x20000000
-#define ARMM3_INTERNAL_ICC	*((volatile unsigned *)(ARMM3_CACHE_BASE + 0xA000))
-#define ARMM3_INTERNAL_ICM	*((volatile unsigned *)(ARMM3_CACHE_BASE + 0xA004))
-#define ARMM3_INTERNAL_IRES	*((volatile unsigned *)(ARMM3_CACHE_BASE + 0xA008))
-#define ARMM3_ISTATUS		*((volatile unsigned *)(ARMM3_CACHE_BASE + 0xA00C))
-#define ARMM3_INTERNAL_DCC	*((volatile unsigned *)(ARMM3_CACHE_BASE + 0xA010))
-#define ARMM3_INTERNAL_DCM	*((volatile unsigned *)(ARMM3_CACHE_BASE + 0xA014))
-#define ARMM3_INTERNAL_DRES	*((volatile unsigned *)(ARMM3_CACHE_BASE + 0xA018))
-#define ARMM3_DSTATUS		*((volatile unsigned *)(ARMM3_CACHE_BASE + 0xA01C))
-
-int cache_enable(void)
-{
-	/* enable icache */
-	ARMM3_INTERNAL_ICM = 0x01;
-	while(ARMM3_INTERNAL_ICM);
-	ARMM3_INTERNAL_ICC = 0x01;
-	__asm("ISB");
-
-	/* enable dcache */
-	ARMM3_INTERNAL_DCM = 0x01;
-	while(ARMM3_INTERNAL_DCM);
-	ARMM3_INTERNAL_DCC = 0x01;
-	__asm("DSB");
-
-	return 0;
-}
-
-int cache_disable(void)
-{
-	/* disable dcache */
-	ARMM3_INTERNAL_DCC = 0x00;
-	ARMM3_INTERNAL_DCM = 0x02;
-	while(ARMM3_INTERNAL_DCM);
-	__asm("DSB");
-
-	/* disable icache */
-	__asm(".align 5");
-	ARMM3_INTERNAL_ICC = 0x00;
-	__asm(".align 5");
-	__asm("ISB");
-
-	return 0;
 }
 
 int vTaskRemoteprocCreate(void)
 {
 	int ret;
 	struct rproc *rproc;
-
-	cache_disable();
 
 	rproc = rproc_alloc((void *)RPROC_M3_RSC_ADDR,
 				RPROC_M3_RSC_SIZE, RPROC_M3_FIFO_SIZE,
@@ -730,19 +654,19 @@ int vTaskRemoteprocCreate(void)
 
 	ret = rproc_init_rsc(rproc);
 	if (ret) {
-		LOG("rsc table initialized failed!\n");
+		DebugMsg("rsc table initialized failed!\n");
 		goto failed;
 	}
 
 	rproc->xSemaphore = xSemaphoreCreateBinary();
 	if (rproc->xSemaphore == NULL) {
-		LOG("create remoteproc semaphore failed!\n");
+		DebugMsg("create remoteproc semaphore failed!\n");
 		goto failed;
 	}
 
 	rproc->xMutex = xSemaphoreCreateMutex();
 	if (rproc->xMutex == NULL) {
-		LOG("create remoteproc mutex failed!\n");
+		DebugMsg("create remoteproc mutex failed!\n");
 		goto failed;
 	}
 
@@ -751,7 +675,7 @@ int vTaskRemoteprocCreate(void)
 	ret = xTaskCreate(prvRemoteprocTask, "rproc", configMINIMAL_STACK_SIZE,
 			(void *)rproc, tskIDLE_PRIORITY + 1, &rproc->xTask);
 	if (ret != pdTRUE) {
-		LOG("create remoteproc task failed!ret=%d\n", ret);
+		DebugMsg("create remoteproc task failed!ret=%d\n", ret);
 		goto failed;
 	}
 

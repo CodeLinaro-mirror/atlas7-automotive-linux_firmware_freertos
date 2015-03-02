@@ -58,6 +58,9 @@ struct vring_virtqueue
 	/* Number we've added since last sync. */
 	unsigned int num_added;
 
+	/* Last available index we've seen. */
+	u16 last_avail_idx;
+
 	/* Last used index we've seen. */
 	u16 last_used_idx;
 
@@ -70,187 +73,13 @@ struct vring_virtqueue
 
 #define to_vvq(_vq) container_of(_vq, struct vring_virtqueue, vq)
 
-/* Set up an indirect table of descriptors and add it to the queue. */
-static int vring_add_indirect(struct vring_virtqueue *vq,
-				struct scatterlist *sgs[],
-				u32 total_sg,
-				u32 out_sgs,
-				u32 in_sgs)
-{
-	struct vring_desc *desc;
-	struct scatterlist *sg;
-	u32 head, i;
-
-	desc = (void *)pvPortMalloc(sizeof(struct vring_desc) * total_sg);
-	if (!desc)
-		return -ENOMEM;
-
-	/* Transfer entries from the sg lists into the indirect page */
-	/* Transfer out sgs to desc */
-	for (i = 0; i < out_sgs; i++) {
-		sg = sgs[i];
-		desc[i].flags = VRING_DESC_F_NEXT;
-		desc[i].addr = sg->dma_address;
-		desc[i].len = sg->length;
-		desc[i].next = i + 1;
-	}
-
-	/* Transfer in sgs to desc, total_sg = out_sgs + in_sgs */
-	for (i = out_sgs; i < total_sg; i++) {
-		sg = sgs[i];
-		desc[i].flags = VRING_DESC_F_NEXT|VRING_DESC_F_WRITE;
-		desc[i].addr = sg->dma_address;
-		desc[i].len = sg->length;
-		desc[i].next = i + 1;
-	}
-
-	if (i != total_sg) {
-		LOG("Handled sgs doesn't match the total sgs!\n");
-		return -EINVAL;
-	}
-
-	/* Last one doesn't continue. */
-	desc[i-1].flags &= ~VRING_DESC_F_NEXT;
-	desc[i-1].next = 0;
-
-	/* We're about to use a buffer */
-	vq->vq.num_free--;
-
-	/* Use a single buffer which doesn't continue */
-	head = vq->free_head;
-	vq->vring.desc[head].flags = VRING_DESC_F_INDIRECT;
-	vq->vring.desc[head].addr = (dma_addr_t)TO_SOC_DRAM(desc);
-	vq->vring.desc[head].len = i * sizeof(struct vring_desc);
-
-	/* Update free pointer */
-	vq->free_head = vq->vring.desc[head].next;
-
-	return head;
-}
-
-static int virtqueue_add(struct virtqueue *_vq,
-				struct scatterlist *sgs[],
-				unsigned int out_sgs,
-				unsigned int in_sgs,
-				void *data)
-{
-	struct vring_virtqueue *vq = to_vvq(_vq);
-	struct scatterlist *sg;
-	unsigned int i, n, avail, prev, total_sg;
-	int head;
-
-	total_sg = out_sgs + in_sgs;
-	if (vq->indirect && total_sg > 1 && vq->vq.num_free) {
-		head = vring_add_indirect(vq, sgs, total_sg,
-						out_sgs, in_sgs);
-		if (head >= 0)
-			goto add_head;
-	}
-
-
-	if(total_sg > vq->vring.num || total_sg == 0) {
-		LOG("Total sgs[%d] has exceeded the vring size[%d]\n",
-				total_sg, vq->vring.num);
-		return -EINVAL;
-	}
-
-	if (vq->vq.num_free < total_sg) {
-		LOG("Can't add buf len %i - avail = %i\n",
-			 total_sg, vq->vq.num_free);
-		/* FIXME: for historical reasons, we force a notify here if
-		 * there are outgoing parts to the buffer.  Presumably the
-		 * host should service the ring ASAP. */
-		if (out_sgs)
-			vq->notify(&vq->vq);
-		return -ENOSPC;
-	}
-
-	/* We're about to use some buffers from the free list. */
-	vq->vq.num_free -= total_sg;
-
-	head = i = vq->free_head;
-	prev = i;
-	/* Transfer out sgs to desc */
-	for (n = 0; n < out_sgs; n++) {
-		sg = sgs[n];
-		vq->vring.desc[i].flags = VRING_DESC_F_NEXT;
-		vq->vring.desc[i].addr = sg->dma_address;
-		vq->vring.desc[i].len = sg->length;
-		prev = i;
-		i = vq->vring.desc[i].next;
-	}
-
-	/* Transfer in sgs to desc */
-	for (n = out_sgs; n < total_sg; n++) {
-		sg = sgs[n];
-		vq->vring.desc[i].flags = VRING_DESC_F_NEXT|VRING_DESC_F_WRITE;
-		vq->vring.desc[i].addr = sg->dma_address;
-		vq->vring.desc[i].len = sg->length;
-		prev = i;
-		i = vq->vring.desc[i].next;
-	}
-
-	/* Last one doesn't continue. */
-	vq->vring.desc[prev].flags &= ~VRING_DESC_F_NEXT;
-
-	/* Update free pointer */
-	vq->free_head = i;
-
-add_head:
-	/* Set token. */
-	vq->data[head] = data;
-
-	/* Put entry in available array (but don't update avail->idx until they
-	 * do sync). */
-	avail = (vq->vring.avail->idx & (vq->vring.num-1));
-	vq->vring.avail->ring[avail] = head;
-
-	/* Descriptors and available array need to be set before we expose the
-	 * new available array entries. */
-//	virtio_wmb(vq->weak_barriers);
-	vq->vring.avail->idx++;
-	vq->num_added++;
-
-	/* This is very unlikely, but theoretically possible.  Kick
-	 * just in case. */
-	if (vq->num_added == (1 << 16) - 1)
-		virtqueue_kick(_vq);
-
-//	DebugMsg("Added buffer head %i to %x\n", head, vq);
-
-	return 0;
-}
-
-int virtqueue_add_sgs(struct virtqueue *_vq,
-		      struct scatterlist *sgs[],
-		      unsigned int out_sgs,
-		      unsigned int in_sgs,
-		      void *data)
-{
-	return virtqueue_add(_vq, sgs, out_sgs, in_sgs, data);
-}
-
-int virtqueue_add_outbuf(struct virtqueue *vq,
-			 struct scatterlist sg[], unsigned int num,
-			 void *data)
-{
-	return virtqueue_add(vq, &sg, num, 0, data);
-}
-
-int virtqueue_add_inbuf(struct virtqueue *vq,
-			struct scatterlist sg[], unsigned int num,
-			void *data)
-{
-	return virtqueue_add(vq, &sg, 0, num, data);
-}
-
 bool virtqueue_kick_prepare(struct virtqueue *_vq)
 {
 	struct vring_virtqueue *vq = to_vvq(_vq);
 	u16 new, old;
 	bool needs_kick;
 
-//	virtio_mb(vq->weak_barriers);
+	/* virtio_mb(vq->weak_barriers); */
 
 	old = vq->vring.avail->idx - vq->num_added;
 	new = vq->vring.avail->idx;
@@ -287,163 +116,35 @@ bool virtqueue_kick(struct virtqueue *vq)
 	return true;
 }
 
-static void detach_buf(struct vring_virtqueue *vq, unsigned int head)
+void* virtqueue_get_avail_buf(struct virtqueue *_vq,
+				u32 *idx, u32 *len)
 {
-	unsigned int i;
-
-	/* Clear data ptr. */
-	vq->data[head] = NULL;
-
-	/* Put back on free list: find end */
-	i = head;
-
-	/* Free the indirect table */
-	if (vq->vring.desc[i].flags & VRING_DESC_F_INDIRECT)
-		vPortFree((void *)TO_MCU_DRAM((ulong)vq->vring.desc[i].addr));
-
-	while (vq->vring.desc[i].flags & VRING_DESC_F_NEXT) {
-		i = vq->vring.desc[i].next;
-		vq->vq.num_free++;
-	}
-
-	vq->vring.desc[i].next = vq->free_head;
-	vq->free_head = head;
-	/* Plus final descriptor */
-	vq->vq.num_free++;
-}
-
-static inline bool more_used(const struct vring_virtqueue *vq)
-{
-	return vq->last_used_idx != vq->vring.used->idx;
-}
-
-static void *__virtqueue_get_buf(struct virtqueue *_vq,
-			unsigned int *p_idx, unsigned int *len)
-{
-	struct vring_virtqueue *vq = to_vvq(_vq);
-	void *ret;
-	unsigned int i;
-	u16 last_used;
-
-	if (vq->broken || !more_used(vq))
-		return NULL;
-
-	/* Only get used array entries after they have been exposed by host. */
-//	virtio_rmb(vq->weak_barriers);
-
-	last_used = (vq->last_used_idx & (vq->vring.num - 1));
-	i = vq->vring.used->ring[last_used].id;
-	*len = vq->vring.used->ring[last_used].len;
-	if (p_idx)
-		*p_idx = i;
-
-	if (i >= vq->vring.num) {
-		LOG("id %u out of range\n", i);
-		return NULL;
-	}
-
-	if (!vq->data[i]) {
-		LOG("id %u is not a head!\n", i);
-		return NULL;
-	}
-
-	/* detach_buf clears data, so grab it now. */
-	ret = vq->data[i];
-	detach_buf(vq, i);
-	vq->last_used_idx++;
-	/* If we expect an interrupt for the next entry, tell host
-	 * by writing event index and flush out the write before
-	 * the read in the next get_buf call. */
-	if (!(vq->vring.avail->flags & VRING_AVAIL_F_NO_INTERRUPT)) {
-		vring_used_event(&vq->vring) = vq->last_used_idx;
-//		virtio_mb(vq->weak_barriers);
-	}
-
-	return ret;
-}
-
-void *virtqueue_get_buf(struct virtqueue *_vq, unsigned int *len)
-{
-	return __virtqueue_get_buf(_vq, NULL, len);
-}
-
-void *virtqueue_get_buf_with_idx(struct virtqueue *_vq,
-			unsigned int *p_idx, unsigned int *len)
-{
-	return __virtqueue_get_buf(_vq, p_idx, len);
-}
-
-void virtqueue_disable_cb(struct virtqueue *_vq)
-{
-	struct vring_virtqueue *vq = to_vvq(_vq);
-
-	vq->vring.avail->flags |= VRING_AVAIL_F_NO_INTERRUPT;
-}
-
-unsigned virtqueue_enable_cb_prepare(struct virtqueue *_vq)
-{
-	struct vring_virtqueue *vq = to_vvq(_vq);
-	u16 last_used_idx;
-
-	vq->vring.avail->flags &= ~VRING_AVAIL_F_NO_INTERRUPT;
-	vring_used_event(&vq->vring) = last_used_idx = vq->last_used_idx;
-
-	return last_used_idx;
-}
-
-bool virtqueue_poll(struct virtqueue *_vq, unsigned last_used_idx)
-{
-	struct vring_virtqueue *vq = to_vvq(_vq);
-
-//	virtio_mb(vq->weak_barriers);
-	return (u16)last_used_idx != vq->vring.used->idx;
-}
-
-bool virtqueue_enable_cb(struct virtqueue *_vq)
-{
-	unsigned last_used_idx = virtqueue_enable_cb_prepare(_vq);
-	return !virtqueue_poll(_vq, last_used_idx);
-}
-
-bool virtqueue_enable_cb_delayed(struct virtqueue *_vq)
-{
-	struct vring_virtqueue *vq = to_vvq(_vq);
-	u16 bufs;
-
-
-	vq->vring.avail->flags &= ~VRING_AVAIL_F_NO_INTERRUPT;
-	bufs = (u16)(vq->vring.avail->idx - vq->last_used_idx) * 3 / 4;
-	vring_used_event(&vq->vring) = vq->last_used_idx + bufs;
-//	virtio_mb(vq->weak_barriers);
-	if ((u16)(vq->vring.used->idx - vq->last_used_idx) > bufs)
-		return false;
-
-	return true;
-}
-
-void *virtqueue_detach_unused_buf(struct virtqueue *_vq)
-{
-	struct vring_virtqueue *vq = to_vvq(_vq);
-	unsigned int i;
 	void *buf;
+	u16 head;
+	struct vring_virtqueue *vq = to_vvq(_vq);
 
+	LOG("getAvailBuf vq: %X %d %d %d %X %X\n",
+		vq, vq->last_avail_idx, vq->vring.avail->idx, vq->vring.num,
+		&vq->vring.avail, vq->vring.avail);
 
-	for (i = 0; i < vq->vring.num; i++) {
-		if (!vq->data[i])
-			continue;
-		/* detach_buf clears data, so grab it now. */
-		buf = vq->data[i];
-		detach_buf(vq, i);
-		vq->vring.avail->idx--;
-		return buf;
+	/* There's nothing available? */
+	if (vq->last_avail_idx == vq->vring.avail->idx) {
+		/* We need to know about added buffers */
+		vq->vring.used->flags &= ~VRING_USED_F_NO_NOTIFY;
+		return NULL;
 	}
+	/*
+	 * Grab the next descriptor number they're advertising, and increment
+	 * the index we've seen.
+	 */
+	head = vq->vring.avail->ring[vq->last_avail_idx++ % vq->vring.num];
 
-	/* That should have freed everything. */
-	if (vq->vq.num_free != vq->vring.num) {
-		LOG("ERROR:That should have freed everything!!!\n");
-	}
+	buf = (void *)TO_MCU_DRAM(vq->vring.desc[head].addr);
+	*len = vq->vring.desc[head].len;
+	*idx = head;
 
-	return NULL;
+	LOG("VQ#%d Get Avail:%d %d %X\n", _vq->index, *idx, *len, buf);
+	return buf;
 }
 
 bool virtqueue_set_used_buf(struct virtqueue *_vq,
@@ -463,24 +164,30 @@ bool virtqueue_set_used_buf(struct virtqueue *_vq,
 	used->id = idx;
 	used->len = len;
 
-	vq->vring.used->idx++;
+	vq->last_used_idx++;
+	vq->vring.used->idx = vq->last_used_idx;
 
 	return true;
 }
+
+u64 virtqueue_get_data_address(struct virtqueue *_vq, u32 idx)
+{
+	struct vring_virtqueue *vq = to_vvq(_vq);
+
+	if (idx >= vq->vring.num)
+		return 0;
+
+	return vq->vring.desc[idx].addr;
+}
+
 
 int vring_interrupt(int irq, void *_vq)
 {
 	struct vring_virtqueue *vq = to_vvq(_vq);
 
-	if (!more_used(vq)) {
-		LOG("virtqueue interrupt with no work for %H\n", vq);
-		return -EINVAL;
-	}
-
 	if (vq->broken)
 		return 0;
 
-	LOG("virtqueue callback for notifyid %x\n", irq);
 	if (vq->vq.callback)
 		vq->vq.callback(&vq->vq);
 
@@ -519,6 +226,7 @@ struct virtqueue *vring_new_virtqueue(unsigned int index,
 	vq->notify = notify;
 	vq->weak_barriers = weak_barriers;
 	vq->broken = false;
+	vq->last_avail_idx = 0;
 	vq->last_used_idx = 0;
 	vq->num_added = 0;
 
@@ -563,19 +271,3 @@ void vring_transport_features(struct virtio_device *vdev)
 		}
 	}
 }
-
-unsigned int virtqueue_get_vring_size(struct virtqueue *_vq)
-{
-
-	struct vring_virtqueue *vq = to_vvq(_vq);
-
-	return vq->vring.num;
-}
-
-bool virtqueue_is_broken(struct virtqueue *_vq)
-{
-	struct vring_virtqueue *vq = to_vvq(_vq);
-
-	return vq->broken;
-}
-

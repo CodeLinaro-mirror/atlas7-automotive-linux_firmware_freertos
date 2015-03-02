@@ -101,6 +101,8 @@ void Main(void)
 
 	DebugMsg("FreeRTOS main entry\r\n");
 
+	vTaskRemoteprocCreate();
+
 	vUARTCommandConsoleStart( mainUART_COMMAND_CONSOLE_STACK_SIZE,
 				mainUART_COMMAND_CONSOLE_TASK_PRIORITY );
 	vRegisterSampleCLICommands();

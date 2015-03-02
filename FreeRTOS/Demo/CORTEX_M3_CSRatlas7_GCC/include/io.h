@@ -73,7 +73,7 @@ static inline int __test_bit(int nr, const volatile ulong *addr)
 #define PAGE_SIZE 4096
 #define PAGE_MASK (PAGE_SIZE - 1)
 
-#define PAGE_ALIGN_UP(val)	(((val) + PAGE_MASK & ~PAGE_MASK)
+#define PAGE_ALIGN_UP(val)	((val) + PAGE_MASK & ~PAGE_MASK)
 #define PAGE_ALIGN_DOWN(val)	((val)& ~PAGE_MASK)
 #define PAGE_ALIGN(val)		PAGE_ALIGN_UP(val)
 

@@ -48,6 +48,7 @@
 #define RPMSG_MAX_ENDPOINTS	1
 
 struct virtio_rpmsg_bus {
+	int status;
 	struct virtio_device *vdev;
 	struct virtqueue *rvq, *svq;
 	void *rbufs, *sbufs;
@@ -139,26 +140,14 @@ int rpmsg_create_device(const char *name, rpmsg_rx_cb_t cb,
 
 /* super simple buffer "allocator" that is just enough for now */
 static void *get_a_tx_buf(struct virtio_rpmsg_bus *vrbus,
-			unsigned int *p_idx, unsigned int *p_len)
+				u32 *idx, u32 *len)
 {
 	void *ret;
 
 	/* support multiple concurrent senders */
 	xSemaphoreTake(vrbus->tx_lock, portMAX_DELAY);
 
-	/*
-	 * either pick the next unused tx buffer
-	 * (half of our buffers are used for sending messages)
-	 */
-	if (vrbus->last_sbuf < RPMSG_NUM_BUFS / 2) {
-		if (p_idx)
-			*p_idx = vrbus->last_sbuf;
-		if (p_len)
-			*p_len = RPMSG_BUF_SIZE;
-		ret = vrbus->sbufs + RPMSG_BUF_SIZE * vrbus->last_sbuf++;
-	} else
-		/* or recycle a used one */
-		ret = virtqueue_get_buf_with_idx(vrbus->svq, p_idx, p_len);
+	ret = virtqueue_get_avail_buf(vrbus->svq, idx, len);
 
 	xSemaphoreGive(vrbus->tx_lock);
 
@@ -215,16 +204,7 @@ int rpmsg_send_offchannel_raw(struct rpmsg_device *rpdev, u32 src, u32 dst,
 				msg->src, msg->dst, msg->len,
 				msg->flags, msg->reserved);
 
-	sg_init_one(&sg, msg, sizeof(*msg) + len);
-
 	xSemaphoreTake(vrbus->tx_lock, portMAX_DELAY);
-
-	/* add message to the remote processor's virtqueue */
-	err = virtqueue_add_outbuf(vrbus->svq, &sg, 1, msg);
-	if (err) {
-		LOG("virtqueue_add_outbuf failed: %d\n", err);
-		goto out;
-	}
 
 	virtqueue_set_used_buf(vrbus->svq, buf_idx, buf_len);
 
@@ -282,16 +262,6 @@ static int rpmsg_recv_single(struct virtio_rpmsg_bus *vrbus,
 	else
 		LOG("msg received with no recipient\n");
 
-	/* publish the real size of the buffer */
-	sg_init_one(&sg, msg, RPMSG_BUF_SIZE);
-
-	/* add the buffer back to the remote processor's virtqueue */
-	err = virtqueue_add_inbuf(vrbus->rvq, &sg, 1, msg);
-	if (err < 0) {
-		LOG("failed to add a virtqueue buffer: %d\n", err);
-		return err;
-	}
-
 	return 0;
 }
 
@@ -300,10 +270,10 @@ static void rpmsg_recv_done(struct virtqueue *rvq)
 {
 	struct virtio_rpmsg_bus *vrbus = rvq->vdev->priv;
 	struct rpmsg_hdr *msg;
-	unsigned int len, msgs_received = 0;
+	u32 idx, len, msgs_received = 0;
 	int err;
 
-	msg = virtqueue_get_buf(rvq, &len);
+	msg = virtqueue_get_avail_buf(rvq, &idx, &len);
 	if (!msg) {
 		LOG("uhm, incoming signal, but no used buffer ?\n");
 		return;
@@ -314,9 +284,11 @@ static void rpmsg_recv_done(struct virtqueue *rvq)
 		if (err)
 			break;
 
+		virtqueue_set_used_buf(rvq, idx, len);
+
 		msgs_received++;
 
-		msg = virtqueue_get_buf(rvq, &len);
+		msg = virtqueue_get_avail_buf(rvq, &idx, &len);
 	};
 
 	/* tell the remote processor we added another available rx buffer */
@@ -334,6 +306,7 @@ static void rpmsg_recv_done(struct virtqueue *rvq)
 static void rpmsg_xmit_done(struct virtqueue *svq)
 {
 	struct virtio_rpmsg_bus *vrbus = svq->vdev->priv;
+
 	/* wake up potential senders that are waiting for a tx buffer */
 	xSemaphoreGive(vrbus->sendq);
 }
@@ -367,8 +340,9 @@ static int __rpmsg_turn_online(struct virtio_device *vdev,
 	vrbus->svq = vqs[0];
 	vrbus->rvq = vqs[1];
 
+	/* Get frontend prepared RPMSG Memory Pool address */
+	vrbus->bufs_dma = virtqueue_get_data_address(vrbus->svq, 0);
 	bufs_va = (void *)TO_MCU_DRAM(vrbus->bufs_dma);
-
 	DebugMsg("buffers: va %x, dma 0x%x\n", bufs_va, vrbus->bufs_dma);
 
 	/* half of the buffers is dedicated for TX */
@@ -376,21 +350,7 @@ static int __rpmsg_turn_online(struct virtio_device *vdev,
 	/* and half is dedicated for RX */
 	vrbus->rbufs = bufs_va + (RPMSG_TOTAL_BUF_SPACE / 2);
 
-	/* set up the receive buffers */
-	for (i = 0; i < RPMSG_NUM_BUFS / 2; i++) {
-		struct scatterlist sg;
-		void *cpu_addr = vrbus->rbufs + i * RPMSG_BUF_SIZE;
-
-		sg_init_one(&sg, cpu_addr, RPMSG_BUF_SIZE);
-
-		err = virtqueue_add_inbuf(vrbus->rvq, &sg, 1, cpu_addr);
-	}
-
-	/* suppress "tx-complete" interrupts */
-	//virtqueue_disable_cb(vrbus->svq);
-
 	/* if supported by the remote processor, enable the name service */
-
 	/* a dedicated endpoint handles the name service msgs */
 	ns_ept = __rpmsg_create_device(vrbus, NULL, rpmsg_ns_cb,
 					RPMSG_NS_ADDR, RPMSG_NS_ADDR);
@@ -398,9 +358,6 @@ static int __rpmsg_turn_online(struct virtio_device *vdev,
 		LOG("failed to create the ns device\n");
 		return -ENOSPC;
 	}
-
-	/* tell the frontend that backend is online */
-	virtio_cwrite32(vdev, MMIO_BACK_ONLINE, vdev->index);
 
 	DebugMsg("rpmsg host is online\n");
 
@@ -429,46 +386,22 @@ static int rpmsg_create_predefined_channels(struct virtio_rpmsg_bus *vrbus)
 	return 0;
 }
 
-static int rpmsg_mmio(struct virtio_device *vdev, u32 offset)
+static int rpmsg_online(struct virtio_device *vdev, u32 offset)
 {
-	u32 value_u = 0;
+	int ret;
 	struct virtio_rpmsg_bus *vrbus = vdev->priv;
 
-	switch (offset) {
-	/************* RPROC Defined MMIO Handlers *****************/
-	case MMIO_FRONT_ONLINE:
-		value_u = __rpmsg_turn_online(vdev, vrbus);
-		if (value_u) {
-			LOG("turn rpmsg bus failed!err:%d\n",
-				value_u);
-			break;
-		}
-		value_u = rpmsg_create_predefined_channels(vrbus);
-		break;
-
-	case MMIO_FRONT_VQ_READY:
-		DebugMsg("Frontend VQ had been ready!\n");
-		break;
-
-	case MMIO_FEATURES:
-	case MMIO_BACK_ONLINE:
-	case MMIO_BACK_OFFLINE:
-	case MMIO_FRONT_OFFLINE:
-		break;
-
-	/*************** Customized MMIO Handlers *******************/
-	case RPMSG_MMIO_MEMPOOL:
-		value_u = virtio_cread32(vdev, RPMSG_MMIO_MEMPOOL);
-		vrbus->bufs_dma = value_u;
-		DebugMsg("Get RPMSG MEMPOOL physical address : %x\n",
-			value_u);
-		break;
-
-	default:
-		LOG("Bad MMIO offset:%d\n", offset);
-		break;
+	/* Turn rpmsg online */
+	ret = __rpmsg_turn_online(vdev, vrbus);
+	if (ret) {
+		LOG("turn rpmsg bus failed!err:%d\n", ret);
+		return ret;
 	}
-	return 0;
+
+	/* create predefined channels */
+	ret = rpmsg_create_predefined_channels(vrbus);
+
+	return ret;
 }
 
 int virtio_rpmsg_bus_init(struct rproc *rproc)
@@ -508,7 +441,7 @@ int virtio_rpmsg_bus_init(struct rproc *rproc)
 
 	vdev->priv = &rpmsg_bus;
 
-	rproc_set_mmio_handler(vdev, (rproc_dev_mmio *)rpmsg_mmio);
+	rproc_set_online_handler(vdev, (rproc_dev_online *)rpmsg_online);
 
 	return 0;
 }
