@@ -28,6 +28,12 @@
 #include "soc_timer.h"
 #include "soc_iobridge.h"
 
+enum {
+	PM_HIBERNATION = 0,
+	PM_DEEP_SLEEP,
+	PM_RESET,
+};
+
 void __on_spram noc_clk_reconnect(void)
 {
 	iobridge_register_write(A7DA_PWRC_RTC_NOC_PWRCTL_CLR,
@@ -153,9 +159,25 @@ void INT_IPC_TRGT2_INIT0_INTR2_Handler(void)
 
 	/* read register to clear the interrupt */
 	reg = SOC_REG(A7DA_IPC_TRGT2_INIT0_2);
-	/* mask compiler warning */
-	reg = reg;
 
-	DebugMsg("IPC Intr 2!\r\n");
-	goto_hibernation();
+	/* read power management operation code */
+	reg = SOC_REG(PWRC_PM_IPC_OPCODE);
+	switch(reg) {
+	case PM_HIBERNATION:
+		DebugMsg("Going to hibernation...\n");
+		goto_hibernation();
+		break;
+
+	case PM_DEEP_SLEEP:
+		DebugMsg("Going to deep sleep...\n");
+		break;
+
+	case PM_RESET:
+		DebugMsg("Going to reset...\n");
+		break;
+
+	default:
+		DebugMsg("Unknown Power Management opcode:%d\n", reg);
+		break;
+	}
 }
