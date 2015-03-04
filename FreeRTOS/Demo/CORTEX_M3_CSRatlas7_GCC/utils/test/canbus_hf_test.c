@@ -228,7 +228,10 @@ static portBASE_TYPE prvCanBusArbTestCommand( char *pcWriteBuffer, size_t xWrite
 static const CLI_Command_Definition_t xCanbusRobusTestParameter =
 {
 	"can_robus",
-	"\r\ncan_robus <EN> <ID> <Cycles>\r\nEN:1 - start; 0 - end\r\nID:0 - can0 is tx; 1 - can1 is tx\r\ncycles: 0 - infinite\n",
+	"\r\ncan_robus <EN> <ID> <Cycles>\r\n \
+	EN:1 - start; 0 - end\r\n \
+	ID:0 - can0 is tx; 1 - can1 is tx\r\n \
+	cycles: 0 - infinite\r\n",
 	prvCanBusRobusTestCommand,
 	-1
 };
@@ -237,7 +240,9 @@ const CLI_Command_Definition_t *P_CANBUS_RobusTestTest_CLI_Parameter = &xCanbusR
 static const CLI_Command_Definition_t xCanbusTranMesTestParameter =
 {
 	"can_tran_mes",
-	"\r\ncan_tran_mes <port> <type> <ID> <length> <data1> <data2>\r\ntype: 0 - data; 1 - remote\r\n",
+	"\r\ncan_tran_mes <port> <type> <ID> <length> <data1> <data2>\r\n \
+	port: 0 - can0; 1 - can1 \r\n \
+	type: 0 - data; 1 - remote\r\n",
 	prvCanBusTranMesTestCommand,
 	-1
 };
@@ -246,7 +251,9 @@ const CLI_Command_Definition_t *P_CANBUS_TranMesTest_CLI_Parameter = &xCanbusTra
 static const CLI_Command_Definition_t xCanbusRetranTestParameter =
 {
 	"can_retran",
-	"\r\ncan_retran <EN> <ID>\r\nEN:1 - start; 0 - end\r\nID:0 - can0 is tx; 1 - can1 is tx\r\n",
+	"\r\ncan_retran <EN> <ID>\r\n \
+	EN:1 - start; 0 - end\r\n \
+	ID:0 - can0 is tx; 1 - can1 is tx\r\n",
 	prvCanBusRetranTestCommand,
 	-1
 };
@@ -255,7 +262,9 @@ const CLI_Command_Definition_t *P_CANBUS_RetanTest_CLI_Parameter = &xCanbusRetra
 static const CLI_Command_Definition_t xCanbusArbTestParameter =
 {
 	"can_arb",
-	"\r\ncan_arb <EN> <Cycles>\r\nEN:1 - start; 0 - end\r\ncycles: 0 - infinite\r\n",
+	"\r\ncan_arb <EN> <Cycles>\r\n \
+	EN:1 - start; 0 - end\r\n \
+	cycles: 0 - infinite\r\n",
 	prvCanBusArbTestCommand,
 	-1
 };
