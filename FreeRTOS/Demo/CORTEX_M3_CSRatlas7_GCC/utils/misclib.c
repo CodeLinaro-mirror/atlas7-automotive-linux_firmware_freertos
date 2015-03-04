@@ -266,3 +266,22 @@ char *strcat(char *dest, const char *src)
 		;
 	return tmp;
 }
+
+static long my_do_rand(unsigned long *value)
+{
+	long quotient, remainder, t;
+	quotient = *value / 127773L;
+	remainder = *value % 127773L;
+	t = 16807L * remainder - 2836L * quotient;
+	if (t <= 0)
+		t += 0x7FFFFFFFL;
+
+	return ((*value = t) % ((unsigned long)32767 + 1));
+}
+
+static unsigned long next = 1;
+
+int my_rand(void)
+{
+	return my_do_rand(&next);
+}

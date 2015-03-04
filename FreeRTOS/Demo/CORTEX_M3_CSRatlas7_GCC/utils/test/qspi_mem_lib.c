@@ -13,6 +13,7 @@
 /* Library include files. */
 #include "ctypes.h"
 #include "debug.h"
+#include "misclib.h"
 #include "soc_mem.h"
 
 #include "qspi_mem.h"

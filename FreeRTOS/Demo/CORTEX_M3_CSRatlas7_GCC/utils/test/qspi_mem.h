@@ -35,9 +35,6 @@
 
 #define RANDOM_MAX 0x7FFFFFFF
 
-#define rand32() ((unsigned int) my_rand() | ( (unsigned int) my_rand() << 16))
-
-#define rand_ul() rand32()
 #define UL_ONEBITS 0xffffffff
 #define UL_LEN 32
 #define CHECKERBOARD1 0x55555555
