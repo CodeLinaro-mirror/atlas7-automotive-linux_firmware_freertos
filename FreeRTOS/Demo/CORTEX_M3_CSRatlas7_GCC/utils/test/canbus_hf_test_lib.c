@@ -167,7 +167,8 @@ void robust_send_function( void* pvParameters )
 
 	pCanHandle = (CAN_HANDLE *)pvParameters;
 
-	packet.ide = 0;
+	packet.ide = 1;
+	packet.rtr = 0;
 	packet.id =  CAN_ID_FOR_ROBUS_TEST;
 	packet.dlc = 8;
 	packet.dataHigh = 0;
@@ -179,7 +180,7 @@ void robust_send_function( void* pvParameters )
 		g_robus_test_num++;
 		do
 		{
-			vTaskDelayUntil( &xLastWakeTime, 100 );
+			vTaskDelayUntil( &xLastWakeTime, 1 );
 			ret = CAN_Send(pCanHandle, &packet, CAN_ROBUS_TEST_BUF_NUM, 0);
 			if ( CANmod3_OK != ret)
 				DebugMsg("send failed, ret is 0x%x \r\n", ret);
@@ -212,18 +213,27 @@ void robust_receive_function( void* pvParameters )
 	CAN_HANDLE *pCanHandle;
 
 	pCanHandle = (CAN_HANDLE *)pvParameters;
-	Filter.amr.l = 0xffffffff;
-	Filter.amr.normal_id = 0;
-	Filter.acr.normal_id = CAN_ID_FOR_ROBUS_TEST;
+	Filter.amr.l = 0x6;
+	Filter.acr.l = 0;
+	Filter.acr.normal_id = CAN_ID_FOR_ROBUS_TEST >> 18;
+	Filter.acr.ext_id = CAN_ID_FOR_ROBUS_TEST & 0x3ffff;
+
 	Filter.amcr_d.mask = 0xffff;
 	Filter.amcr_d.code = 0;
 
 	xQueueHandle queue = CAN_ReceiveQueueCreate(pCanHandle, &Filter, CAN_ROBUS_TEST_BUF_NUM, 4);
+	if(queue == NULL)
+	{
+		DebugMsg( "robus test create queue failed.\r\n" );
+		while(1);
+	}
 	CAN_StopReceiveQueue( pCanHandle, CAN_ROBUS_TEST_BUF_NUM );
 	for( ;; )
 	{
 		xQueueReceive(queue, &rx_packet, portMAX_DELAY);
-		DebugMsg( "receive id is 0x%x, data is 0x%x, 0x%x\r\n", rx_packet.id, rx_packet.dataHigh, rx_packet.dataLow );
+		DebugMsg( "robus test can(%d) receive id(0x%x), dlc(%d), data is 0x%x, 0x%x\r\n",
+			pCanHandle->can_port_num,
+			rx_packet.id, rx_packet.dlc, rx_packet.dataHigh, rx_packet.dataLow );
 
 		if( rx_packet.dataHigh > g_robus_tmp_packet.dataHigh )
 		{
@@ -247,9 +257,11 @@ void can_robus_start( int port, int cycle )
 	int send_data = 1;
 	CAN_FILTEROBJECT Filter;
 
-	Filter.amr.l = 0xffffffff;
-	Filter.amr.normal_id = 0;
-	Filter.acr.normal_id = CAN_ID_FOR_ROBUS_TEST;
+	Filter.amr.l = 0x6;
+	Filter.acr.l = 0;
+	Filter.acr.normal_id = CAN_ID_FOR_ROBUS_TEST >> 18;
+	Filter.acr.ext_id = CAN_ID_FOR_ROBUS_TEST & 0x3ffff;
+
 	Filter.amcr_d.mask = 0xffff;
 	Filter.amcr_d.code = 0;
 
@@ -387,13 +399,13 @@ void can_test_end( int index, int port)
 	switch( index )
 	{
 		case CAN_TASK_INDEX_ROBUS:
-			if( CAN_PORT0 == port )
+			if( (CAN_PORT0 == port) && (NULL != xCan0RobusTask) )
 			{
 				vTaskDelete( xCan0RobusTask );
 				xCan0RobusTask = NULL;
 				CAN_StopReceiveQueue( pCan1Handle, CAN_ROBUS_TEST_BUF_NUM );
 			}
-			else
+			else if( NULL != xCan1RobusTask )
 			{
 				vTaskDelete( xCan1RobusTask );
 				xCan1RobusTask = NULL;
