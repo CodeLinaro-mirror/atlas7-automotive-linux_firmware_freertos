@@ -184,4 +184,7 @@ portCHAR CAN_ArbTestFunction(CAN_HANDLE* pCanHandle0, PCAN_MSGOBJECT pMsg0,
 				CAN_HANDLE* pCanHandle1, PCAN_MSGOBJECT pMsg1,
 				int n);
 
+portCHAR CAN_Suspend( CAN_HANDLE* pCanHandle, PCAN_FILTEROBJECT pFilter );
+
+void __on_retain CAN_Resume(void);
 #endif

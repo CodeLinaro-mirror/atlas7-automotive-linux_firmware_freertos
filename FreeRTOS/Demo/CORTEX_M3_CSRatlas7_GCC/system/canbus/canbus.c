@@ -15,6 +15,7 @@
 
 #include "soc_irq.h"
 #include "soc_can.h"
+#include "soc_gpio.h"
 
 #include "core_cm3.h"
 #include "CANmod3.h"
@@ -659,6 +660,9 @@ portCHAR CAN_RTRMessageNDelete(CAN_HANDLE* pCanHandle, UINT8 n)
 	return retv;
 }
 
+/*
+* only for arbitration test
+*/
 portCHAR CAN_ArbTestFunction(CAN_HANDLE* pCanHandle0, PCAN_MSGOBJECT pMsg0,
 			CAN_HANDLE* pCanHandle1, PCAN_MSGOBJECT pMsg1, int n)
 {
@@ -706,3 +710,61 @@ portCHAR CAN_ArbTestFunction(CAN_HANDLE* pCanHandle0, PCAN_MSGOBJECT pMsg0,
 	return retv;
 }
 
+portCHAR CAN_Suspend( CAN_HANDLE* pCanHandle, PCAN_FILTEROBJECT pFilter )
+{
+	CANmod3_RXMSGOBJECT Mod3RxMsg;
+
+	Mod3RxMsg.id = 0;                       // Transfer the ID.
+	Mod3RxMsg.dataLow = 0;                  // lower data
+	Mod3RxMsg.dataHigh = 0;                 // higher data
+	Mod3RxMsg.acr.l = pFilter->acr.l;
+	Mod3RxMsg.amr.l = pFilter->amr.l;
+	Mod3RxMsg.amr_d = pFilter->amcr_d.mask;
+	Mod3RxMsg.acr_d = pFilter->amcr_d.code;
+	Mod3RxMsg.rxb.l = CANMOD3_RX_BUFFER_EBL | CANMOD3_RX_INT_EBL;
+
+	CANmod3_ConfigBufferN(pCanHandle->pmod3_can, 0, &Mod3RxMsg);
+	/*
+	gpio_set_direction_output(GPIO_RTC_0, 0);
+	gpio_set_direction_output(GPIO_RTC_2, 0);
+	*/
+	//set_pwrc_register(PWRC_OFFSET_TRIGGER_EN_SET, (0x8<<6) | (0x1<<10) );
+	//set_pwrc_register(PWRC_OFFSET_RTC_CAN_CTRL, 0x1 | (0x1<<22) | (0x1<<26)| (0x1<<27));
+}
+
+/*
+* only for sleep/wakeup test
+*/
+#define CAN_SLEEP_TEST_SEND_DATA_ID	(0x1<<3)
+#define CAN_SLEEP_TEST_SEND_DATA_H	0x55555555
+#define CAN_SLEEP_TEST_SEND_DATA_L	0x55555555
+void __on_retain retain_can_send(void)
+{
+	iobridge_register_write(A7DA_CANBUS0_TX_BUF0_IDE,
+				CAN_SLEEP_TEST_SEND_DATA_ID);
+	iobridge_register_write(A7DA_CANBUS0_TX_BUF0_DH,
+				CAN_SLEEP_TEST_SEND_DATA_H);
+	iobridge_register_write(A7DA_CANBUS0_TX_BUF0_DL,
+				CAN_SLEEP_TEST_SEND_DATA_L);
+	iobridge_register_write(A7DA_CANBUS0_TX_BUF0_CTRL, (8<<16) |
+				CANMOD3_TX_WPNH_EBL |
+				CANMOD3_TX_WPNL_EBL | CANMOD3_TX_REQ);
+}
+
+/*
+* only for sleep/wakeup test, need update.
+*/
+void __on_retain CAN_Resume(void)
+{
+	//int i = 0;
+	gpio_set_direction_output(GPIO_RTC_0, 1);
+	gpio_set_direction_output(GPIO_RTC_2, 1);
+
+	retain_can_send();
+	/*
+	for( ;; )
+	{
+		retain_can_send();
+	}
+	*/
+}
