@@ -25,6 +25,7 @@
 #include "soc_pwrc.h"
 #include "soc_pwrc_retain.h"
 #include "soc_clkc.h"
+#include "soc_memc.h"
 #include "soc_timer.h"
 #include "soc_iobridge.h"
 
@@ -122,28 +123,43 @@ static void __on_spram start_psaving_and_deep_sleep(void)
 	iobridge_register_write(A7DA_PWRC_PDN_CTRL_SET, BIT0);
 }
 
-void __on_spram goto_hibernation(void)
+void __on_spram goto_power_saving_mode(int pm_level)
 {
-	/* Disable System interrupts */
+	/*
+	 * Disable System interrupts,
+	 * to avoid intr handlers on DRAM to be run
+	 */
 	portDISABLE_INTERRUPTS();
 
-	/*
-	 * If current context is running in Process Mode,
-	 * the SP link to the SP_PROCESS, this STACK is
-	 * allocated from HEAP, it maybe in DDRAM, so we
-	 * have to Switch SP to SP_MAIN, Because SP_MAIN
-	 * link to SPRAM.
-	 *
-	 * We never return from this function, so we drop
-	 * all data in STACK.
-	 */
-	asm volatile("ldr sp, =_stack_top_addr");
+	if (pm_level == PM_HIBERNATION)
+		/*
+		 * If current context is running in Process Mode,
+		 * the SP link to the SP_PROCESS, this STACK is
+		 * allocated from HEAP, it maybe in DDRAM, so we
+		 * have to Switch SP to SP_MAIN, Because SP_MAIN
+		 * link to SPRAM.
+		 *
+		 * We never return from this function, so we drop
+		 * all data in STACK.
+		 */
+		asm volatile("ldr sp, =_stack_top_addr");
+	else {
+		/* make ddr enter self-reflesh */
+		clkc_set_ddrm_idle();
+		memc_set_sleep_state();
+
+		/* Enable system interrupts */
+		portENABLE_INTERRUPTS();
+	}
 
 	SOC_REG(PWRC_M3_WAKEUP_ADDR) = 0x0FE00000;
 
 	noc_clk_disconnect();
 
-	start_psaving_and_hibernation();
+	if (pm_level == PM_HIBERNATION)
+		start_psaving_and_hibernation();
+	else
+		start_psaving_and_deep_sleep();
 
 	while (iobridge_register_read(A7DA_PWRC_FSM_STATE) !=
 					PWRC_FSM_PSAVING_MODE_M3);
@@ -165,11 +181,12 @@ void INT_IPC_TRGT2_INIT0_INTR2_Handler(void)
 	switch(reg) {
 	case PM_HIBERNATION:
 		DebugMsg("Going to hibernation...\n");
-		goto_hibernation();
+		goto_power_saving_mode(PM_HIBERNATION);
 		break;
 
 	case PM_DEEP_SLEEP:
 		DebugMsg("Going to deep sleep...\n");
+		goto_power_saving_mode(PM_DEEP_SLEEP);
 		break;
 
 	case PM_RESET:

@@ -131,5 +131,10 @@
 #define A7DA_MEMC_IPVR			(_MEMC_REG_BASE + 0x03F8)
 #define A7DA_MEMC_IPTR			(_MEMC_REG_BASE + 0x03FC)
 
+/* Set MEMC to sleep state */
+static inline void memc_set_sleep_state(void)
+{
+	SOC_REG(A7DA_MEMC_SCTL) = (BIT0 | BIT1);
+}
 
 #endif /* __ATLAS7_MEMC_H__ */

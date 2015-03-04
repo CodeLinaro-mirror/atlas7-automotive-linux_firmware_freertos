@@ -239,6 +239,13 @@
 #define A7DA_CLKC_LEAF_CLK_EN8_CLR		(_CLKC_REG_BASE + 0x054C)
 #define A7DA_CLKC_LEAF_CLK_EN8_STATUS		(_CLKC_REG_BASE + 0x0550)
 
+/* Set DDRM to idle state */
+static inline void clkc_set_ddrm_idle(void)
+{
+	SOC_REG(A7DA_CLKC_PLUG_CLK_IDLEREQ_SET) = (BIT2 | BIT3 | BIT4 |
+							BIT5 | BIT6);
+}
+
 /* IPC need this clk */
 static inline void clkc_enable_audmscm_nocr(void)
 {
