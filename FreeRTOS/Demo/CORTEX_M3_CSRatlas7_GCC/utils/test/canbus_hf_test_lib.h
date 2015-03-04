@@ -1,5 +1,6 @@
 /******************************************************************************
- * canbus_test_lib.h - Header for CANBUS test Library
+ * canbus_test_lib.h - Header for HaiFa team (interface validation) CANBUS
+ *			test Library
  *
  * Copyright Cambridge Silicon Radio Limited 2015.
  *

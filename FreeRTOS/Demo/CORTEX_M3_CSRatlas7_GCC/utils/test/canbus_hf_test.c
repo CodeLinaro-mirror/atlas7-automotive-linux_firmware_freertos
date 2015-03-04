@@ -1,5 +1,5 @@
 /******************************************************************************
- * canbus_test.c - Util for CANBUS test
+ * canbus_hf_test.c - Util for HaiFa team (interface validation) CANBUS test
  *
  * Copyright Cambridge Silicon Radio Limited 2015.
  *
@@ -21,7 +21,7 @@
 #include "canbus.h"
 
 #include "misclib.h"
-#include "canbus_test_lib.h"
+#include "canbus_hf_test_lib.h"
 
 static portBASE_TYPE prvCanBusRobusTestCommand( char *pcWriteBuffer, size_t xWriteBufferLen, const char *pcCommandString )
 {

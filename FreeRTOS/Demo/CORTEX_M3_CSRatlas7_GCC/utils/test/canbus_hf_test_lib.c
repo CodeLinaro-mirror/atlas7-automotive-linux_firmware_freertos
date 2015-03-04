@@ -1,5 +1,5 @@
 /******************************************************************************
- * canbus_test_lib.c - Library for CANBUS test
+ * canbus_test_lib.c - Library for HaiFa team (interface validation) CANBUS test
  *
  * Copyright Cambridge Silicon Radio Limited 2015.
  *
@@ -16,7 +16,7 @@
 
 #include "CANmod3.h"
 #include "canbus.h"
-#include "canbus_test_lib.h"
+#include "canbus_hf_test_lib.h"
 
 xQueueHandle g_QueueRobust;
 xQueueHandle g_QueueArb;
