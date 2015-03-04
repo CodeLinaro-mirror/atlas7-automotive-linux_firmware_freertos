@@ -28,12 +28,7 @@
 #include "soc_memc.h"
 #include "soc_timer.h"
 #include "soc_iobridge.h"
-
-enum {
-	PM_HIBERNATION = 0,
-	PM_DEEP_SLEEP,
-	PM_RESET,
-};
+#include "pm.h"
 
 void __on_spram noc_clk_reconnect(void)
 {

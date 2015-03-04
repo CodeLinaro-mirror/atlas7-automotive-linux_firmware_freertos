@@ -13,6 +13,7 @@
 
 #ifdef CONFIG_ENABLE_TEST
 extern CLI_Command_Definition_t *P_PWRC_CLI_Parameter;
+extern CLI_Command_Definition_t *P_PWRC_PowerMode_CLI_Parameter;
 extern CLI_Command_Definition_t *P_IPC_CLI_Parameter;
 extern CLI_Command_Definition_t *P_REGOPS_CLI_Parameter;
 extern CLI_Command_Definition_t *P_RTC_CLI_Parameter;
@@ -34,6 +35,7 @@ void vRegisterSampleCLICommands( void )
 	/* Register all the command line commands defined immediately above. */
 #ifdef CONFIG_ENABLE_PWRC_TEST
 	FreeRTOS_CLIRegisterCommand( P_PWRC_CLI_Parameter );
+	FreeRTOS_CLIRegisterCommand( P_PWRC_PowerMode_CLI_Parameter );
 #endif
 
 #ifdef CONFIG_ENABLE_IPC_TEST
