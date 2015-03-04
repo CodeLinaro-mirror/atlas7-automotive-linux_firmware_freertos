@@ -127,7 +127,7 @@ static portBASE_TYPE prvCanBusTranMesTestCommand( char *pcWriteBuffer, size_t xW
 		data_low = (uint32_t)strtoul(pcParameter6, NULL, 0);
 	}
 
-	DebugMsg( "mesage port is %d, type is %d, id is %x, len is %d, data is 0x%x, 0x%x\r\n", port, mesg_type, id, len, data_high, data_low );
+	DebugMsg( "message port is %d, type is %d, id is %x, len is %d, data is 0x%x, 0x%x\r\n", port, mesg_type, id, len, data_high, data_low );
 
 	if( mesg_type == 0 )
 		packet.rtr = 0;

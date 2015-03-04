@@ -322,11 +322,18 @@ void retrans_receiver_function( void* pvParameters )
 	rx_packet.id = 0;
 	rx_packet.dlc = 0;
 	xQueueHandle queue=CAN_ReceiveQueueCreate(pCanHandle, &Filter, CAN_RETRANS_TEST_RX_BUF_NUM, 4);
+	if(queue == NULL)
+	{
+		DebugMsg( "retrans test create queue failed.\r\n" );
+		while(1);
+	}
 	CAN_StopReceiveQueue( pCanHandle, CAN_RETRANS_TEST_RX_BUF_NUM );
 	for( ;; )
 	{
 		xQueueReceive(queue, &rx_packet, portMAX_DELAY);
-		DebugMsg("retrans test data is 0x%x, 0x%x\r\n", rx_packet.dataHigh, rx_packet.dataLow);
+		DebugMsg("retrans test can(%d) receive id(0x%x), dlc(%d), data is 0x%x, 0x%x\r\n",
+			pCanHandle->can_port_num, rx_packet.id, rx_packet.dlc,
+			rx_packet.dataHigh, rx_packet.dataLow);
 	}
 }
 
@@ -348,7 +355,7 @@ void retrans_task_function( void* pvParameters )
 	tx_packet.dataLow	= 0x00000000;
 	for( ;; )
 	{
-		vTaskDelayUntil( &xLastWakeTime, 100 );
+		vTaskDelayUntil( &xLastWakeTime, 10 );
 		ret = CAN_Send(pCanHandle, &tx_packet, CAN_RETRANS_TEST_TX_BUF_NUM, 0);
 		if ( CANmod3_OK != ret)
 			DebugMsg("send failed, ret is 0x%x \r\n", ret);
@@ -419,22 +426,27 @@ void can_test_end( int index, int port)
 			g_robus_test_num = 0;
 			break;
 		case CAN_TASK_INDEX_ROTRANS:
-			if( CAN_PORT0 == port )
+			if( (CAN_PORT0 == port) && (NULL != xCan0RetransTask) )
 			{
 				vTaskDelete( xCan0RetransTask );
 				xCan0RetransTask = NULL;
 				CAN_StopReceiveQueue( pCan0Handle, CAN_RETRANS_TEST_RX_BUF_NUM );
+				CAN_RTRMessageNDelete(pCan1Handle,CAN_RETRANS_TEST_TX_BUF_NUM);
 			}
-			else
+			else if(  NULL != xCan1RetransTask)
 			{
 				vTaskDelete( xCan1RetransTask );
 				xCan1RetransTask = NULL;
 				CAN_StopReceiveQueue( pCan1Handle, CAN_RETRANS_TEST_RX_BUF_NUM );
+				CAN_RTRMessageNDelete(pCan0Handle,CAN_RETRANS_TEST_TX_BUF_NUM);
 			}
 			break;
 		case CAN_TASK_INDEX_ARB:
-			vTaskDelete( xCanArbTask );
-			xCanArbTask = NULL;
+			if( NULL != xCanArbTask )
+			{
+				vTaskDelete( xCanArbTask );
+				xCanArbTask = NULL;
+			}
 			break;
 		default:
 			break;
