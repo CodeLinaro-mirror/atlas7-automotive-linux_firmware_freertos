@@ -286,14 +286,15 @@ static portBASE_TYPE prvCanBusRetranTestCommand( char *pcWriteBuffer, size_t xWr
 
 static portBASE_TYPE prvCanBusArbTestCommand( char *pcWriteBuffer, size_t xWriteBufferLen, const char *pcCommandString )
 {
-	char *pcParameter1, *pcParameter2;
-	BaseType_t xParameter1StringLength, xParameter2StringLength;
-	uint32_t en, cycles;
+	char *pcParameter1, *pcParameter2, *pcParameter3;
+	BaseType_t xParameter1StringLength, xParameter2StringLength, xParameter3StringLength;
+	int en, cycles, ext_id;
 
-	en = cycles = 0;
+	en = cycles = ext_id = 0;
 
 	pcParameter1 = ( char * )FreeRTOS_CLIGetParameter( pcCommandString, 1, &xParameter1StringLength );
 	pcParameter2 = ( char * )FreeRTOS_CLIGetParameter( pcCommandString, 2, &xParameter2StringLength );
+	pcParameter3 = ( char * )FreeRTOS_CLIGetParameter( pcCommandString, 3, &xParameter3StringLength );
 	if(NULL == pcParameter1)
 		return 0;
 
@@ -304,7 +305,13 @@ static portBASE_TYPE prvCanBusArbTestCommand( char *pcWriteBuffer, size_t xWrite
 		pcParameter2[ xParameter2StringLength ] = 0x00;
 		cycles = (uint32_t)strtoul(pcParameter2, NULL, 0);
 	}
-	DebugMsg( "en is %d, cycles is %d\r\n", en, cycles );
+	if(NULL != pcParameter3)
+	{
+		pcParameter3[ xParameter3StringLength ] = 0x00;
+		ext_id = (uint32_t)strtoul(pcParameter3, NULL, 0);
+	}
+	DebugMsg( "en is %d, cycles is %d, %s ID mode\r\n", en, cycles, 1 == ext_id? "extand":"normal" );
+	DebugMsg( "id is %d\r\n", ext_id );
 
 	if( 0 == cycles )
 		cycles = 0xfffffff;
@@ -315,8 +322,9 @@ static portBASE_TYPE prvCanBusArbTestCommand( char *pcWriteBuffer, size_t xWrite
 	}
 	else
 	{
-		can_arb_start( cycles );
+		can_arb_start( cycles, ext_id);
 	}
+	return 0;
 }
 
 static const CLI_Command_Definition_t xCanbusRobusTestParameter =
@@ -373,9 +381,10 @@ const CLI_Command_Definition_t *P_CANBUS_RetanTest_CLI_Parameter = &xCanbusRetra
 static const CLI_Command_Definition_t xCanbusArbTestParameter =
 {
 	"can_arb",
-	"\r\ncan_arb <EN> <Cycles>\r\n \
+	"\r\ncan_arb <EN> <Cycles> <ect_id>\r\n \
 	EN:1 - start; 0 - end\r\n \
-	cycles: 0 - infinite\r\n",
+	cycles: 0 - infinite\r\n \
+	ext_id: 1 - extend id mode\r\n",
 	prvCanBusArbTestCommand,
 	-1
 };

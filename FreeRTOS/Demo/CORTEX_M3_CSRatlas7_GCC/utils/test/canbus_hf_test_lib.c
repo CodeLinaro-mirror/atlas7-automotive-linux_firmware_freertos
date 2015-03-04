@@ -13,6 +13,7 @@
 /* Library include files. */
 #include "ctypes.h"
 #include "debug.h"
+#include "misclib.h"
 
 #include "CANmod3.h"
 #include "canbus.h"
@@ -30,77 +31,123 @@ static CAN_HANDLE*  pCan1Handle = NULL;
 int g_robus_err_num = 0;
 int g_robus_test_num = 0;
 
-#define CAN_LOW_ARB		0b11111101111
+#define CAN_NORMAL_LOW_ARB		0x3ff
+#define CAN_EXT_LOW_ARB			0x1fffffff
 /*-----------------------------------------------------------*/
-void arbitrary_test_function( void* pvParameters )
+void arbitrary_test_function( int ext_id )
 {
 	portTickType xLastWakeTime = xTaskGetTickCount();
 	CAN_MSGOBJECT packet0, packet1;
 	CAN_HANDLE *pCanHandle;
 	int ret;
-	int mode = 0;
 	int rec_data = 0;
-
-	packet0.ide = 0;
-	packet0.id = CAN_LOW_ARB - 1;
-
-	packet1.ide = 0;
-	packet1.id = CAN_LOW_ARB;
+	int can0_id, can1_id;
 
 	for( ;; )
 	{
-		packet0.id = CAN_LOW_ARB - 1;
-		packet1.id = CAN_LOW_ARB;
-		xQueueReceive( g_QueueArb, &rec_data, portMAX_DELAY );
-#if 1
-		while( packet0.id >= 0 )
+		if(0 == ext_id)
 		{
-			while( packet1.id > packet0.id )
-			{
-				ret = CAN_ArbTestFunction( pCan0Handle, &packet0,
-					pCan1Handle, &packet1, CAN_ARB_TEST_BUF_NUM );
-				if ( CANmod3_OK != ret)
-					DebugMsg("send failed, ret is 0x%x \r\n", ret);
-				vTaskDelayUntil( &xLastWakeTime, 100 );
-	#if 0
-				DebugMsg("port 0 inter status is 0x%x \r\n",
-					pCan0Handle->pmod3_can->hw_reg->IntStatus.l);
-				DebugMsg("port 1 inter status is 0x%x \r\n",
-					pCan1Handle->pmod3_can->hw_reg->IntStatus.l);
-	#endif
-				packet1.id--;
-			}
-			packet0.id--;
+			packet0.ide = 0;
+			packet1.ide = 0;
+			can0_id = CAN_NORMAL_LOW_ARB - 1;
+			can1_id = CAN_NORMAL_LOW_ARB;
 		}
-#endif
-		packet1.id = CAN_LOW_ARB - 1;
-		packet0.id = CAN_LOW_ARB;
-		while( packet1.id >= 0 )
+		else
 		{
-			while( packet0.id > packet1.id )
+			packet0.ide = 1;
+			packet1.ide = 1;
+			can0_id = CAN_EXT_LOW_ARB - 1;
+			can1_id = CAN_EXT_LOW_ARB;
+		}
+		xQueueReceive( g_QueueArb, &rec_data, portMAX_DELAY );
+
+		while( can0_id >= 0 )
+		{
+#if 0
+			if(0 == ext_id)
+				can1_id = CAN_NORMAL_LOW_ARB;
+			else
+				can1_id = CAN_EXT_LOW_ARB;
+#endif
+			packet0.id = can0_id;
+			while( can1_id > can0_id )
 			{
+				packet1.id = can1_id;
+				packet0.dlc = rand_ul()%9;
+				packet0.dataHigh = rand_ul();
+				packet0.dataLow = rand_ul();
+				packet1.dlc = rand_ul()%9;
+				packet1.dataHigh = rand_ul();
+				packet1.dataLow = rand_ul();
 				ret = CAN_ArbTestFunction( pCan0Handle, &packet0,
-					pCan1Handle, &packet1, CAN_ARB_TEST_BUF_NUM );
+					pCan1Handle, &packet1, CAN_ARB_TEST_BUF_NUM, 0 );
 				if ( CANmod3_OK != ret)
 					DebugMsg("send failed, ret is 0x%x \r\n", ret);
-				vTaskDelayUntil( &xLastWakeTime, 100 );
-				packet0.id--;
+				vTaskDelayUntil( &xLastWakeTime, 3 );
+				can1_id--;
 			}
-			packet1.id--;
+			can0_id--;
+		}
+		if(0 == ext_id)
+		{
+			packet0.ide = 0;
+			packet1.ide = 0;
+			can0_id = CAN_NORMAL_LOW_ARB - 1;
+			can1_id = CAN_NORMAL_LOW_ARB;
+		}
+		else
+		{
+			packet0.ide = 1;
+			packet1.ide = 1;
+			can0_id = CAN_EXT_LOW_ARB - 1;
+			can1_id = CAN_EXT_LOW_ARB;
+		}
+		while( can1_id >= 0 )
+		{
+			packet1.id = can1_id;
+
+#if 0
+			if(0 == ext_id)
+				can0_id = CAN_NORMAL_LOW_ARB;
+			else
+				can0_id = CAN_EXT_LOW_ARB;
+#endif
+			while( can0_id > can1_id )
+			{
+				packet0.id = can0_id;
+				packet0.dlc = rand_ul()%9;
+				packet0.dataHigh = rand_ul();
+				packet0.dataLow = rand_ul();
+				packet1.dlc = rand_ul()%9;
+				packet1.dataHigh = rand_ul();
+				packet1.dataLow = rand_ul();
+
+				ret = CAN_ArbTestFunction( pCan0Handle, &packet0,
+					pCan1Handle, &packet1, CAN_ARB_TEST_BUF_NUM, 0 );
+				if ( CANmod3_OK != ret)
+				ret = CAN_ArbTestFunction( pCan0Handle, &packet0,
+					pCan1Handle, &packet1, CAN_ARB_TEST_BUF_NUM, 0 );
+				if ( CANmod3_OK != ret)
+					DebugMsg("send failed, ret is 0x%x \r\n", ret);
+				vTaskDelayUntil( &xLastWakeTime, 3 );
+				can0_id--;
+			}
+			can1_id--;
 		}
 	}
 }
 
-int can_arb_start( int cycle )
+int can_arb_start( int cycle, int ext_id)
 {
 	int i;
 	int send_data = 1;
 
 	DebugMsg( "can_arb_start cycles is %d\r\n", cycle );
+	DebugMsg( "ext_id is %d, address is 0x%x\r\n", ext_id, &ext_id );
 
 	if( NULL == xCanArbTask )
 		xTaskCreate( arbitrary_test_function, 0, configMINIMAL_STACK_SIZE + 500,
-			0, tskIDLE_PRIORITY + 1, &xCanArbTask );
+			ext_id, tskIDLE_PRIORITY + 1, &xCanArbTask );
 
 	for( i = 0; i < cycle; i++)
 		xQueueSend( g_QueueArb, &send_data, portMAX_DELAY );

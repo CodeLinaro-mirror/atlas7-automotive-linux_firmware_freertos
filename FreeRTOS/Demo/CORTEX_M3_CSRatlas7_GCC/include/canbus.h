@@ -182,7 +182,7 @@ portCHAR CAN_RTRMessageNDelete(CAN_HANDLE* pCanHandle, UINT8 n);
 
 portCHAR CAN_ArbTestFunction(CAN_HANDLE* pCanHandle0, PCAN_MSGOBJECT pMsg0,
 				CAN_HANDLE* pCanHandle1, PCAN_MSGOBJECT pMsg1,
-				int n);
+				int n, bool bSst);
 
 portCHAR CAN_Suspend( CAN_HANDLE* pCanHandle, PCAN_FILTEROBJECT pFilter );
 

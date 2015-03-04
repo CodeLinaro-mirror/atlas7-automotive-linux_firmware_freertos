@@ -669,7 +669,7 @@ portCHAR CAN_RTRMessageNDelete(CAN_HANDLE* pCanHandle, UINT8 n)
 * only for arbitration test
 */
 portCHAR CAN_ArbTestFunction(CAN_HANDLE* pCanHandle0, PCAN_MSGOBJECT pMsg0,
-			CAN_HANDLE* pCanHandle1, PCAN_MSGOBJECT pMsg1, int n)
+			CAN_HANDLE* pCanHandle1, PCAN_MSGOBJECT pMsg1, int n, bool bSst)
 {
 	char retv = CANmod3_ERR;
 	int can0id, can1id;
@@ -682,6 +682,7 @@ portCHAR CAN_ArbTestFunction(CAN_HANDLE* pCanHandle0, PCAN_MSGOBJECT pMsg0,
 
 	Mod3Msg0.dataHigh = pMsg0->dataHigh;
 	Mod3Msg0.dataLow = pMsg0->dataLow;
+	Mod3Msg0.l = 0;
 	Mod3Msg0.dlc = pMsg0->dlc;
 	Mod3Msg0.ide= pMsg0->ide;
 	Mod3Msg0.rtr = pMsg0->rtr;
@@ -693,6 +694,7 @@ portCHAR CAN_ArbTestFunction(CAN_HANDLE* pCanHandle0, PCAN_MSGOBJECT pMsg0,
 
 	Mod3Msg1.dataHigh = pMsg1->dataHigh;
 	Mod3Msg1.dataLow = pMsg1->dataLow;
+	Mod3Msg1.l = 0;
 	Mod3Msg1.dlc = pMsg1->dlc;
 	Mod3Msg1.ide= pMsg1->ide;
 	Mod3Msg1.rtr = pMsg1->rtr;
@@ -708,10 +710,20 @@ portCHAR CAN_ArbTestFunction(CAN_HANDLE* pCanHandle0, PCAN_MSGOBJECT pMsg0,
 	pCanHandle1->pmod3_can->hw_reg->TxMsg[n].id = Mod3Msg1.id;
 	pCanHandle1->pmod3_can->hw_reg->TxMsg[n].dataLow = Mod3Msg1.dataLow;
 	pCanHandle1->pmod3_can->hw_reg->TxMsg[n].dataHigh = Mod3Msg1.dataHigh;
-
-	pCanHandle0->pmod3_can->hw_reg->TxMsg[n].txb.l =  Mod3Msg0.l | CANMOD3_TX_WPNH_EBL | CANMOD3_TX_WPNL_EBL | CANMOD3_TX_REQ;
-	pCanHandle1->pmod3_can->hw_reg->TxMsg[n].txb.l =  Mod3Msg1.l | CANMOD3_TX_WPNH_EBL | CANMOD3_TX_WPNL_EBL | CANMOD3_TX_REQ;
-
+	if(TRUE == bSst)
+	{
+		pCanHandle0->pmod3_can->hw_reg->TxMsg[n].txb.l =
+			Mod3Msg0.l | CANMOD3_TX_WPNH_EBL | CANMOD3_TX_WPNL_EBL | CANMOD3_TX_REQ | CANMOD3_TX_ABORT;
+		pCanHandle1->pmod3_can->hw_reg->TxMsg[n].txb.l =
+			Mod3Msg1.l | CANMOD3_TX_WPNH_EBL | CANMOD3_TX_WPNL_EBL | CANMOD3_TX_REQ | CANMOD3_TX_ABORT;
+	}
+	else
+	{
+		pCanHandle0->pmod3_can->hw_reg->TxMsg[n].txb.l =
+			Mod3Msg0.l | CANMOD3_TX_WPNH_EBL | CANMOD3_TX_WPNL_EBL | CANMOD3_TX_REQ;
+		pCanHandle1->pmod3_can->hw_reg->TxMsg[n].txb.l =
+			Mod3Msg1.l | CANMOD3_TX_WPNH_EBL | CANMOD3_TX_WPNL_EBL | CANMOD3_TX_REQ;
+	}
 	return retv;
 }
 
