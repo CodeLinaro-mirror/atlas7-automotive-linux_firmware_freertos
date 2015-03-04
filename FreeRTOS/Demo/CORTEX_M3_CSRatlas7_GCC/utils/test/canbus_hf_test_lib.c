@@ -442,10 +442,21 @@ static void receive_function( void* pvParameters )
 	Filter.amcr_d.code = 0;
 
 	xQueueHandle queue = CAN_ReceiveQueueCreate(pCanHandle, &Filter, CAN_DEMO_BUF_NUM, 4);
+	if(queue == NULL)
+	{
+		DebugMsg( "receive function create queue failed.\r\n" );
+		while(1);
+	}
 	for( ;; )
 	{
+		rx_packet.id = 0;
+		rx_packet.ide = 0;
+		rx_packet.dlc = 0;
+		rx_packet.dataHigh = 0;
+		rx_packet.dataLow = 0;
 		xQueueReceive(queue, &rx_packet, portMAX_DELAY);
-		DebugMsg( "receive id is 0x%x, data is 0x%x, 0x%x\r\n", rx_packet.id, rx_packet.dataHigh, rx_packet.dataLow );
+		DebugMsg( "can(%d) receive id(0x%x), dlc(%d),data is 0x%x, 0x%x\r\n", pCanHandle->can_port_num,
+			rx_packet.id, rx_packet.dlc, rx_packet.dataHigh, rx_packet.dataLow );
 	}
  }
 
