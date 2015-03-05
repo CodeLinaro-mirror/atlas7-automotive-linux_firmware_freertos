@@ -459,11 +459,6 @@ portCHAR CAN_ReceiveQueueReConfig(CAN_HANDLE* pCanHandle,
 	/* full can */
 	if(n < CANmod3_RX_MAILBOX - pCanHandle->pmod3_can->basic_can_rx_mb)
 	{
-		Mod3RxMsg.rxb.l = 0;
-
-		/* disable the buffer */
-		CANmod3_ConfigBufferN(pCanHandle->pmod3_can, n, &Mod3RxMsg);
-
 		Mod3RxMsg.id = 0;			/* Transfer the ID.*/
 		Mod3RxMsg.dataLow = 0;     	 	/* lower data */
 		Mod3RxMsg.dataHigh = 0;   		/* higher data */
