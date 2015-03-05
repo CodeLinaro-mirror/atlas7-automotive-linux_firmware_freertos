@@ -61,9 +61,14 @@ static void CAN_RxHandle(CAN_HANDLE* pCanHandle)
 	{
 		if(uCanRxStatus & (0x1 << uNum))
 		{
+			Mod3Msg.l = 0;
+			Mod3Msg.id = 0;
+			Mod3Msg.dataHigh = 0;
+			Mod3Msg.dataLow = 0;
 			if(CANmod3_VALID_MSG == CANmod3_GetMessageN(pCanHandle->pmod3_can, uNum, &Mod3Msg))
 			{
 				Msg.ide = Mod3Msg.ide;
+				Msg.rtr = Mod3Msg.rtr;
 				Msg.dlc = Mod3Msg.dlc;
 				Msg.id  = CANmod3_GetID(&Mod3Msg);
 				Msg.dataHigh = Mod3Msg.dataHigh;
