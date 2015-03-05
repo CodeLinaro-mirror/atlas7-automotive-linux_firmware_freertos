@@ -91,7 +91,7 @@ static void CAN_TxHandle(CAN_HANDLE* pCanHandle)
 {
 	UINT32 uCanTxStatus;
 
-	// if need set event to app tell the Tx have done?
+	/* if need set event to app tell the Tx have done? */
 }
 
 
@@ -258,8 +258,8 @@ CAN_HANDLE* CAN_Init(unsigned uPortNum,
 					uPortNum,
 					bitRate,
 					pcan_config,
-					basic_can_rx_mb,	// Number of Basic CAN rx mailboxes
-					basic_can_tx_mb		// Number of Basid CAN tx mailboxes
+					basic_can_rx_mb,	/* Number of Basic CAN rx mailboxes */
+					basic_can_tx_mb		/* Number of Basid CAN tx mailboxes */
 					))
 	{
 		if( uPortNum == CAN_PORT0 )
@@ -334,7 +334,7 @@ portCHAR  CAN_ReConfigCoreInRunning(CAN_HANDLE* pCanHandle, UINT32 cfg)
 
 xQueueHandle CAN_ReceiveQueueCreate( CAN_HANDLE* pCanHandle,
 			PCAN_FILTEROBJECT pFilter,
-			UINT8 n,		//the index of message object buffers
+			UINT8 n,	/* the index of message object buffers*/
 			portBASE_TYPE uxQueueLength)
 {
 	CANmod3_RXMSGOBJECT Mod3RxMsg;
@@ -372,12 +372,12 @@ xQueueHandle CAN_ReceiveQueueCreate( CAN_HANDLE* pCanHandle,
 	xSemaphoreGive(pCanHandle->RxChannelSemaphore);
 
 	taskENTER_CRITICAL();
-	// full can
+	/* full can */
 	if(n < CANmod3_RX_MAILBOX - pCanHandle->pmod3_can->basic_can_rx_mb)
 	{
-		Mod3RxMsg.id = 0;		 	// Transfer the ID.
-		Mod3RxMsg.dataLow = 0;			 // lower data
-		Mod3RxMsg.dataHigh = 0;			 // higher data
+		Mod3RxMsg.id = 0;			/* Transfer the ID.*/
+		Mod3RxMsg.dataLow = 0;			/* lower data */
+		Mod3RxMsg.dataHigh = 0;			/* higher data */
 		Mod3RxMsg.acr.l = pFilter->acr.l;
 		Mod3RxMsg.amr.l = pFilter->amr.l;
 		Mod3RxMsg.amr_d = pFilter->amcr_d.mask;
@@ -392,7 +392,7 @@ xQueueHandle CAN_ReceiveQueueCreate( CAN_HANDLE* pCanHandle,
 		}
 	}
 	else
-	{	// basic can
+	{	/* basic can */
 		if(CANmod3_OK != CANmod3_ConfigBuffer(pCanHandle->pmod3_can, pFilter, CANMOD3_RX_BUFFER_EBL | CANMOD3_RX_INT_EBL))
 		{
 			DebugZone( ZONE_CAN_ERROR, ("ERR: CANmod3_ConfigBuffer() failed in CAN_ReceiveQueueCreate()!\r\n") );
@@ -427,14 +427,17 @@ portCHAR CAN_ReceiveQueueReConfig(CAN_HANDLE* pCanHandle,
 	}
 
 	taskENTER_CRITICAL();
-	// full can
+	/* full can */
 	if(n < CANmod3_RX_MAILBOX - pCanHandle->pmod3_can->basic_can_rx_mb)
 	{
 		Mod3RxMsg.rxb.l = 0;
 
-		//disable the buffer
+		/* disable the buffer */
 		CANmod3_ConfigBufferN(pCanHandle->pmod3_can, n, &Mod3RxMsg);
 
+		Mod3RxMsg.id = 0;			/* Transfer the ID.*/
+		Mod3RxMsg.dataLow = 0;     	 	/* lower data */
+		Mod3RxMsg.dataHigh = 0;   		/* higher data */
 		Mod3RxMsg.acr.l = pFilter->acr.l;
 		Mod3RxMsg.amr.l = pFilter->amr.l;
 		Mod3RxMsg.amr_d = pFilter->amcr_d.mask;
@@ -456,6 +459,7 @@ portCHAR CAN_ReceiveQueueReConfig(CAN_HANDLE* pCanHandle,
 portCHAR CAN_StopReceiveQueue(CAN_HANDLE* pCanHandle, UINT8 n)
 {
 	CANmod3_RXMSGOBJECT Mod3RxMsg;
+	CANmod3_FILTEROBJECT Mod3Filter;
 	char retv = CANmod3_ERR;
 
 	ASSERT(n < CANmod3_RX_MAILBOX);
@@ -467,7 +471,7 @@ portCHAR CAN_StopReceiveQueue(CAN_HANDLE* pCanHandle, UINT8 n)
 	}
 
 	taskENTER_CRITICAL();
-	// full can
+	/* full can */
 	if(n < CANmod3_RX_MAILBOX - pCanHandle->pmod3_can->basic_can_rx_mb)
 	{
 		Mod3RxMsg.rxb.l = 0;
@@ -476,7 +480,7 @@ portCHAR CAN_StopReceiveQueue(CAN_HANDLE* pCanHandle, UINT8 n)
 	}
 	else
 	{
-		retv = CANmod3_ConfigBuffer(pCanHandle->pmod3_can, 0, 0);
+		retv = CANmod3_ConfigBuffer(pCanHandle->pmod3_can, &Mod3Filter, 0);
 	}
 
 	taskEXIT_CRITICAL();
@@ -486,14 +490,14 @@ portCHAR CAN_StopReceiveQueue(CAN_HANDLE* pCanHandle, UINT8 n)
 portCHAR CAN_Send(CAN_HANDLE* pCanHandle,
 			PCAN_MSGOBJECT pMsg,
 			UINT8 n,
-			bool bSst)	//Single Shot Transmission
+			bool bSst)	/* Single Shot Transmission */
 {
 	char retv = CANmod3_OK;
 	CANmod3_MSGOBJECT Mod3Msg;
 
 	ASSERT(n < CANmod3_RX_MAILBOX);
 
-	//id is left aligned
+	/* id is left aligned */
 	if (pMsg->ide)
 		Mod3Msg.id = pMsg->id;
 	else
@@ -505,7 +509,7 @@ portCHAR CAN_Send(CAN_HANDLE* pCanHandle,
 	Mod3Msg.ide= pMsg->ide;
 	Mod3Msg.rtr = pMsg->rtr;
 
-	// basic can
+	/* basic can */
 	if(n < CANmod3_TX_MAILBOX - pCanHandle->pmod3_can->basic_can_tx_mb)
 	{
 		if( CANmod3_OK != (retv = CANmod3_TxMaiboxNReady(pCanHandle->pmod3_can, n)))
@@ -514,7 +518,7 @@ portCHAR CAN_Send(CAN_HANDLE* pCanHandle,
 		if(CANmod3_OK != (retv = CANmod3_SendMessageN(pCanHandle->pmod3_can, n, bSst, &Mod3Msg)))
 			return retv;
 	}
-	else	// full can
+	else	/* full can */
 	{
 		if( CANmod3_OK != (retv = CANmod3_SendMessageReady(pCanHandle->pmod3_can)))
 			return retv;
@@ -554,17 +558,18 @@ portCHAR CAN_RTRMessageNCreate(CAN_HANDLE* pCanHandle,
 		return retv;
 	}
 
-	pCanHandle->RxChannels[n] = (void *)0xffff;		// this mob is in use now!
+	pCanHandle->RxChannels[n] = (void *)0xffff;	/* this mob is in use now! */
 	xSemaphoreGive(pCanHandle->RxChannelSemaphore);
 
-	//id is left aligned
+	/* id is left aligned*/
 	if (pMsg->ide)
-		Mod3RxMsg.id = pMsg->id;			// Transfer the ID.
+		Mod3RxMsg.id = pMsg->id;		/* Transfer the ID.*/
 	else
 		Mod3RxMsg.id = pMsg->id << 18;
 
-	Mod3RxMsg.dataLow	= pMsg->dataLow;		// lower data
-	Mod3RxMsg.dataHigh	= pMsg->dataHigh;		// higher data
+	Mod3RxMsg.dataLow	= pMsg->dataLow;
+	Mod3RxMsg.dataHigh	= pMsg->dataHigh;
+	Mod3RxMsg.rxb.l		= 0;
 	Mod3RxMsg.rxb.ide	= pMsg->ide;
 	Mod3RxMsg.rxb.dlc	= pMsg->dlc;
 	Mod3RxMsg.acr.l		= pFilter->acr.l;
@@ -577,7 +582,7 @@ portCHAR CAN_RTRMessageNCreate(CAN_HANDLE* pCanHandle,
 	taskENTER_CRITICAL();
 	if(CANmod3_OK != (retv = CANmod3_ConfigBufferN(pCanHandle->pmod3_can, n, &Mod3RxMsg)))
 	{
-		pCanHandle->RxChannels[n] = (void *)0;		// this mob is not use now!
+		pCanHandle->RxChannels[n] = (void *)0;		/* this mob is not use now!*/
 	}
 	taskEXIT_CRITICAL();
 
@@ -597,7 +602,7 @@ portCHAR CAN_SetRTRMessageN(CAN_HANDLE* pCanHandle,
 		return retv;
 	}
 
-	//id is left aligned
+	/* id is left aligned */
 	if (pMsg->ide)
 		Mod3Msg.id = pMsg->id;
 	else
@@ -653,7 +658,7 @@ portCHAR CAN_RTRMessageNDelete(CAN_HANDLE* pCanHandle, UINT8 n)
 	taskENTER_CRITICAL();
 	if(CANmod3_OK == (retv = CANmod3_ConfigBufferN(pCanHandle->pmod3_can, n, &Mod3RxMsg)))
 	{
-		pCanHandle->RxChannels[n] = (void *)0;		// this mob is not use now!
+		pCanHandle->RxChannels[n] = (void *)0;		/* this mob is not use now!*/
 	}
 	taskEXIT_CRITICAL();
 
@@ -714,9 +719,9 @@ portCHAR CAN_Suspend( CAN_HANDLE* pCanHandle, PCAN_FILTEROBJECT pFilter )
 {
 	CANmod3_RXMSGOBJECT Mod3RxMsg;
 
-	Mod3RxMsg.id = 0;                       // Transfer the ID.
-	Mod3RxMsg.dataLow = 0;                  // lower data
-	Mod3RxMsg.dataHigh = 0;                 // higher data
+	Mod3RxMsg.id = 0;
+	Mod3RxMsg.dataLow = 0;
+	Mod3RxMsg.dataHigh = 0;
 	Mod3RxMsg.acr.l = pFilter->acr.l;
 	Mod3RxMsg.amr.l = pFilter->amr.l;
 	Mod3RxMsg.amr_d = pFilter->amcr_d.mask;
@@ -727,9 +732,9 @@ portCHAR CAN_Suspend( CAN_HANDLE* pCanHandle, PCAN_FILTEROBJECT pFilter )
 	/*
 	gpio_set_direction_output(GPIO_RTC_0, 0);
 	gpio_set_direction_output(GPIO_RTC_2, 0);
+	set_pwrc_register(PWRC_OFFSET_TRIGGER_EN_SET, (0x8<<6) | (0x1<<10) );
+	set_pwrc_register(PWRC_OFFSET_RTC_CAN_CTRL, 0x1 | (0x1<<22) | (0x1<<26)| (0x1<<27));
 	*/
-	//set_pwrc_register(PWRC_OFFSET_TRIGGER_EN_SET, (0x8<<6) | (0x1<<10) );
-	//set_pwrc_register(PWRC_OFFSET_RTC_CAN_CTRL, 0x1 | (0x1<<22) | (0x1<<26)| (0x1<<27));
 }
 
 /*
@@ -756,7 +761,8 @@ void __on_retain retain_can_send(void)
 */
 void __on_retain CAN_Resume(void)
 {
-	//int i = 0;
+	/* int i = 0;*/
+
 	gpio_set_direction_output(GPIO_RTC_0, 1);
 	gpio_set_direction_output(GPIO_RTC_2, 1);
 

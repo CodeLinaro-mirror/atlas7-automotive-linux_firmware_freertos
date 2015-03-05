@@ -52,8 +52,6 @@ void arbitrary_test_function( void* pvParameters )
 		packet0.id = CAN_LOW_ARB - 1;
 		packet1.id = CAN_LOW_ARB;
 		xQueueReceive( g_QueueArb, &rec_data, portMAX_DELAY );
-//		NVIC_DisableIRQ(INT_CBUS0_IRQn);
-//		NVIC_DisableIRQ(INT_CBUS1_IRQn);
 #if 1
 		while( packet0.id >= 0 )
 		{
@@ -79,9 +77,6 @@ void arbitrary_test_function( void* pvParameters )
 		packet0.id = CAN_LOW_ARB;
 		while( packet1.id >= 0 )
 		{
-			//NVIC_DisableIRQ(INT_CBUS0_IRQn);
-			//NVIC_DisableIRQ(INT_CBUS1_IRQn);
-
 			while( packet0.id > packet1.id )
 			{
 				ret = CAN_ArbTestFunction( pCan0Handle, &packet0,
@@ -111,7 +106,9 @@ int can_arb_start( int cycle )
 		xQueueSend( g_QueueArb, &send_data, portMAX_DELAY );
 }
 
-// robus test
+/*
+ * robus test
+ */
 void robust_send_function( void* pvParameters )
 {
 	portTickType xLastWakeTime = xTaskGetTickCount();
@@ -137,7 +134,6 @@ void robust_send_function( void* pvParameters )
 		{
 			vTaskDelayUntil( &xLastWakeTime, 100 );
 			ret = CAN_Send(pCanHandle, &packet, CAN_ROBUS_TEST_BUF_NUM, 0);
-			//DebugMsg("ret is 0x%x \r\n", ret);
 			if ( CANmod3_OK != ret)
 				DebugMsg("send failed, ret is 0x%x \r\n", ret);
 
@@ -162,7 +158,6 @@ void robust_send_function( void* pvParameters )
 }
 
 static CAN_MSGOBJECT g_robus_tmp_packet;
-//! echo CAN packets ID 0x150 on ID 0x151
 void robust_receive_function( void* pvParameters )
 {
 	CAN_MSGOBJECT rx_packet;
@@ -242,7 +237,9 @@ int can_send_msg( int port, PCAN_MSGOBJECT pMsg, int buf)
 		return CAN_Send(pCan1Handle, pMsg, buf, 0);
 }
 
-// retrans test
+/*
+* retrans test
+*/
 void retrans_receiver_function( void* pvParameters )
 {
 	CAN_MSGOBJECT rx_packet;
@@ -444,10 +441,7 @@ int canbus_test_init(void)
 		return 0;
 	}
 
-//	CAN_Start(pCan0Handle, CANOP_MODE_LISTEN_ONLY);
 	CAN_Start(pCan0Handle, CANOP_MODE_NORMAL);
-//	CAN_Start(pCan0Handle, CANOP_MODE_INT_LOOPBACK);
-//	CAN_Start(pCan0Handle, CANOP_MODE_EXT_LOOPBACK);
 
 	xTaskCreate( receive_function, 	0, configMINIMAL_STACK_SIZE,
 			( void * )pCan0Handle, tskIDLE_PRIORITY + 1 , NULL );
@@ -468,10 +462,7 @@ int canbus_test_init(void)
 		return 0;
 	}
 
-//	CAN_Start(pCan1Handle, CANOP_MODE_LISTEN_ONLY);
 	CAN_Start(pCan1Handle, CANOP_MODE_NORMAL);
-//	CAN_Start(pCan1Handle, CANOP_MODE_INT_LOOPBACK);
-//	CAN_Start(pCan1Handle, CANOP_MODE_EXT_LOOPBACK);
 
 	xTaskCreate( receive_function, 	0, configMINIMAL_STACK_SIZE,
 			( void * )pCan1Handle, tskIDLE_PRIORITY + 1 , NULL );
