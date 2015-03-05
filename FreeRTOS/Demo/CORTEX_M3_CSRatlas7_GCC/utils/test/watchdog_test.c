@@ -21,6 +21,11 @@
 #define INT_WATCHDOG_IRQn INT_TIMER_5_IRQn
 #define EN_INTERRUPT	(1<<1)
 #define EN_COUTER	(1)
+
+#define A7DA_WATCHDOG_CTRL	A7DA_TIMER_32COUNTER_5_CTRL
+#define A7DA_WATCHDOG_MATCH	A7DA_TIMER_MATCH_5
+#define A7DA_WATCHDOG_COUNTER	A7DA_TIMER_COUNTER_5
+
 static portBASE_TYPE wdgcmd( char *pcWriteBuffer, size_t xWriteBufferLen, const char *pcCommandString )
 {
 	char *pcParameter1;
@@ -34,12 +39,12 @@ static portBASE_TYPE wdgcmd( char *pcWriteBuffer, size_t xWriteBufferLen, const 
 	NVIC_SetPriority(INT_WATCHDOG_IRQn, 1);
 
 	/* clear control register */
-	SOC_REG(A7DA_TIMER_32COUNTER_5_CTRL) = 0;
+	SOC_REG(A7DA_WATCHDOG_CTRL) = 0;
 
 	/* set match register */
-	SOC_REG(A7DA_TIMER_MATCH_5) = 0x100;
+	SOC_REG(A7DA_WATCHDOG_MATCH) = 0x100;
 	/* set counter register*/
-	SOC_REG(A7DA_TIMER_COUNTER_5) = 0;
+	SOC_REG(A7DA_WATCHDOG_COUNTER) = 0;
 
 	/*
 	 * 0 - Timer match register 5 matches cause an interrupt request.
@@ -62,7 +67,7 @@ static portBASE_TYPE wdgcmd( char *pcWriteBuffer, size_t xWriteBufferLen, const 
 	 * generates interrupts if the counter matches the
 	 * value of matches register
 	 */
-	SOC_REG(A7DA_TIMER_32COUNTER_5_CTRL) = EN_INTERRUPT | EN_COUTER;
+	SOC_REG(A7DA_WATCHDOG_CTRL) = EN_INTERRUPT | EN_COUTER;
 	return 0;
 }
 
