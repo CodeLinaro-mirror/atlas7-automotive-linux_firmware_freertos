@@ -17,6 +17,8 @@
 #include "ctypes.h"
 #include "debug.h"
 
+#include "soc_pwrc.h"
+
 #include "CANmod3.h"
 #include "canbus.h"
 
@@ -151,6 +153,98 @@ static portBASE_TYPE prvCanBusTranMesTestCommand( char *pcWriteBuffer, size_t xW
 	return 0;
 }
 
+
+enum can_sleep_type
+{
+	CAN_SLEEP_PARTIAL = 0,
+	CAN_SLEEP_BYPASS_CONTROLLER,
+	CAN_SLEEP_TRANSCEIVER0,
+	CAN_SLEEP_TRANSCEIVER1,
+	CAN_SLEEP_TRANSCEIVER0_OR_1,
+	CAN_SLEEP_EXT_INT_TO_CAN0,
+	CAN_SLEEP_EXT_INT_TO_CAN1,
+};
+
+static portBASE_TYPE prvCanBusSleepTestCommand( char *pcWriteBuffer, size_t xWriteBufferLen, const char *pcCommandString )
+{
+	char *pcParameter1;
+	BaseType_t xParameter1StringLength;
+	uint32_t type = 0;
+
+	pcParameter1 = ( char * )FreeRTOS_CLIGetParameter( pcCommandString, 1, &xParameter1StringLength );
+	if(NULL != pcParameter1)
+	{
+		pcParameter1[ xParameter1StringLength ] = 0x00;
+		type = (uint32_t)strtoul(pcParameter1, NULL, 0);
+	}
+
+	can_sleep();
+
+	DebugMsg( "sleep type is %d\r\n", type );
+	/* operation type:
+	0 - partial-connect, CAN 0 is power on;
+	1 - bypass CAN controller;
+	2 - CAN transceiver 0;
+	3 - CAN transceiver 1;
+	4 - CAN transceiver 0 or 1;
+	5 - external interrupt to CAN 0;
+	6 - external interrupt t0 CAN 1;
+	*/
+	switch (type)
+	{
+	case CAN_SLEEP_PARTIAL:
+		iobridge_register_write( A7DA_PWRC_RTC_CAN_CTRL,
+				PWRC_CAN_WAKEUP_EN );
+		break;
+	case CAN_SLEEP_BYPASS_CONTROLLER:
+		iobridge_register_write(A7DA_PWRC_RTC_CAN_CTRL,
+				PWRC_CAN_LIST0_EN |
+				PWRC_CAN_PRE_WAKEUP_CAN0 |
+				PWRC_CAN_PRE_WAKEUP_MODE_M3PD |
+				PWRC_CAN_WAKEUP_EN);
+		break;
+	case CAN_SLEEP_TRANSCEIVER0:
+		iobridge_register_write(A7DA_PWRC_RTC_CAN_CTRL,
+				PWRC_CAN_LIST0_EN |
+				PWRC_CAN_PRE_WAKEUP_CAN0 |
+				PWRC_CAN_WAKEUP_EN);
+		break;
+	case CAN_SLEEP_TRANSCEIVER1:
+		iobridge_register_write(A7DA_PWRC_RTC_CAN_CTRL,
+				PWRC_CAN_LIST1_EN |
+				PWRC_CAN_PRE_WAKEUP_CAN1 |
+				PWRC_CAN_CAN0_SEL_TRANSCEIVER_1 |
+				PWRC_CAN_WAKEUP_EN);
+		break;
+	case CAN_SLEEP_TRANSCEIVER0_OR_1:
+		iobridge_register_write(A7DA_PWRC_RTC_CAN_CTRL,
+				PWRC_CAN_LIST0_EN | PWRC_CAN_LIST1_EN |
+				PWRC_CAN_PRE_WAKEUP_CAN0 |
+				PWRC_CAN_PRE_WAKEUP_CAN1 |
+				PWRC_CAN_PRE_WAKEUP_MODE_M3PD |
+				PWRC_CAN_WAKEUP_EN);
+		break;
+	case CAN_SLEEP_EXT_INT_TO_CAN0:
+		iobridge_register_write(A7DA_PWRC_RTC_CAN_CTRL,
+				PWRC_CAN_PRE_WAKEUP_TRANSCEIVER |
+				PWRC_CAN_WAKEUP_EN |
+				PWRC_CAN_PRE_WAKEUP_MODE_M3PD);
+		break;
+	case CAN_SLEEP_EXT_INT_TO_CAN1:
+		iobridge_register_write(A7DA_PWRC_RTC_CAN_CTRL,
+				PWRC_CAN_PRE_WAKEUP_TRANSCEIVER |
+				PWRC_CAN_EXT_IRQ_CONNECT_CAN1 |
+				PWRC_CAN_WAKEUP_EN |
+				PWRC_CAN_CAN0_SEL_TRANSCEIVER_1);
+		break;
+	default:
+		DebugMsg( "can not support such type.\r\n" );
+		return 0;
+	}
+
+	return 0;
+}
+
 static portBASE_TYPE prvCanBusRetranTestCommand( char *pcWriteBuffer, size_t xWriteBufferLen, const char *pcCommandString )
 {
 	char *pcParameter1, *pcParameter2;
@@ -247,6 +341,23 @@ static const CLI_Command_Definition_t xCanbusTranMesTestParameter =
 	-1
 };
 const CLI_Command_Definition_t *P_CANBUS_TranMesTest_CLI_Parameter = &xCanbusTranMesTestParameter;
+
+CLI_Command_Definition_t xCanbusSleepTestParameter =
+{
+	"can_sleep",
+	"\r\ncan_sleep <wakeup_source>\r\n \
+	wakeup_source: \r\n \
+	0 - partial-connect, CAN 0 is power on;\r\n \
+	1 - bypass CAN controller;\r\n \
+	2 - CAN transceiver 0;\r\n \
+	3 - CAN transceiver 1;\r\n \
+	4 - CAN transceiver 0 or 1;\r\n \
+	5 - external interrupt to CAN 0;\r\n \
+	6 - external interrupt t0 CAN 1;\r\n",
+	prvCanBusSleepTestCommand,
+	-1
+};
+const CLI_Command_Definition_t *P_CANBUS_SleepTest_CLI_Parameter = &xCanbusSleepTestParameter;
 
 static const CLI_Command_Definition_t xCanbusRetranTestParameter =
 {

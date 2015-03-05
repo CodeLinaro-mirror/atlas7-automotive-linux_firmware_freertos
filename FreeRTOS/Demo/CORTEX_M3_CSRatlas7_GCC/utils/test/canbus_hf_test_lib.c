@@ -405,6 +405,18 @@ static void receive_function( void* pvParameters )
 	}
  }
 
+void __on_spram can_sleep(void)
+{
+	CAN_FILTEROBJECT Filter;
+
+	Filter.amr.l = 0xffffffff;
+	Filter.acr.l = 0;
+	Filter.amcr_d.mask = 0xffff;
+	Filter.amcr_d.code = 0;
+
+	CAN_Suspend( pCan0Handle, &Filter );
+}
+
 int canbus_test_init(void)
 {
 	g_QueueRobust = xQueueCreate( 4, sizeof(int));

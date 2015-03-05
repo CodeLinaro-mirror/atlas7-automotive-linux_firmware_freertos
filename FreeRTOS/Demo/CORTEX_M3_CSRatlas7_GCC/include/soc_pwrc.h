@@ -98,4 +98,24 @@
 #define PWRC_FSM_M3_OFF			0x19
 #define PWRC_FSM_START			0x1A
 
+/* The values of A7DA_PWRC_RTC_CAN_CTRL */
+#define PWRC_CAN_LIST0_EN		0x1
+#define PWRC_CAN_LIST1_EN		(0x1<<1)
+#define PWRC_CAN_LIST0_SEL(num)		(((num)&0x7)<<2)
+#define PWRC_CAN_LIST1_SEL(num)		(((num)&0x7)<<5)
+#define PWRC_CAN_LIST0_DELAY(val)	(((val)&0x7f)<<8)
+#define PWRC_CAN_LIST1_DELAY(val)	(((val)&0x7f)<<15)
+#define PWRC_CAN_PRE_WAKEUP_PARTIAL	(0<<22)
+#define PWRC_CAN_PRE_WAKEUP_CAN0	(0x1<<22)
+#define PWRC_CAN_PRE_WAKEUP_CAN1	(0x2<<22)
+#define PWRC_CAN_PRE_WAKEUP_TRANSCEIVER	(0x4<<22)
+#define PWRC_CAN_EXT_IRQ_CONNECT_CAN0	(0<<25)
+#define PWRC_CAN_EXT_IRQ_CONNECT_CAN1	(0x1<<25)
+#define PWRC_CAN_PRE_WAKEUP_MODE_CAN0	(0<<26)
+#define PWRC_CAN_PRE_WAKEUP_MODE_M3PD	(0x1<<26)
+#define PWRC_CAN_WAKEUP_EN		(0x1<<27)
+#define PWRC_CAN_CAN0_SEL_TRANSCEIVER_0	(0<<28)
+#define PWRC_CAN_CAN0_SEL_TRANSCEIVER_1	(0x1<<28)
+#define PWRC_CAN_CAN0_SEL_AUTO		(0x2<<28)
+
 #endif /* __ATLAS7_PWRC_H__ */
