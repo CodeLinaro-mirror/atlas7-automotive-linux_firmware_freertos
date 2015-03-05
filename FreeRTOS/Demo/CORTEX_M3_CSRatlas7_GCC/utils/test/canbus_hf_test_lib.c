@@ -496,7 +496,7 @@ void __on_spram can_sleep(void)
 	CAN_Suspend( pCan0Handle, &Filter );
 }
 
-int canbus_test_init(void)
+int canbus_test_init(int can0_clk, int can1_clk)
 {
 	g_QueueRobust = xQueueCreate( 4, sizeof(int));
 	if ( g_QueueRobust == NULL )
@@ -513,7 +513,7 @@ int canbus_test_init(void)
 	}
 
 	pCan0Handle = CAN_Init(CAN_PORT0,
-				CAN_SPEED_40M_125K | CAN_AUTO_RESTART | CAN_LITTLE_ENDIAN,
+				can0_clk | CAN_AUTO_RESTART | CAN_LITTLE_ENDIAN,
 				(PCAN_CONFIG_REG)0,
 				16,
 				16);
@@ -534,7 +534,7 @@ int canbus_test_init(void)
 	xTaskCreate( retrans_receiver_function, 0, configMINIMAL_STACK_SIZE,
 			( void * )pCan0Handle, tskIDLE_PRIORITY + 1 , NULL );
 	pCan1Handle = CAN_Init(CAN_PORT1,
-				CAN_SPEED_48M_125K | CAN_AUTO_RESTART | CAN_LITTLE_ENDIAN,
+				can1_clk | CAN_AUTO_RESTART | CAN_LITTLE_ENDIAN,
 				(PCAN_CONFIG_REG)0,
 				16,
 				16);

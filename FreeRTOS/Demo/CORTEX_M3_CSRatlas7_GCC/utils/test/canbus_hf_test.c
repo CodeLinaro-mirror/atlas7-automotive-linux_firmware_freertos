@@ -25,6 +25,39 @@
 #include "misclib.h"
 #include "canbus_hf_test_lib.h"
 
+enum {
+	CAN_CLK_125k = 0,
+	CAN_CLK_1M,
+};
+static portBASE_TYPE prvCanBusHFTestInitCommand( char *pcWriteBuffer, size_t xWriteBufferLen, const char *pcCommandString )
+{
+	char *pcParameter1;
+	BaseType_t xParameter1StringLength;
+	uint32_t clk = 0;
+
+	pcParameter1 = ( char * )FreeRTOS_CLIGetParameter( pcCommandString, 1, &xParameter1StringLength );
+	if(NULL != pcParameter1)
+	{
+		pcParameter1[ xParameter1StringLength ] = 0x00;
+		clk = (uint32_t)strtoul(pcParameter1, NULL, 0);
+	}
+
+	DebugMsg( "can init, clock is %s\r\n", (0 == clk?"125K":"1M") );
+
+	switch (clk)
+	{
+	case CAN_CLK_125k:
+		canbus_test_init(CAN_SPEED_40M_125K, CAN_SPEED_48M_125K);
+		break;
+	case CAN_CLK_1M:
+		canbus_test_init(CAN_SPEED_40M_1M, CAN_SPEED_48M_1M);
+		break;
+	default:
+		break;
+	}
+	return 0;
+}
+
 static portBASE_TYPE prvCanBusRobusTestCommand( char *pcWriteBuffer, size_t xWriteBufferLen, const char *pcCommandString )
 {
 	char *pcParameter1, *pcParameter2, *pcParameter3;
@@ -127,7 +160,8 @@ static portBASE_TYPE prvCanBusTranMesTestCommand( char *pcWriteBuffer, size_t xW
 		data_low = (uint32_t)strtoul(pcParameter6, NULL, 0);
 	}
 
-	DebugMsg( "message port is %d, type is %d, id is %x, len is %d, data is 0x%x, 0x%x\r\n", port, mesg_type, id, len, data_high, data_low );
+	DebugMsg( "message port is %d, type is %d, id is %x, len is %d, data is 0x%x, 0x%x\r\n",
+			port, mesg_type, id, len, data_high, data_low );
 
 	if( mesg_type == 0 )
 		packet.rtr = 0;
@@ -326,6 +360,16 @@ static portBASE_TYPE prvCanBusArbTestCommand( char *pcWriteBuffer, size_t xWrite
 	}
 	return 0;
 }
+CLI_Command_Definition_t xCanbusHFTestInitParameter =
+{
+	"can_init",
+	"\r\ncan_init <clk>\r\n \
+	clk:	0 - 125K;\r\n \
+		1 - 1M \r\n",
+	prvCanBusHFTestInitCommand,
+	-1
+};
+const CLI_Command_Definition_t *P_CANBUS_HFTestInit_CLI_Parameter = &xCanbusHFTestInitParameter;
 
 static const CLI_Command_Definition_t xCanbusRobusTestParameter =
 {
@@ -337,7 +381,7 @@ static const CLI_Command_Definition_t xCanbusRobusTestParameter =
 	prvCanBusRobusTestCommand,
 	-1
 };
-const CLI_Command_Definition_t *P_CANBUS_RobusTestTest_CLI_Parameter = &xCanbusRobusTestParameter;
+const CLI_Command_Definition_t *P_CANBUS_RobusTest_CLI_Parameter = &xCanbusRobusTestParameter;
 
 static const CLI_Command_Definition_t xCanbusTranMesTestParameter =
 {
