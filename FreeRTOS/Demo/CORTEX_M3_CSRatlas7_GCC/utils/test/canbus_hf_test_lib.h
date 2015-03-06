@@ -28,6 +28,6 @@ int can_send_msg( int port, PCAN_MSGOBJECT pMsg, int buf);
 void can_robus_start( int port, int cycle );
 int can_retrans_start( int port );
 void can_test_end( int index, int port);
-int canbus_test_init(void);
+int canbus_test_init(int can0_clk, int can1_clk);
 
 #endif
