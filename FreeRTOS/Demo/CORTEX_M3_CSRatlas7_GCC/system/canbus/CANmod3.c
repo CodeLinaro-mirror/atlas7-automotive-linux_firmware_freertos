@@ -268,7 +268,7 @@ CANmod3_Init(canmod3_instance_t* this_can,
 		DebugMsg("Set CAN BUS 0 IOC\r\n");
 		ioc_enable_can0_mux();
 
-		reg = iobridge_register_read(A7DA_PWRC_BCRL_VAL);
+		reg = SOC_REG(A7DA_PWRC_BCRL_VAL);
 		DebugMsg("pwrc is 0x%x\r\n", reg);
 
 		/* enable can transceiver through GPIO */
