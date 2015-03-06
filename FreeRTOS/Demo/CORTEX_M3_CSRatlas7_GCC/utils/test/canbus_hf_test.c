@@ -360,6 +360,48 @@ static portBASE_TYPE prvCanBusArbTestCommand( char *pcWriteBuffer, size_t xWrite
 	}
 	return 0;
 }
+
+
+static portBASE_TYPE prvCanBusEnablePortCommand( char *pcWriteBuffer, size_t xWriteBufferLen, const char *pcCommandString )
+{
+	char *pcParameter1;
+	BaseType_t xParameter1StringLength;
+	uint32_t port = 0;
+
+	pcParameter1 = ( char * )FreeRTOS_CLIGetParameter( pcCommandString, 1, &xParameter1StringLength );
+	if(NULL != pcParameter1)
+	{
+		pcParameter1[ xParameter1StringLength ] = 0x00;
+		port = (uint32_t)strtoul(pcParameter1, NULL, 0);
+	}
+
+	DebugMsg( "can enable port is %d\r\n", port );
+
+	can_port_enable(port);
+
+	return 0;
+}
+
+static portBASE_TYPE prvCanBusDisablePortCommand( char *pcWriteBuffer, size_t xWriteBufferLen, const char *pcCommandString )
+{
+	char *pcParameter1;
+	BaseType_t xParameter1StringLength;
+	uint32_t port = 0;
+
+	pcParameter1 = ( char * )FreeRTOS_CLIGetParameter( pcCommandString, 1, &xParameter1StringLength );
+	if(NULL != pcParameter1)
+	{
+		pcParameter1[ xParameter1StringLength ] = 0x00;
+		port = (uint32_t)strtoul(pcParameter1, NULL, 0);
+	}
+
+	DebugMsg( "can disable port is %d\r\n", port );
+
+	can_port_disable(port);
+
+	return 0;
+}
+
 CLI_Command_Definition_t xCanbusHFTestInitParameter =
 {
 	"can_init",
@@ -433,3 +475,23 @@ static const CLI_Command_Definition_t xCanbusArbTestParameter =
 	-1
 };
 const CLI_Command_Definition_t *P_CANBUS_ArbTest_CLI_Parameter = &xCanbusArbTestParameter;
+
+CLI_Command_Definition_t xCanbusEnablePortParameter =
+{
+	"can_enable",
+	"\r\ncan_enable <port_num>\r\n \
+	port_num: 0 - CAN0, 1 - CAN1\r\n",
+	prvCanBusEnablePortCommand,
+	-1
+};
+const CLI_Command_Definition_t *P_CANBUS_EnablePort_CLI_Parameter = &xCanbusEnablePortParameter;
+
+CLI_Command_Definition_t xCanbusDisablePortParameter =
+{
+	"can_disable",
+	"\r\ncan_disable <port_num>\r\n \
+	port_num: 0 - CAN0, 1 - CAN1\r\n",
+	prvCanBusDisablePortCommand,
+	-1
+};
+const CLI_Command_Definition_t *P_CANBUS_DisablePort_CLI_Parameter = &xCanbusDisablePortParameter;

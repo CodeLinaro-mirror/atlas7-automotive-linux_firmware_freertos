@@ -557,3 +557,20 @@ int canbus_test_init(int can0_clk, int can1_clk)
 	return 1;
 }
 
+int can_port_enable(int port_num)
+{
+	if( 0 == port_num )
+		CAN_Start( pCan0Handle, CANOP_MODE_NORMAL );
+	else
+		CAN_Start( pCan1Handle, CANOP_MODE_NORMAL );
+	return 1;
+}
+
+int can_port_disable(int port_num)
+{
+	if( 0 == port_num )
+		CAN_Stop( pCan0Handle );
+	else
+		CAN_Stop( pCan1Handle );
+	return 1;
+}

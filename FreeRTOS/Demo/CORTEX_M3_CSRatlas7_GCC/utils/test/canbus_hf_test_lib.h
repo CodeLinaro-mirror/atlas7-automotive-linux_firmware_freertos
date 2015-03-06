@@ -29,5 +29,7 @@ void can_robus_start( int port, int cycle );
 int can_retrans_start( int port );
 void can_test_end( int index, int port);
 int canbus_test_init(int can0_clk, int can1_clk);
+int can_port_enable(int port_num);
+int can_port_disable(int port_num);
 
 #endif
