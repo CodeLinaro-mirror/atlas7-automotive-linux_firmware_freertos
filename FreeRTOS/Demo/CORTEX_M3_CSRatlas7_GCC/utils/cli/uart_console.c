@@ -161,7 +161,7 @@ static void prvUARTCommandConsoleTask( void *pvParameters )
 		{
 			/* Just to space the output from the input. */
 			vSerialPutString(( const signed char * ) pcNewLine, strlen( ( char * ) pcNewLine ) );
-
+			#if 0
 			/* See if the command is empty, indicating that the last command is
 			to be executed again. */
 			if( cInputIndex == 0 )
@@ -169,6 +169,7 @@ static void prvUARTCommandConsoleTask( void *pvParameters )
 				/* Copy the last command back into the input string. */
 				strcpy( ( char * ) cInputString, ( char * ) cLastInputString );
 			}
+			#endif
 
 			/* Pass the received command to the command interpreter.  The
 			command interpreter is called repeatedly until it returns pdFALSE
