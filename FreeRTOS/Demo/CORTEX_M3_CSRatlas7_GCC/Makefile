@@ -37,11 +37,16 @@ include build/utils.mk
 # config file for main
 include build/main.mk
 
+ifeq (${M3_TEST_ENABLE}, "yes")
+	CFLAGS+=-D __M3_TEST_ENABLE__
+	LD_POSTFIX=_test
+endif
+
 ifeq (${M3_MODE}, "independent")
 	CFLAGS+=-D __M3_INDEPENDENT__
-	SCATTER_RTOSDemo=m3_independent.ld
+	SCATTER_RTOSDemo=m3_independent${LD_POSTFIX}.ld
 else
-	SCATTER_RTOSDemo=m3_dependent.ld
+	SCATTER_RTOSDemo=m3_dependent${LD_POSTFIX}.ld
 endif
 
 CFLAGS+=${INC_DIR}
