@@ -18,6 +18,7 @@
 #include "debug.h"
 
 #include "soc_pwrc.h"
+#include "soc_iobridge.h"
 
 #include "CANmod3.h"
 #include "canbus.h"

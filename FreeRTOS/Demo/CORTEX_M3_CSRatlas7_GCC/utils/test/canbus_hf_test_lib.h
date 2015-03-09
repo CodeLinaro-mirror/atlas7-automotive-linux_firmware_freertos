@@ -24,12 +24,14 @@
 #define CAN_ID_FOR_ROBUS_TEST		0x1
 #define CAN_ID_FOR_ROTRANS_TEST		0x2
 
+bool can_arb_start( int cycle, int ext_id);
 int can_send_msg( int port, PCAN_MSGOBJECT pMsg, int buf);
 void can_robus_start( int port, int cycle );
-int can_retrans_start( int port );
+bool can_retrans_start( int port );
 void can_test_end( int index, int port);
-int canbus_test_init(int can0_clk, int can1_clk);
-int can_port_enable(int port_num);
-int can_port_disable(int port_num);
+void __on_spram can_sleep(void);
+bool canbus_test_init(int can0_clk, int can1_clk);
+bool can_port_enable(int port_num);
+bool can_port_disable(int port_num);
 
 #endif

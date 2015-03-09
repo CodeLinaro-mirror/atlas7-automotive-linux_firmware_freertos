@@ -18,6 +18,7 @@ int strncmp(const char *cs, const char *ct, size_t count);
 char *strchr(const char *s, int c);
 char *strcat(char *dest, const char *src);
 
+int my_rand(void);
 #define rand32() ((unsigned int) my_rand() | ( (unsigned int) my_rand() << 16))
 #define rand_ul() rand32()
 
