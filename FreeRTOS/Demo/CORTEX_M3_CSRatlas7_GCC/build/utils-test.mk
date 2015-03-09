@@ -36,6 +36,10 @@ CFLAGS+=-D CONFIG_ENABLE_CANBUS_TEST
 OBJS += ${COMPILER}/canbus_hf_test_lib.o
 OBJS += ${COMPILER}/canbus_hf_test.o
 
+# Objects for canbus SW test
+CFLAGS+=-D CONFIG_ENABLE_CANBUS_SW_TEST
+OBJS += ${COMPILER}/canbus_sw_test_lib.o
+
 # Objects for QSPI test
 CFLAGS+=-D CONFIG_ENABLE_QSPI_TEST
 OBJS += ${COMPILER}/qspi_mem_lib.o
