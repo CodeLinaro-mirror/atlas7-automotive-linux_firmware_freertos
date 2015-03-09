@@ -19,6 +19,7 @@
 
 #include "canbus.h"
 #include "canbus_sw_test_lib.h"
+#include "canbus_sw_test_basic.h"
 
 static CAN_HANDLE*  pCan0Handle = NULL;
 static CAN_HANDLE*  pCan1Handle = NULL;

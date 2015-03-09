@@ -20,6 +20,7 @@
 #include "misclib.h"
 #include "canbus_sw_test_basic.h"
 #include "canbus_sw_test_link.h"
+#include "canbus_sw_test_sst.h"
 
 static portBASE_TYPE prvCanBusSWBasicTestCommand( char *pcWriteBuffer,
 		size_t xWriteBufferLen, const char *pcCommandString )
@@ -52,6 +53,14 @@ static portBASE_TYPE prvCanBusSWLinkTestCommand( char *pcWriteBuffer,
 	return 0;
 }
 
+static portBASE_TYPE prvCanBusSWSSTTestCommand( char *pcWriteBuffer,
+	size_t xWriteBufferLen, const char *pcCommandString )
+{
+	DebugMsg( "start sst test\r\n" );
+	canbus_sw_test_sst_init();
+	canbus_sst_start();
+	return 0;
+}
 
 CLI_Command_Definition_t xCanbusSWBasicTestParameter =
 {
@@ -71,3 +80,12 @@ CLI_Command_Definition_t xCanbusSWLinkTestParameter =
 	-1
 };
 const CLI_Command_Definition_t *P_CANBUS_SW_LinkTest_CLI_Parameter = &xCanbusSWLinkTestParameter;
+
+CLI_Command_Definition_t xCanbusSWSSTTestParameter =
+{
+	"can_sst",
+	"\r\ncan_sst: can single shot test\r\n",
+	prvCanBusSWSSTTestCommand,
+	0
+};
+const CLI_Command_Definition_t *P_CANBUS_SW_SSTTest_CLI_Parameter = &xCanbusSWSSTTestParameter;
