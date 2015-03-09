@@ -6,7 +6,7 @@
  ******************************************************************************/
 #ifndef CANBUS_H
 #define CANBUS_H
-
+#include "CANmod3.h"
 /**
 *    debug message
 */
