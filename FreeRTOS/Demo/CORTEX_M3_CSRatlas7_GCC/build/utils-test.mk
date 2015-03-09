@@ -42,6 +42,7 @@ OBJS += ${COMPILER}/canbus_sw_test_lib.o
 OBJS += ${COMPILER}/canbus_sw_test_basic.o
 OBJS += ${COMPILER}/canbus_sw_test_link.o
 OBJS += ${COMPILER}/canbus_sw_test_sst.o
+OBJS += ${COMPILER}/canbus_sw_test_error_detect.o
 OBJS += ${COMPILER}/canbus_sw_test.o
 
 # Objects for QSPI test

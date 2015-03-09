@@ -21,6 +21,7 @@
 #include "canbus_sw_test_basic.h"
 #include "canbus_sw_test_link.h"
 #include "canbus_sw_test_sst.h"
+#include "canbus_sw_test_error_detect.h"
 
 static portBASE_TYPE prvCanBusSWBasicTestCommand( char *pcWriteBuffer,
 		size_t xWriteBufferLen, const char *pcCommandString )
@@ -62,6 +63,51 @@ static portBASE_TYPE prvCanBusSWSSTTestCommand( char *pcWriteBuffer,
 	return 0;
 }
 
+enum {
+	CAN_SW_ERROR_DETECT_ARB = 0,
+	CAN_SW_ERROR_DETECT_SST,
+	CAN_SW_ERROR_DETECT_OL,
+	CAN_SW_ERROR_DETECT_RX_MESSAGE_LOST,
+};
+static portBASE_TYPE prvCanBusSWErrorDetectTestCommand( char *pcWriteBuffer,
+	size_t xWriteBufferLen, const char *pcCommandString )
+{
+	char *pcParameter1;
+	BaseType_t xParameter1StringLength;
+	uint32_t type;
+
+	type = 0;
+
+	pcParameter1 = ( char * )FreeRTOS_CLIGetParameter( pcCommandString, 1, &xParameter1StringLength );
+	if( NULL != pcParameter1 )
+	{
+		pcParameter1[ xParameter1StringLength ] = 0x00;
+		type = ( uint32_t )strtoul( pcParameter1, NULL, 0 );
+	}
+
+	DebugMsg( "start canbus error detect test, type is %d.\r\n", type );
+	canbus_sw_test_error_detect_init();
+	switch (type)
+	{
+	case CAN_SW_ERROR_DETECT_ARB:
+		canbus_sw_test_error_detect_arb_start();
+		break;
+	case CAN_SW_ERROR_DETECT_SST:
+		canbus_sw_test_error_detect_sst_start();
+		break;
+	case CAN_SW_ERROR_DETECT_OL:
+		canbus_sw_test_overload_detect_start();
+		break;
+	case CAN_SW_ERROR_DETECT_RX_MESSAGE_LOST:
+		canbus_sw_test_overload_detect_start();
+		break;
+	default:
+		DebugMsg( "cannot support such type.\r\n" );
+		return 0;
+	}
+	return 0;
+}
+
 CLI_Command_Definition_t xCanbusSWBasicTestParameter =
 {
 	"can_basic",
@@ -89,3 +135,18 @@ CLI_Command_Definition_t xCanbusSWSSTTestParameter =
 	0
 };
 const CLI_Command_Definition_t *P_CANBUS_SW_SSTTest_CLI_Parameter = &xCanbusSWSSTTestParameter;
+
+CLI_Command_Definition_t xCanbusSWErrorDetectTestParameter =
+{
+	"can_error",
+	"\r\ncan_error <type>: canbus error detect\r\n \
+	type: \r\n \
+	0 - canbus arb error detect\r\n \
+	1 - canbus sst error detect\r\n \
+	2 - canbus over load detect\r\n \
+	3 - canbus rx message loss detect\r\n",
+	prvCanBusSWErrorDetectTestCommand,
+	1
+};
+const CLI_Command_Definition_t *P_CANBUS_SW_ErrorDetectTest_CLI_Parameter =
+			&xCanbusSWErrorDetectTestParameter;
