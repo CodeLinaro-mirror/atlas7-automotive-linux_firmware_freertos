@@ -37,7 +37,7 @@ void __get_registers_from_stack(u32 *p_fault_stack_addr)
 	psr = p_fault_stack_addr[7];
 
 	DebugMsg("\nHard fault handler, last pc is 0x%X\n"
-		"\rr0 :0x%X r1:0x%X r2:0x%X r3 :0x%X\n",
+		"\rr0 :0x%X r1:0x%X r2:0x%X r3 :0x%X\n"
 		"\rr12:0x%X lr:0x%X pc:0x%X psr:0x%X\n",
 		 pc, r0, r1, r2, r3, r12, lr, pc, psr);
 	return;
