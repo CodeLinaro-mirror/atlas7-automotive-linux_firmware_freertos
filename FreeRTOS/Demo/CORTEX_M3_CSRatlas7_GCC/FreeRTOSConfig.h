@@ -83,7 +83,7 @@
 #define configUSE_TICK_HOOK		0
 #define configCPU_CLOCK_HZ		( ( unsigned long ) 20000000 )
 #define configTICK_RATE_HZ		( ( TickType_t ) 10 )
-#define configMINIMAL_STACK_SIZE	( ( unsigned short ) 512 )
+#define configMINIMAL_STACK_SIZE	( ( unsigned short ) 64 )
 #define configCLI_BAUD_RATE		115200
 #define configSOC_IO_CLK		(26 * 1000 * 1000)
 
@@ -109,10 +109,10 @@ to exclude the API function. */
 #define INCLUDE_vTaskPrioritySet		0
 #define INCLUDE_uxTaskPriorityGet		0
 #define INCLUDE_vTaskDelete			1
-#define INCLUDE_vTaskCleanUpResources	0
+#define INCLUDE_vTaskCleanUpResources		0
 #define INCLUDE_vTaskSuspend			0
 #define INCLUDE_vTaskDelayUntil			1
-#define INCLUDE_vTaskDelay				1
+#define INCLUDE_vTaskDelay			1
 
 #define configKERNEL_INTERRUPT_PRIORITY 		255
 /* !!!! configMAX_SYSCALL_INTERRUPT_PRIORITY must not be set to zero !!!!
