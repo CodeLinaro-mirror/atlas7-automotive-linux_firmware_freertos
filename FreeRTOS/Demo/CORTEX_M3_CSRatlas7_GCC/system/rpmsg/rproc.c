@@ -362,7 +362,7 @@ static int rproc_vq_interrupt(struct rproc *rproc, int notifyid)
 }
 
 /* A7_NS to M3 Interrupt#1 Handler */
-void INT_IPC_TRGT2_INIT1_INTR1_Handler(void)
+void __on_spram INT_IPC_TRGT2_INIT1_INTR1_Handler(void)
 {
 	volatile unsigned int reg;
 	portBASE_TYPE xHigherPriorityTaskWoken = pdFALSE;
