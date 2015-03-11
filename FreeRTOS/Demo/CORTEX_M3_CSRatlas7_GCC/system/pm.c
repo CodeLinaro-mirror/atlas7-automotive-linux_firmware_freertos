@@ -126,21 +126,21 @@ void __on_spram goto_power_saving_mode(int pm_level)
 	 */
 	portDISABLE_INTERRUPTS();
 
-	if (pm_level == PM_HIBERNATION)
 #ifndef __M3_INDEPENDENT__
-		/*
-		 * If current context is running in Process Mode,
-		 * the SP link to the SP_PROCESS, this STACK is
-		 * allocated from HEAP, it maybe in DDRAM, so we
-		 * have to Switch SP to SP_MAIN, Because SP_MAIN
-		 * link to SPRAM.
-		 *
-		 * We never return from this function, so we drop
-		 * all data in STACK.
-		 */
-		asm volatile("ldr sp, =_stack_top_addr");
+	/*
+	 * If current context is running in Process Mode,
+	 * the SP link to the SP_PROCESS, this STACK is
+	 * allocated from HEAP, it maybe in DDRAM, so we
+	 * have to Switch SP to SP_MAIN, Because SP_MAIN
+	 * link to SPRAM.
+	 *
+	 * We never return from this function, so we drop
+	 * all data in STACK.
+	 */
+	asm volatile("ldr sp, =_stack_top_addr");
 #endif
-	else {
+
+	if (pm_level == PM_DEEP_SLEEP) {
 		/* make ddr enter self-reflesh */
 		clkc_set_ddrm_idle();
 		memc_set_sleep_state();
