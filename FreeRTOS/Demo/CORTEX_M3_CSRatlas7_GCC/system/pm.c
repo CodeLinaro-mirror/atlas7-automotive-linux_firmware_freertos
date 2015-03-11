@@ -127,6 +127,7 @@ void __on_spram goto_power_saving_mode(int pm_level)
 	portDISABLE_INTERRUPTS();
 
 	if (pm_level == PM_HIBERNATION)
+#ifndef __M3_INDEPENDENT__
 		/*
 		 * If current context is running in Process Mode,
 		 * the SP link to the SP_PROCESS, this STACK is
@@ -138,13 +139,11 @@ void __on_spram goto_power_saving_mode(int pm_level)
 		 * all data in STACK.
 		 */
 		asm volatile("ldr sp, =_stack_top_addr");
+#endif
 	else {
 		/* make ddr enter self-reflesh */
 		clkc_set_ddrm_idle();
 		memc_set_sleep_state();
-
-		/* Enable system interrupts */
-		portENABLE_INTERRUPTS();
 	}
 
 	SOC_REG(PWRC_M3_WAKEUP_ADDR) = 0x0FE00000;
