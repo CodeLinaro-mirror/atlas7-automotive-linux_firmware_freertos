@@ -49,12 +49,13 @@ _m3_spram_size = LENGTH(SPRAM);
 _m3_retain_start_addr = ORIGIN(RETAIN);
 _m3_retain_size = LENGTH(RETAIN);
 
-_m3_stack_size = 0x1000;	/* 4K for stack size */
-_m3_databss_max_size = 0x2000;	/* 8K for data and bss area */
-
 /* Place data & bss on SPRAM */
+_m3_databss_max_size = 0x4000;	/* 16K for data and bss area */
 _m3_databss_start_addr = _m3_spram_start_addr;
+_m3_spram_section_addr = _m3_spram_start_addr + _m3_databss_max_size;
 
+/* Place stack on RETAIN */
+_m3_stack_size = 0x1000;	/* 4K for stack size */
 /* Wake up code & recovery data are placed on RETAIN */
 _m3_retain_section_addr = _m3_retain_start_addr + _m3_stack_size;
 
@@ -63,7 +64,6 @@ SECTIONS
 	.startup _m3_rom_start_addr :
 	{
 		KEEP(*(.text.Startup))
-		KEEP(*(.Vector))
 	} > FLASH
 
 	.text :
@@ -78,6 +78,8 @@ SECTIONS
 	.data _m3_databss_start_addr :
 	{
 		_data = .;
+		KEEP(*(.Vector))
+		KEEP(*(.text.intr_handlers))
 		*(vtable)
 		*(.data)
 		_edata = .;
@@ -95,7 +97,7 @@ SECTIONS
 
 	_data_bss_size = SIZEOF(.data) + SIZEOF(.bss);
 
-	.spram :
+	.spram _m3_spram_section_addr :
 	{
 		_spram = .;
 		*(.spram)
