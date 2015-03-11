@@ -124,6 +124,6 @@ are multiple command interpreters running at once (for example, one on a UART
 and one on TCP/IP).  This is done to prevent an output buffer being defined by
 each implementation - which would waste RAM.  In this case, there is only one
 command interpreter running. */
-#define configCOMMAND_INT_MAX_OUTPUT_SIZE 2096
+#define configCOMMAND_INT_MAX_OUTPUT_SIZE 80
 
 #endif /* FREERTOS_CONFIG_H */
