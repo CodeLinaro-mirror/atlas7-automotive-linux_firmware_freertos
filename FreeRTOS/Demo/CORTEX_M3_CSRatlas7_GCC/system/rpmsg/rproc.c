@@ -25,6 +25,10 @@
 #include "vring.h"
 #include "rproc.h"
 
+/* The stack size of rproc task progress */
+#define M3_RPROC_STACK_SIZE	(configMINIMAL_STACK_SIZE * 2)
+
+/* save rproc instance */
 static struct rproc *ipc_rprocs[RPROC_TRGT2_MAX];
 
 #if 0
@@ -672,7 +676,7 @@ int vTaskRemoteprocCreate(void)
 
 	NVIC_EnableIRQ(INT_IPC_TRGT2_INIT1_INTR1_IRQn);
 
-	ret = xTaskCreate(prvRemoteprocTask, "rproc", configMINIMAL_STACK_SIZE,
+	ret = xTaskCreate(prvRemoteprocTask, "rproc", M3_RPROC_STACK_SIZE,
 			(void *)rproc, tskIDLE_PRIORITY + 1, &rproc->xTask);
 	if (ret != pdTRUE) {
 		DebugMsg("create remoteproc task failed!ret=%d\n", ret);
