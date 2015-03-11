@@ -14,6 +14,59 @@
 #include "soc_ioc.h"
 #include "soc_iobridge.h"
 
+/* QSPI control register defines */
+#define QSPI_CLK_DELAY(x)	(((x) & 0xFF) << 0)
+#define QSPI_RX_FIFO_THD(x)	(((x) & 0xFF) << 8)
+#define QSPI_TX_FIFO_THD(x)	(((x) & 0xFF) << 16)
+#define QSPI_ENTER_DPM		BIT24
+/* SPI MODE: 1: CPOL=1, CPHA=1; 0: CPOL=0, CPHA=0 */
+#define QSPI_SPI_MODE		BIT25
+#define QSPI_SOFT_RESET		BIT26
+#define QSPI_CLK_DIV_MASK	0xF
+#define QSPI_CLK_DIV(x)		(((x) &\
+				QSPI_CLK_DIV_MASK) << 28)
+
+/* QSPI status register defines */
+#define QSPI_DATA_OUT_AV	BIT0
+#define QSPI_DATA_IN_RDY	BIT1
+#define QSPI_STATUS_DPM		BIT2
+#define QSPI_REQUEST_RDY	BIT3
+#define QSPI_FREAD_BUSY		BIT4
+#define QSPI_DEVICE_SR_OFFSET	24
+#define QSPI_DEVICE_SR_MASK	0xFF
+
+/* QSPI default memory register defines */
+#define QSPI_FAST_READ		0
+#define QSPI_READ2O		1
+#define QSPI_READ2IO		2
+#define QSPI_READ4O		3
+#define QSPI_READ4IO		4
+#define QSPI_READ_OPCODE_MASK	0x7
+#define QSPI_DEF_MEM_READ_OPCODE(x)	(((x) &\
+				QSPI_READ_OPCODE_MASK) << 0)
+#define QSPI_PP			0
+#define QSPI_PP2O		1
+#define QSPI_PP4O		2
+#define QSPI_PP4IO		3
+#define QSPI_WRITE_OPCODE_MASK	0x7
+#define QSPI_WRITE_OPCODE_OFFSET 3
+#define QSPI_DEF_MEM_WRITE_OPCODE(x)	(((x) &\
+				QSPI_WRITE_OPCODE_MASK) << 3)
+#define QSPI_DEF_MEM_ATTR_32	BIT6
+#define QSPI_DEF_MEM_ATTR_DPM	BIT7
+#define QSPI_DEF_MEM_CHIP_SELECT(x)	(((x) & 0x7) << 8)
+#define QSPI_DEF_MEM_AUTO_ID	BIT11
+
+/* QSPI read dummy cycles register defines */
+#define QSPI_RX_DELAY_MAX	0x7
+#define QSPI_RDC_READ2IO(x)	(((x) & 0xF) << 0)
+#define QSPI_RDC_READ4IO(x)	(((x) & 0xF) << 4)
+#define QSPI_RX_DELAY(x)	(((x) & 0x7) << 8)
+
+/* QSPI XOTF enable register defines */
+#define QSPI_XOTF_DEACTIVATED	(0x0 << 0)
+#define QSPI_XOTF_ACTIVATED	(0x1 << 0)
+
 static int qspi_ready_wait(void)
 {
 	while ((SOC_REG(A7DA_QSPI_STAT) & 0x8) == 0)
@@ -91,8 +144,6 @@ void qspi_set_xip_base(int base)
 
 void qspi_switch_host(void)
 {
-	int i;
-
 	SOC_REG(A7DA_QSPI_XOTF_EN) = 0;
 	us_wait(10);
 	qspi_ready_wait();
@@ -197,3 +248,45 @@ void qspi_io_read(u32 flash_addr, u32 *dest, u32 size)
 		dest[i] = SOC_REG(A7DA_QSPI_RWDATA);
 	}
 }
+
+void __on_spram qspi_boost(void)
+{
+	u32 to_us;
+
+	/* Disable QSPI XOTF mode */
+	SOC_REG(A7DA_QSPI_XOTF_EN) &= ~QSPI_XOTF_ACTIVATED;
+	SOC_REG(A7DA_QSPI_XOTF_EN) |= QSPI_XOTF_DEACTIVATED;
+
+	/* Wait 10 us for QSPI controller ready */
+	to_us = os_get_current_tick() + 11;
+	while (os_get_current_tick() < to_us);
+
+	/* Check for ready */
+	while ((SOC_REG(A7DA_QSPI_STAT) & QSPI_REQUEST_RDY) == 0);
+
+	/* Wait 1 us for QSPI controller ready */
+	to_us = os_get_current_tick() + 2;
+	while (os_get_current_tick() < to_us);
+
+	/* set Control Register, clock_div =0, 160/2=80MHz*/
+	SOC_REG(A7DA_QSPI_CTRL) = QSPI_CLK_DIV(0) | QSPI_TX_FIFO_THD(0x10) |
+				QSPI_RX_FIFO_THD(0x10) | QSPI_CLK_DELAY(0x12);
+
+	/* set rx_delay*/
+	SOC_REG(A7DA_QSPI_RDC) = QSPI_RX_DELAY(0x1) |
+				QSPI_RDC_READ4IO(0xa) |
+				QSPI_RDC_READ2IO(0x8);
+
+	/* enable 4 bit mode */
+	SOC_REG(A7DA_QSPI_DEFMEM) = QSPI_DEF_MEM_READ_OPCODE(QSPI_READ4IO) |
+				QSPI_DEF_MEM_WRITE_OPCODE(QSPI_PP4O);
+
+	SOC_REG(A7DA_QSPI_DELAY_LINE) = 0;
+
+	/* Check for ready */
+	while ((SOC_REG(A7DA_QSPI_STAT) & QSPI_REQUEST_RDY) == 0);
+
+        /* Enable XIP */
+        SOC_REG(A7DA_QSPI_XOTF_EN) |= QSPI_XOTF_ACTIVATED;
+}
+
