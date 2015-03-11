@@ -8,17 +8,17 @@
 /* FreeRTOS+CLI includes. */
 #include "FreeRTOS-Plus-CLI/FreeRTOS_CLI.h"
 
-#define		BYPASS				1
-#define		FOUTPOSTDIV1PD	 	(1 << 15)
-#define		FOUTPOSTDIV2PD	 	(1 << 16)
-#define		FOUTVCOPD			(1 << 17)
-#define		PD				(1 << 18)
-#define		POSTDIV1			(1 << 19)
-#define		POSTDIV2			(1 << 23)
-#define		LOCK				(1 << 27)
+#define	BYPASS			1
+#define	FOUTPOSTDIV1PD	 	(1 << 15)
+#define	FOUTPOSTDIV2PD	 	(1 << 16)
+#define	FOUTVCOPD		(1 << 17)
+#define	PD			(1 << 18)
+#define	POSTDIV1		(1 << 19)
+#define	POSTDIV2		(1 << 23)
+#define	LOCK			(1 << 27)
 
 /* switch M3 clock fast/slow test */
-static int __on_spram clockSwitchTest(void)
+static int clockSwitchTest(void)
 {
 	unsigned int m3_clock_reg;
 
@@ -45,7 +45,7 @@ static int __on_spram clockSwitchTest(void)
 }
 
 /* VCO change, lower than 5% */
-static int __on_spram vcoChangeLowerTest(void)
+static int vcoChangeLowerTest(void)
 {
 	unsigned int pwr_rtc_pll_ctrl_old;
 	unsigned int pwr_rtc_pll_ctrl;
@@ -105,7 +105,7 @@ static int __on_spram vcoChangeLowerTest(void)
 }
 
 /* VCO change, higher than 5% */
-static int __on_spram vcoChangeHigherTest(void)
+static int vcoChangeHigherTest(void)
 {
 	unsigned int pwr_rtc_pll_ctrl_old;
 	unsigned int pwr_rtc_pll_ctrl;
@@ -144,7 +144,7 @@ static int __on_spram vcoChangeHigherTest(void)
 }
 
 /* VCO division change test */
-static int __on_spram vcoDivisionTest(void)
+static int vcoDivisionTest(void)
 {
 	int i;
 	unsigned int tmp;
@@ -178,7 +178,7 @@ static int __on_spram vcoDivisionTest(void)
 }
 
 /* bypass mode test */
-static int __on_spram bypassTest(void)
+static int bypassTest(void)
 {
 	unsigned int pwr_rtc_pll_ctrl;
 
@@ -192,7 +192,7 @@ static int __on_spram bypassTest(void)
 	return 0;
 }
 
-static int __on_spram clockcmd(void)
+static int clockcmd(void)
 {
 	int ret;
 	unsigned int pwr_rtc_pll_ctrl_old;
@@ -226,6 +226,7 @@ static int __on_spram clockcmd(void)
 	iobridge_register_write(A7DA_PWRC_RTC_PLL_CTRL, pwr_rtc_pll_ctrl_old);
 
 	DebugMsg("CM3 clock test pass!\r\n");
+
 	return 0;
 
 }
