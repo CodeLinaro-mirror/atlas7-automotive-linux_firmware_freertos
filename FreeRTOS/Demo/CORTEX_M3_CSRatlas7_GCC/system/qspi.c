@@ -67,6 +67,8 @@
 #define QSPI_XOTF_DEACTIVATED	(0x0 << 0)
 #define QSPI_XOTF_ACTIVATED	(0x1 << 0)
 
+#define QSPI_SOUCRCE_CLK	160000000
+
 static int qspi_ready_wait(void)
 {
 	while ((SOC_REG(A7DA_QSPI_STAT) & 0x8) == 0)
@@ -77,10 +79,24 @@ static int qspi_ready_wait(void)
 void qspi_set_clock(int clk)
 {
 	u32 regval = SOC_REG(A7DA_QSPI_CTRL);
+	u32 speed_hz, clk_delay;
 
-	regval &= 0x0fffffff;
+	regval &= 0x0fffff00;
 	regval |= clk << 28;
+
+	speed_hz = QSPI_SOUCRCE_CLK / (2 * (clk + 1));
+ 	clk_delay = 9 * (1000000000 / speed_hz);
+	if( clk_delay < 100)
+		clk_delay = 100;
+	clk_delay = clk_delay / (1000000000/ QSPI_SOUCRCE_CLK);
+	if( clk_delay > 255)
+		clk_delay = 255;
+
+	regval |= clk_delay;
 	SOC_REG(A7DA_QSPI_CTRL) = regval;
+	/*
+	DebugMsg("qspi controll register is 0x%x\r\n", SOC_REG(A7DA_QSPI_CTRL));
+	*/
 }
 
 void qspi_set_mode(int mode)
@@ -90,6 +106,7 @@ void qspi_set_mode(int mode)
 	regval &= 0xf5ffffff;
 	regval |= mode << 25;
 	SOC_REG(A7DA_QSPI_CTRL) = regval;
+	/*DebugMsg("qspi controll register is 0x%x\r\n", SOC_REG(A7DA_QSPI_CTRL));*/
 }
 
 void qspi_set_clk_delay(int clk_delay)
@@ -99,6 +116,7 @@ void qspi_set_clk_delay(int clk_delay)
 	regval &= 0xffffff00;
 	regval |= (clk_delay & 0xff);
 	SOC_REG(A7DA_QSPI_CTRL) = regval;
+	/*DebugMsg("qspi controll register is 0x%x\r\n", SOC_REG(A7DA_QSPI_CTRL));*/
 }
 
 void qspi_set_work_mode(int rd_op, int wrt_op, int ext_addr)
@@ -114,6 +132,7 @@ void qspi_set_dummy(int r2io, int r4io)
 	regval &= 0x700;
 	regval |= (r2io & 0xf) | (r4io & 0xf) << 4;
 	SOC_REG(A7DA_QSPI_RDC) = regval;
+	/*DebugMsg("qspi dummy register is 0x%x\r\n", SOC_REG(A7DA_QSPI_RDC));*/
 }
 
 void qspi_set_rx_delay(int rx_delay)
@@ -121,8 +140,9 @@ void qspi_set_rx_delay(int rx_delay)
 	u32 regval = SOC_REG(A7DA_QSPI_RDC);
 
 	regval &= 0xff;
-	regval |= (rx_delay & 0x3) << 8;
+	regval |= (rx_delay & 0x7) << 8;
 	SOC_REG(A7DA_QSPI_RDC) = regval;
+	/*DebugMsg("qspi dummy register is 0x%x\r\n", SOC_REG(A7DA_QSPI_RDC));*/
 }
 
 void qspi_enter_32addr(void)
