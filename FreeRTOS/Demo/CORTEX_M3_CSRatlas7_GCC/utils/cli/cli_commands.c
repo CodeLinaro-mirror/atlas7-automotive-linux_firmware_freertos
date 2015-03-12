@@ -31,6 +31,7 @@ extern CLI_Command_Definition_t *P_CANBUS_SW_LinkTest_CLI_Parameter;
 extern CLI_Command_Definition_t *P_CANBUS_SW_SSTTest_CLI_Parameter;
 extern CLI_Command_Definition_t *P_CANBUS_SW_ErrorDetectTest_CLI_Parameter;
 extern CLI_Command_Definition_t *P_CLOCK_CLI_Parameter;
+extern CLI_Command_Definition_t *P_QSPI_XIPTest_CLI_Parameter;
 #endif
 
 /*
@@ -82,6 +83,10 @@ void vRegisterSampleCLICommands( void )
 
 #ifdef CONFIG_ENABLE_CLOCK_TEST
 	FreeRTOS_CLIRegisterCommand( P_CLOCK_CLI_Parameter );
+#endif
+
+#ifdef CONFIG_ENABLE_QSPI_TEST
+	FreeRTOS_CLIRegisterCommand( P_QSPI_XIPTest_CLI_Parameter );
 #endif
 
 #endif
