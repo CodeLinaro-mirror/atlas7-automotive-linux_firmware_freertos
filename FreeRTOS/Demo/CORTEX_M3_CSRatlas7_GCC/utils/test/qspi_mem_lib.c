@@ -15,18 +15,18 @@
 #include "debug.h"
 #include "misclib.h"
 #include "soc_mem.h"
+#include "qspi.h"
 
-#include "qspi_mem.h"
+#include "qspi_mem_lib.h"
 
 /* Function definitions. */
 
-int compare_regions_by_dword(ulv *bufa, ulv *bufb, size_t count)
+static int compare_regions_by_dword(ulv *bufa, ulv *bufb, size_t count)
 {
 	int r = 0;
 	size_t i;
 	ulv *p1 = bufa;
 	ulv *p2 = bufb;
-	off_t physaddr;
 
 	for (i = 0; i < count; i++, p1++, p2++) {
 		if (*p1 != *p2) {
@@ -37,7 +37,25 @@ int compare_regions_by_dword(ulv *bufa, ulv *bufb, size_t count)
 	return r;
 }
 
-int compare_regions_by_byte(ulv *bufa, ulv *bufb, size_t count)
+static int compare_regions_by_word(ulv *bufa, ulv *bufb, size_t count)
+{
+	int r = 0;
+	int i;
+	u16v *p1 = (u16v*)bufa;
+	u16v *p2 = (u16v*)bufb;
+
+	for (i = 0; i < count * 2; i++) {
+		if (*p1 != *p2) {
+			fprintf("Word FAILURE: addrss, 0x%x, 0x%x;value, 0x%x != 0x%x\r\n", p1, p2, *p1, *p2);
+			r = -1;
+		}
+		p1 += 1;
+		p2 += 1;
+	}
+	return r;
+}
+
+static int compare_regions_by_byte(ulv *bufa, ulv *bufb, size_t count)
 {
 	int r = 0;
 	int i;
@@ -56,7 +74,7 @@ int compare_regions_by_byte(ulv *bufa, ulv *bufb, size_t count)
 	return r;
 }
 
-int random_compare_regions_by_dword(ulv *bufa, ulv *bufb, size_t count)
+static int random_compare_regions_by_dword(ulv *bufa, ulv *bufb, size_t count)
 {
 	int r = 0;
 	int i, j;
@@ -72,11 +90,32 @@ int random_compare_regions_by_dword(ulv *bufa, ulv *bufb, size_t count)
 			fprintf("Radom Dowrd FAILURE: addrss, 0x%x, 0x%x;value, 0x%x != 0x%x\r\n", p1, p2, *p1, *p2);
 			r = -1;
 		}
-	}while(j++ < count * 4);
+	}while(j++ < count);
 	return r;
 }
 
-int random_compare_regions_by_byte(ulv *bufa, ulv *bufb, size_t count)
+static int random_compare_regions_by_word(ulv *bufa, ulv *bufb, size_t count)
+{
+	int r = 0;
+	size_t i, j;
+	u16v *p1 = (u16v*)bufa;
+	u16v *p2 = (u16v*)bufb;
+
+	j = 0;
+	do {
+		i = rand_ul();
+		i = i % (count * 2);
+		p1 = (u16v*)bufa + i;
+		p2 = (u16v*)bufb + i;
+		if (*p1 != *p2) {
+			fprintf("Random word FAILURE: addrss, 0x%x, 0x%x;value, 0x%x != 0x%x\r\n", p1, p2, *p1, *p2);
+			r = -1;
+		}
+	}while(j++ < count * 2);
+	return r;
+}
+
+static int random_compare_regions_by_byte(ulv *bufa, ulv *bufb, size_t count)
 {
 	int r = 0;
 	size_t i, j;
@@ -89,7 +128,6 @@ int random_compare_regions_by_byte(ulv *bufa, ulv *bufb, size_t count)
 		i = i % (count * 4);
 		p1 = (u8v*)bufa + i;
 		p2 = (u8v*)bufb + i;
-		//fprintf("addrss, 0x%x, 0x%x\r\n", p1, p2);
 		if (*p1 != *p2) {
 			fprintf("Random Byte FAILURE: addrss, 0x%x, 0x%x;value, 0x%x != 0x%x\r\n", p1, p2, *p1, *p2);
 			r = -1;
@@ -98,12 +136,35 @@ int random_compare_regions_by_byte(ulv *bufa, ulv *bufb, size_t count)
 	return r;
 }
 
+static int qspi_compare_regions(ulv *bufa, ulv *bufb, size_t count)
+{
+	if (compare_regions_by_dword(bufa, bufb, count))
+		return -1;
+	fprintf("dword test success.\n");
+	if (compare_regions_by_word(bufa, bufb, count))
+		return -1;
+	fprintf("word test success.\n");
+	if (compare_regions_by_byte(bufa, bufb, count))
+		return -1;
+	fprintf("byte test success.\n");
+	if (random_compare_regions_by_dword(bufa, bufb, count))
+		return -1;
+	fprintf("random dword test success.\n");
+	if (random_compare_regions_by_word(bufa, bufb, count))
+		return -1;
+	fprintf("random word test success.\n");
+	if (random_compare_regions_by_byte(bufa, bufb, count))
+		return -1;
+	fprintf("random byte test success.\n");
+	return 0;
+
+}
+
 int qspi_test_stuck_address(ulv *bufa, size_t count, size_t xip_base)
 {
 	ulv *p1 = bufa;
 	unsigned int j;
 	size_t i;
-	off_t physaddr;
 	ul data;
 	ul off = (ul)bufa - L2_MEMORY_QSPI + xip_base;
 
@@ -114,17 +175,18 @@ int qspi_test_stuck_address(ulv *bufa, size_t count, size_t xip_base)
 		qspi_erase_flash(off,count*4);
 		for (i = 0; i < count; i++) {
 			data = ((j + i) % 2) == 0 ? (ul) p1 : ~((ul) p1);
-			qspi_io_write(off, &data, 4);
+			qspi_io_write(off, (const u32 *)&data, 4);
 			off += 4;
 			p1++;
 		}
 
-		printf("testing %d\n", j);
 		qspi_switch_xotf();
 		p1 = (ulv *) (bufa);
 		for (i = 0; i < count; i++, p1++) {
 			if (*p1 != (((j + i) % 2) == 0 ?
 				(ul) p1 : ~((ul) p1))) {
+				fprintf("xip address(0x%x) data(0x%x) -- (0x%x).\n", p1, *p1,
+					((j + i) % 2) == 0 ? (ul) p1 : ~((ul) p1));
 				fprintf("FAILURE: possible bad address line at physical address 0x%x.\n", p1);
 				return -1;
 			}
@@ -137,7 +199,6 @@ int qspi_test_random_value(ulv *bufa, ulv *bufb, size_t count, size_t xip_base)
 {
 	ul offa = (ul)bufa - L2_MEMORY_QSPI + xip_base;
 	ul offb = (ul)bufb - L2_MEMORY_QSPI + xip_base;
-	ul j = 0;
 	size_t i;
 	ul data;
 
@@ -146,27 +207,18 @@ int qspi_test_random_value(ulv *bufa, ulv *bufb, size_t count, size_t xip_base)
 	qspi_erase_flash(offb,count*4);
 	for (i = 0; i < count; i++) {
 		data = rand_ul();
-		qspi_io_write(offa, &data, 4);
-		qspi_io_write(offb, &data, 4);
+		qspi_io_write(offa, (const u32 *)&data, 4);
+		qspi_io_write(offb, (const u32 *)&data, 4);
 		offa += 4;
 		offb += 4;
 	}
 	qspi_switch_xotf();
-	if (compare_regions_by_dword(bufa, bufb, count))
+	if (0 != qspi_compare_regions(bufa, bufb, count))
 		return -1;
-	fprintf("dword test success.\n");
-	if (compare_regions_by_byte(bufa, bufb, count))
-		return -1;
-	fprintf("byte test success.\n");
-	if (random_compare_regions_by_dword(bufa, bufb, count))
-		return -1;
-	fprintf("random dword test success.\n");
-	if (random_compare_regions_by_byte(bufa, bufb, count))
-		return -1;
-	fprintf("random byte test success.\n");
 	return 0;
 }
 
+#if 0
 int qspi_test_seqinc_comparison(ulv *bufa, ulv *bufb, size_t count)
 {
 	ul offa = (ul)bufa - L2_MEMORY_QSPI;
@@ -181,22 +233,12 @@ int qspi_test_seqinc_comparison(ulv *bufa, ulv *bufb, size_t count)
 	for (i = 0; i < count; i++) {
 
 		data = i + q;
-		qspi_io_write(offa, &data, 4);
-		qspi_io_write(offb, &data, 4);
+		qspi_io_write(offa, (const u32 *)&data, 4);
+		qspi_io_write(offb, (const u32 *)&data, 4);
 	}
 	qspi_switch_xotf();
-	if (compare_regions_by_dword(bufa, bufb, count))
+	if (0 != qspi_compare_regions(bufa, bufb, count))
 		return -1;
-	fprintf("dword test success.\n");
-	if (compare_regions_by_byte(bufa, bufb, count))
-		return -1;
-	fprintf("byte test success.\n");
-	if (random_compare_regions_by_dword(bufa, bufb, count))
-		return -1;
-	fprintf("random dword test success.\n");
-	if (random_compare_regions_by_byte(bufa, bufb, count))
-		return -1;
-	fprintf("random byte test success.\n");
 	return 0;
 }
 
@@ -216,20 +258,14 @@ int qspi_test_solidbits_comparison(ulv *bufa, ulv *bufb, size_t count)
 		qspi_erase_flash(offb,count*4);
 		for (i = 0; i < count; i++) {
 			data = (i % 2) == 0 ? q : ~q;
-			qspi_io_write(offa, &data, 4);
-			qspi_io_write(offb, &data, 4);
+			qspi_io_write(offa, (const u32 *)&data, 4);
+			qspi_io_write(offb, (const u32 *)&data, 4);
 		}
 		qspi_switch_xotf();
-		if (compare_regions_by_dword(bufa, bufb, count))
-			return -1;
-		if (compare_regions_by_byte(bufa, bufb, count))
-			return -1;
-		if (random_compare_regions_by_dword(bufa, bufb, count))
-			return -1;
-		if (random_compare_regions_by_byte(bufa, bufb, count))
-			return -1;
 		printf("testing %d success\n", j);
 
+		if (0 != qspi_compare_regions(bufa, bufb, count))
+			return -1;
 	}
 	return 0;
 }
@@ -250,18 +286,12 @@ int qspi_test_checkerboard_comparison(ulv *bufa, ulv *bufb, size_t count)
 		qspi_erase_flash(offb,count*4);
 		for (i = 0; i < count; i++) {
 			data = (i % 2) == 0 ? q : ~q;
-			qspi_io_write(offa, &data, 4);
-			qspi_io_write(offb, &data, 4);
+			qspi_io_write(offa, (const u32 *)&data, 4);
+			qspi_io_write(offb, (const u32 *)&data, 4);
 		}
 		qspi_switch_xotf();
+		if (0 != qspi_compare_regions(bufa, bufb, count))
 			return -1;
-		if (compare_regions_by_byte(bufa, bufb, count))
-			return -1;
-		if (random_compare_regions_by_dword(bufa, bufb, count))
-			return -1;
-		if (random_compare_regions_by_byte(bufa, bufb, count))
-			return -1;
-		printf("testing %d success\n", j);
 	}
 	return 0;
 }
@@ -280,19 +310,12 @@ int qspi_test_blockseq_comparison(ulv *bufa, ulv *bufb, size_t count)
 		qspi_erase_flash(offb,count*4);
 		for (i = 0; i < count; i++) {
 			data = (ul) UL_BYTE(j);
-			qspi_io_write(offa, &data, 4);
-			qspi_io_write(offb, &data, 4);
+			qspi_io_write(offa, (const u32 *)&data, 4);
+			qspi_io_write(offb, (const u32 *)&data, 4);
 		}
 		qspi_switch_xotf();
-		if (compare_regions_by_dword(bufa, bufb, count))
+		if (0 != qspi_compare_regions(bufa, bufb, count))
 			return -1;
-		if (compare_regions_by_byte(bufa, bufb, count))
-			return -1;
-		if (random_compare_regions_by_dword(bufa, bufb, count))
-			return -1;
-		if (random_compare_regions_by_byte(bufa, bufb, count))
-			return -1;
-		printf("testing %d success\n", j);
 	}
 	return 0;
 }
@@ -315,19 +338,12 @@ int qspi_test_walkbits0_comparison(ulv *bufa, ulv *bufb, size_t count)
 			} else {	/* Walk it back down. */
 				data = ONE << (UL_LEN * 2 - j - 1);
 			}
-			qspi_io_write(offa, &data, 4);
-			qspi_io_write(offb, &data, 4);
+			qspi_io_write(offa, (const u32 *)&data, 4);
+			qspi_io_write(offb, (const u32 *)&data, 4);
 		}
 		qspi_switch_xotf();
-		if (compare_regions_by_dword(bufa, bufb, count))
+		if (0 != qspi_compare_regions(bufa, bufb, count))
 			return -1;
-		if (compare_regions_by_byte(bufa, bufb, count))
-			return -1;
-		if (random_compare_regions_by_dword(bufa, bufb, count))
-			return -1;
-		if (random_compare_regions_by_byte(bufa, bufb, count))
-			return -1;
-		printf("testing %d success\n", j);
 	}
 	return 0;
 }
@@ -351,19 +367,12 @@ int qspi_test_walkbits1_comparison(ulv *bufa, ulv *bufb, size_t count)
 				data = UL_ONEBITS ^
 					(ONE << (UL_LEN * 2 - j - 1));
 
-			qspi_io_write(offa, &data, 4);
-			qspi_io_write(offb, &data, 4);
+			qspi_io_write(offa, (const u32 *)&data, 4);
+			qspi_io_write(offb, (const u32 *)&data, 4);
 		}
 		qspi_switch_xotf();
-		if (compare_regions_by_dword(bufa, bufb, count))
+		if (0 != qspi_compare_regions(bufa, bufb, count))
 			return -1;
-		if (compare_regions_by_byte(bufa, bufb, count))
-			return -1;
-		if (random_compare_regions_by_dword(bufa, bufb, count))
-			return -1;
-		if (random_compare_regions_by_byte(bufa, bufb, count))
-			return -1;
-		printf("testing %d success\n", j);
 	}
 	return 0;
 }
@@ -396,19 +405,12 @@ int qspi_test_bitspread_comparison(ulv *bufa, ulv *bufb, size_t count)
 						    | (ONE <<
 						       (UL_LEN * 2 + 1 - j)));
 			}
-			qspi_io_write(offa, &data, 4);
-			qspi_io_write(offb, &data, 4);
+			qspi_io_write(offa, (const u32 *)&data, 4);
+			qspi_io_write(offb, (const u32 *)&data, 4);
 		}
 		qspi_switch_xotf();
-		if (compare_regions_by_dword(bufa, bufb, count))
+		if (0 != qspi_compare_regions(bufa, bufb, count))
 			return -1;
-		if (compare_regions_by_byte(bufa, bufb, count))
-			return -1;
-		if (random_compare_regions_by_dword(bufa, bufb, count))
-			return -1;
-		if (random_compare_regions_by_byte(bufa, bufb, count))
-			return -1;
-		printf("testing %d success\n", j);
 	}
 	return 0;
 }
@@ -431,20 +433,15 @@ int qspi_test_bitflip_comparison(ulv *bufa, ulv *bufb, size_t count)
 			qspi_erase_flash(offb,count*4);
 			for (i = 0; i < count; i++) {
 				data = (i % 2) == 0 ? q : ~q;
-				qspi_io_write(offa, &data, 4);
-				qspi_io_write(offb, &data, 4);
+				qspi_io_write(offa, (const u32 *)&data, 4);
+				qspi_io_write(offb, (const u32 *)&data, 4);
 			}
 			qspi_switch_xotf();
-			if (compare_regions_by_dword(bufa, bufb, count))
+			if (0 != qspi_compare_regions(bufa, bufb, count))
 				return -1;
-			if (compare_regions_by_byte(bufa, bufb, count))
-				return -1;
-			if (random_compare_regions_by_dword(bufa, bufb, count))
-				return -1;
-			if (random_compare_regions_by_byte(bufa, bufb, count))
-				return -1;
-			}
-			printf("testing %d success\n", j);
+		}
+		printf("testing %d success\n", j);
 	}
 	return 0;
 }
+#endif
