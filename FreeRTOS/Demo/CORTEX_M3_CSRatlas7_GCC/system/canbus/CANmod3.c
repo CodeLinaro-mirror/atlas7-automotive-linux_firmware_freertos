@@ -839,12 +839,6 @@ UINT8 CANmod3_ConfigBufferN(canmod3_instance_t* this_can, UINT8 n, PCANmod3_RXMS
 */
 UINT8 CANmod3_GetMessageN(canmod3_instance_t* this_can, UINT8 n, PCANmod3_MSGOBJECT pMsg)
 {
-	// Is buffer configured for Full CAN?
-	if (n >= CANmod3_RX_MAILBOX - this_can->basic_can_rx_mb)
-	{
-		return(CANmod3_BASIC_CAN_MAILBOX);
-	}
-
 	// Check that a new message is available and get it
 	if (this_can->hw_reg->RxMsg[n].rxb.msgAv)
 	{
