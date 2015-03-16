@@ -32,7 +32,6 @@ INT_CBUS0_Handler(void)
 	NVIC_DisableIRQ(INT_CBUS0_IRQn);
 
 	xSemaphoreGiveFromISR( g_SemaphoreIntrHandle0, &xHigherPriorityTaskWoken );
-
 }
 
 INT_CBUS1_Handler(void)
@@ -737,9 +736,9 @@ portCHAR CAN_ArbTestFunction(CAN_HANDLE* pCanHandle0, PCAN_MSGOBJECT pMsg0,
 	if(TRUE == bSst)
 	{
 		pCanHandle0->pmod3_can->hw_reg->TxMsg[n].txb.l =
-			Mod3Msg0.l | CANMOD3_TX_WPNH_EBL | CANMOD3_TX_WPNL_EBL | CANMOD3_TX_REQ | CANMOD3_TX_ABORT;
+			Mod3Msg0.l | CANMOD3_TX_WPNH_EBL | CANMOD3_TX_WPNL_EBL | CANMOD3_TX_REQ | CANMOD3_TX_ABORT_REQ;
 		pCanHandle1->pmod3_can->hw_reg->TxMsg[n].txb.l =
-			Mod3Msg1.l | CANMOD3_TX_WPNH_EBL | CANMOD3_TX_WPNL_EBL | CANMOD3_TX_REQ | CANMOD3_TX_ABORT;
+			Mod3Msg1.l | CANMOD3_TX_WPNH_EBL | CANMOD3_TX_WPNL_EBL | CANMOD3_TX_REQ | CANMOD3_TX_ABORT_REQ;
 	}
 	else
 	{

@@ -6,21 +6,20 @@
 /*   Date        : April 5, 2010                                          */
 /**************************************************************************/
 /*                                                                        */
-/*  Copyright (c) 2010-2011 INICORE INC., All Rights Reserved             */
-/*                                                                        */
-/*  This code may only be used and distributed by the terms in the        */
-/*  INICORE license agreement.                                            */
+/*  Copyright (c) 2010-2015 INICORE INC., All Rights Reserved             */
 /*                                                                        */
 /**************************************************************************/
 
-/* $Date: 2011/11/03 17:04:26 $ $Author: daniel $ $Revision: 1.2 $ $Name: CANMOD3_DRIVER-REL-1_0_1 $*/
+/* $InicoreDate: 2015/03/03 01:24:39 $ $InicoreAuthor: daniel $ $InicoreRevision: 1.8 $ $InicoreName: CANMOD3_DRIVER-REL-1_1_0 $*/
 
 #ifndef CANmod3_H
 #define CANmod3_H
 
 #define CANmod3_RX_MAILBOX		32
 #define CANmod3_TX_MAILBOX		32
-
+/**
+ * Manual setting with specified fields
+ */
 #define CANmod3_SPEED_MANUAL		0
 
 /**
@@ -58,8 +57,8 @@
 #define CANmod3_INVALID_MAILBOX		13
 
 //  Flag bits
-#define CANmod3_NO_MSG			0x00
-#define CANmod3_VALID_MSG		0x01
+#define CANmod3_NO_MSG			0x80
+#define CANmod3_VALID_MSG		0x81
 
 // A couple of definitions just to make the code more readable so we know what a 1 and 0 mean.
 #define IDE_ON				1
@@ -90,9 +89,9 @@
 // Tx Buffer
 #define CANMOD3_TX_WPNH_EBL		1<<23
 #define CANMOD3_TX_WPNL_EBL		1<<3
-#define CANMOD3_TX_REQ			0x01
-#define CANMOD3_TX_ABORT		1<<1
 #define CANMOD3_TX_INT_EBL		1<<2
+#define CANMOD3_TX_ABORT_REQ		1<<1
+#define CANMOD3_TX_REQ			0x01
 
 
 // Rx Buffer
@@ -105,9 +104,9 @@
 
 
 //
-//  CANmod3 version number
+//  CANmod3 driver version number
 //
-#define CANmod3_VERSION			0x0100
+#define CANmod3_VERSION			0x0103
 
 
 /**
@@ -369,7 +368,7 @@ typedef union error_status
 
 /**
 * Buffer status register
-* For canmod3x, this are two 32-bit registers.
+* For canmod3x, this are two 32-bit registers. 
 */
 typedef struct buffer_status
 {
@@ -463,10 +462,12 @@ typedef union canmod3_config_reg
 		UINT32 auto_restart:1;  //4
 		UINT32 cfg_tseg2:3;     //7..5
 		UINT32 cfg_tseg1:4;     //11..8
-		UINT32 endian:1;        //12
-		UINT32 n_a0:3;          //15..13
-		UINT32 cfg_bitrate:8;   //23..16
-		UINT32 n_a1:8;          //31..24
+		UINT32 cfg_arbiter:1;   //12
+		UINT32 endian:1;        //13
+		UINT32 ecr_mode:1;      //14
+		UINT32 n_a0:1;          //15
+		UINT32 cfg_bitrate:15;  //30..16
+		UINT32 n_a1:1;		//31
 	};
 } CANmod3_CONFIG_REG, *PCANmod3_CONFIG_REG;
 

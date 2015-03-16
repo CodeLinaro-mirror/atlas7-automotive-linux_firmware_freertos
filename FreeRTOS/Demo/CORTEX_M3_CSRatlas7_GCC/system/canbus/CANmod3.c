@@ -6,14 +6,11 @@
 /*   Date       : April 5, 2010                                           */
 /**************************************************************************/
 /*                                                                        */
-/*  Copyright (c) 2010-2011 INICORE INC., All Rights Reserved             */
-/*                                                                        */
-/*  This code may only be used and distributed by the terms in the        */
-/*  INICORE license agreement.                                            */
+/*  Copyright (c) 2010-2015 INICORE INC., All Rights Reserved             */
 /*                                                                        */
 /**************************************************************************/
 
-/* $Date: 2011/02/11 22:17:31 $ $Author: daniel $ $Revision: 1.1 $ $Name: CANMOD3_DRIVER-REL-1_0_1 $*/
+/* $InicoreDate: 2015/03/03 01:24:39 $ $InicoreAuthor: daniel $ $InicoreRevision: 1.7 $ $InicoreName: CANMOD3_DRIVER-REL-1_1_0 $*/
 
 /** @mainpage Inicore CANmodule3 Driver
 *
@@ -750,7 +747,7 @@ UINT8 CANmod3_RTRMessageAbortN(canmod3_instance_t* this_can, UINT8 n)
 
 /**
 *  CANmod3_ConfigBuffer() configures all mailbox set for Basic CAN operation.
-
+*
 *  @param   this_can   This is a pointer to an canmod3_instance_t structure.
 *  @param   pFilter    Pointer to CAN filter object
 *  @return  CANmod3_INVALID_MAILBOX, CANmod3_OK, or CANmod3_BASIC_CAN_MAILBOX
@@ -761,13 +758,13 @@ UINT8 CANmod3_ConfigBuffer(canmod3_instance_t* this_can, PCANmod3_FILTEROBJECT p
 	UINT8 success = CANmod3_NO_MSG;
 	UINT8 n;
 
-	// Is a buffer configured for Basic CAN?
+	// At least one buffer needs to be configured for Basic CAN
 	if (this_can->basic_can_rx_mb == 0)
 	{
 		return(CANmod3_INVALID_MAILBOX);
 	}
 
-	// Find next BASIC CAN buffer that has a message available
+	// Loop through all Basic CAN buffers
 	for (n = CANmod3_RX_MAILBOX - this_can->basic_can_rx_mb; n < CANmod3_RX_MAILBOX; n++)
 	{
 		// Set filters
@@ -779,14 +776,16 @@ UINT8 CANmod3_ConfigBuffer(canmod3_instance_t* this_can, PCANmod3_FILTEROBJECT p
 		// Configure mailbox
 
 		// is this the last buffer?
-		if (n < CANmod3_RX_MAILBOX)
-		{
+		if (n<CANmod3_RX_MAILBOX-1){
 			// set link flag
-			this_can->hw_reg->RxMsg[n].rxb.l = RxCtrl | CANMOD3_RX_WPNH_EBL | CANMOD3_RX_WPNL_EBL | CANMOD3_RX_LINK_EBL;// | CANMOD3_RX_BUFFER_EBL | CANMOD3_RX_INT_EBL;
+			this_can->hw_reg->RxMsg[n].rxb.l = RxCtrl | CANMOD3_RX_WPNH_EBL |
+					CANMOD3_RX_WPNL_EBL | CANMOD3_RX_LINK_EBL;
+					// | CANMOD3_RX_BUFFER_EBL | CANMOD3_RX_INT_EBL;
 		}
 		else
 		{
-			this_can->hw_reg->RxMsg[n].rxb.l = RxCtrl | CANMOD3_RX_WPNH_EBL | CANMOD3_RX_WPNL_EBL;// | CANMOD3_RX_BUFFER_EBL | CANMOD3_RX_INT_EBL ;
+			this_can->hw_reg->RxMsg[n].rxb.l = RxCtrl | CANMOD3_RX_WPNH_EBL |
+					CANMOD3_RX_WPNL_EBL;// | CANMOD3_RX_BUFFER_EBL | CANMOD3_RX_INT_EBL ;
 		}
 		success = CANmod3_OK;
 	}
@@ -946,7 +945,7 @@ UINT8 CANmod3_GetMessageAv(canmod3_instance_t* this_can)
 *  @param  n          Mailbox number
 *  @param  pMsg       Pointer to object that holds the CAN message to transmit.
 *
-*  @return CANmod3_BASIC_CAN_MAILBOX, CANmod3_NO_MSG, or CANmod3_VALID_MSG
+*  @return CANmod3_BASIC_CAN_MAILBOX, CANmod3_NO_MSG, or CANmod3_OK
 */
 UINT8 CANmod3_SendMessageN(canmod3_instance_t* this_can, UINT8 n, bool bSst, PCANmod3_MSGOBJECT pMsg)
 {
@@ -961,12 +960,10 @@ UINT8 CANmod3_SendMessageN(canmod3_instance_t* this_can, UINT8 n, bool bSst, PCA
 		this_can->hw_reg->TxMsg[n].id = pMsg->id;
 		this_can->hw_reg->TxMsg[n].dataLow = pMsg->dataLow;
 		this_can->hw_reg->TxMsg[n].dataHigh = pMsg->dataHigh;
-		//DebugMsg("send message id is 0x%x\r\n", this_can->hw_reg->TxMsg[n].id);
-		//DebugMsg("send message is 0x%x, 0x%x\r\n", this_can->hw_reg->TxMsg[n].dataLow,this_can->hw_reg->TxMsg[n].dataHigh);
 
 		if(TRUE == bSst)
 			this_can->hw_reg->TxMsg[n].txb.l = pMsg->l | CANMOD3_TX_WPNH_EBL | CANMOD3_TX_WPNL_EBL
-												| CANMOD3_TX_REQ | CANMOD3_TX_ABORT;
+									| CANMOD3_TX_REQ | CANMOD3_TX_ABORT_REQ;
 		else
 			this_can->hw_reg->TxMsg[n].txb.l = pMsg->l | CANMOD3_TX_WPNH_EBL | CANMOD3_TX_WPNL_EBL | CANMOD3_TX_REQ;
 
@@ -1027,15 +1024,12 @@ UINT8 CANmod3_SendMessageAbortN(canmod3_instance_t* this_can, UINT8 n)
 	}
 
 	// set abort request
-	this_can->hw_reg->TxMsg[n].txb.txAbort = 1;
+	this_can->hw_reg->TxMsg[n].txb.l = (this_can->hw_reg->TxMsg[n].txb.l & ~CANMOD3_TX_REQ) | CANMOD3_TX_ABORT_REQ;
 
 	// check the abort is granted
-	if (this_can->hw_reg->TxMsg[n].txb.txReq == 0)
-	{ // If the Tx buffer isn't busy....
+	if (this_can->hw_reg->TxMsg[n].txb.txAbort == 0) { // txAbort not pending anymore?
 		return(CANmod3_OK);        // Abort was successful
-	}
-	else
-	{
+	} else {
 		return(CANmod3_ERR);    // Message not aborted.
 	}
 }
