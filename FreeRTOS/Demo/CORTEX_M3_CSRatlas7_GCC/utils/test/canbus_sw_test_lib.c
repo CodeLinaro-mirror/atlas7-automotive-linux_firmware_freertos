@@ -17,6 +17,8 @@
 #include "ctypes.h"
 #include "debug.h"
 #include "misclib.h"
+#include "soc_irq.h"
+#include "core_cm3.h"
 
 #include "canbus.h"
 #include "canbus_sw_test_lib.h"
@@ -511,6 +513,18 @@ canbus_basic_data_test( CAN_HANDLE*  pRxHandle,
 						//DebugMsg( "send data %d\r\n", j );
 					}
 					CAN_Start( pTxHandle, CANOP_MODE_NORMAL );
+					if( CAN_PORT0 == pRxHandle->can_port_num)
+					{
+						NVIC_DisableIRQ(INT_CBUS0_IRQn);
+						vTaskDelay(5);
+						NVIC_EnableIRQ(INT_CBUS0_IRQn);
+					}
+					else
+					{
+						NVIC_DisableIRQ(INT_CBUS1_IRQn);
+						vTaskDelay(5);
+						NVIC_EnableIRQ(INT_CBUS1_IRQn);
+					}
 
 					for( j = 0; j < pRxHandle->pmod3_can->basic_can_rx_mb; j++ )
 					{
