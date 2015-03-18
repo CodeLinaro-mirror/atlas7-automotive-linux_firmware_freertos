@@ -19,6 +19,8 @@
 #define offsetof(TYPE, MEMBER) ((size_t) &((TYPE *)0)->MEMBER)
 #endif
 
+#define BIT(nr)			(1 << (nr))
+
 typedef long long INT64;
 typedef long LONG;
 typedef int INT32;

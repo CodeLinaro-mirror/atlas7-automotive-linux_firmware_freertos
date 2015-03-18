@@ -57,6 +57,14 @@
 #define QSPI_DEF_MEM_CHIP_SELECT(x)	(((x) & 0x7) << 8)
 #define QSPI_DEF_MEM_AUTO_ID	BIT11
 
+/* QSPI custom instruction setup register defines */
+#define QSPI_CI_OPCODE(x)	(((x) & 0xFF) << 0)
+#define QSPI_CI_LENGTH(x)	(((x + 1) & 0xF) << 8)
+#define QSPI_CI_SPI_WPN		BIT(12)
+#define QSPI_CI_SPI_HOLDN	BIT(13)
+#define QSPI_CI_CHECK_WIP	BIT(14)
+#define QSPI_CI_WREN		BIT(15)
+
 /* QSPI read dummy cycles register defines */
 #define QSPI_RX_DELAY_MAX	0x7
 #define QSPI_RDC_READ2IO(x)	(((x) & 0xF) << 0)
@@ -69,10 +77,184 @@
 
 #define QSPI_SOUCRCE_CLK	160000000
 
-static int qspi_ready_wait(void)
+/* SPI Flash Device Table */
+struct nor_flash_info {
+	char            *name;
+	/*
+	 * JEDEC id zero means "no ID" (most older chips); otherwise it has
+	 * a high byte of zero plus three data bytes: the manufacturer id,
+	 * then a two byte device id.
+	 */
+	u32             jedec_id;
+	u16             ext_id;
+	/*
+	 * dummy_2b is for read2io dummy cycles
+	 * dummy_4b is for read4io dummy cycles
+	 */
+	u8		dummy_2b;
+	u8		dummy_4b;
+	int		(*quad_enable)();
+};
+
+static void qspi_nor_macronix_quad_enable();
+
+static struct nor_flash_info flash_types[] = {
+	/* default */
+	{ "default", 0, 0, 8, 8, 0},
+	/* Micron n25xxx */
+	{ "n25q256a", 0x20ba19, 0, 8, 10, 0},
+	/*Micronix mx25xx */
+	{ "mx25l25635f", 0xc22019, 0, 4, 6, (void *)qspi_nor_macronix_quad_enable},
+	/* Sentinel */
+	{},
+};
+
+
+static inline int qspi_ready_wait(void)
 {
 	while ((SOC_REG(A7DA_QSPI_STAT) & 0x8) == 0)
 		;
+	return 0;
+}
+
+
+static void
+qspi_custom_out(u32 command, u8 *data_buf, u32 size)
+{
+	u8 *buf = data_buf;
+	u32 data = 0;
+	int len = size;
+	int idx = 0;
+
+	qspi_ready_wait();
+
+	if (len > 0) {
+		idx = 0;
+		data = 0;
+		while((len > 0) && (idx < 4)) {
+			data |= buf[idx] << (idx * 8);
+			idx++;
+			len--;
+		}
+		SOC_REG(A7DA_QSPI_CIDR0) = data;
+	}
+	if (len > 0) {
+		idx = 0;
+		data = 0;
+		while((len > 0) && (idx < 4)) {
+			data |= buf[idx] << (idx * 8);
+			idx++;
+			len--;
+		}
+		SOC_REG(A7DA_QSPI_CIDR1) = data;
+	}
+	SOC_REG(A7DA_QSPI_CICFG) = QSPI_CI_OPCODE(command) |
+			QSPI_CI_LENGTH(size) | QSPI_CI_SPI_HOLDN |
+			QSPI_CI_CHECK_WIP;
+
+	qspi_ready_wait();
+}
+
+static void
+qspi_custom_in(u32 command, u8 *data_buf, u32 size)
+{
+	u8 *buf = data_buf;
+	u32 data = 0;
+	u32 len = size;
+	int idx = 0;
+	u8 *pbytes = (u8 *)&data;
+
+	qspi_ready_wait();
+
+	SOC_REG(A7DA_QSPI_CICFG) = QSPI_CI_OPCODE(command) |
+			QSPI_CI_LENGTH(size) | QSPI_CI_SPI_HOLDN |
+			QSPI_CI_CHECK_WIP;
+
+	qspi_ready_wait();
+
+	if (len > 0) {
+		data = SOC_REG(A7DA_QSPI_CIDR0);
+		idx = 0;
+		while((len > 0) && (idx < 4))
+		{
+			buf[idx] = pbytes[idx];
+			idx++;
+			len--;
+		}
+	}
+	if (len > 0) {
+		buf += sizeof(u32);
+		data = SOC_REG(A7DA_QSPI_CIDR1);
+		idx = 0;
+		while((len > 0) && (idx < 4))
+		{
+			buf[idx] = pbytes[idx];
+			idx++;
+			len--;
+		}
+	}
+}
+
+#define SPINOR_OP_WREN		0x06	/* Write enable */
+#define SPINOR_OP_RDSR		0x05	/* Read status register */
+#define SPINOR_OP_WRSR		0x01	/* Write status register 1 byte */
+#define QSPI_MACRONIX_QUAD_EN_BIT	(0x1<<6)
+static void qspi_nor_macronix_quad_enable()
+{
+	u8 val = 0;
+
+	qspi_custom_in(SPINOR_OP_RDSR, &val, 1);
+
+	qspi_custom_out(SPINOR_OP_WREN, 0, 0);
+
+	val |= QSPI_MACRONIX_QUAD_EN_BIT;
+	qspi_custom_out(SPINOR_OP_WRSR, &val, 1);
+
+	val = 0;
+	qspi_custom_in(SPINOR_OP_RDSR, &val, 1);
+	if (!(val > 0 && (val & QSPI_MACRONIX_QUAD_EN_BIT)))
+		DebugMsg("Macronix Quad bit not set\n");
+}
+
+#define SPINOR_OP_RDID		0x9f	/* Read JEDEC ID */
+static void
+qspi_nor_read_jedec(u8 *jedec, u32 size)
+{
+	u8 cmd = SPINOR_OP_RDID;
+
+	qspi_custom_out(cmd, 0, 0);
+	qspi_custom_in(cmd, jedec, size);
+}
+
+static struct nor_flash_info * qspi_nor_jedec_probe()
+{
+	struct nor_flash_info	*info;
+	u16                     ext_jedec;
+	u32			jedec;
+	u8			id[5];
+
+	qspi_nor_read_jedec(id, 5);
+
+	jedec     = id[0] << 16 | id[1] << 8 | id[2];
+	/*
+	 * JEDEC also defines an optional "extended device information"
+	 * string for after vendor-specific data, after the three bytes
+	 * we use here. Supporting some chips might require using it.
+	 */
+	ext_jedec = id[3] << 8  | id[4];
+
+	DebugMsg("JEDEC =  0x%x [%x %x %x %x %x]\n",
+		jedec, id[0], id[1], id[2], id[3], id[4]);
+
+	for (info = flash_types; info->name; info++) {
+		if (info->jedec_id == jedec) {
+			if (info->ext_id && info->ext_id != ext_jedec)
+				continue;
+			return info;
+		}
+	}
+	DebugMsg("Unrecognized JEDEC id %06x\n", jedec);
+
 	return 0;
 }
 
@@ -177,6 +359,7 @@ void qspi_switch_xotf(void)
 
 void qspi_init(void)
 {
+	struct nor_flash_info *info;
 	/*enable clock*/
 	DebugMsg("enable QSPI clock\r\n");
 	iobridge_register_write(A7DA_PWRC_SPI0_CLK_EN, 0x1);
@@ -204,12 +387,14 @@ void qspi_init(void)
 	SOC_REG(A7DA_QSPI_RDC) = 0xa8 | (0x7) << 8;
 
 	SOC_REG(A7DA_QSPI_DELAY_LINE) = 0;
+
+	info = qspi_nor_jedec_probe();
+	if(0 != info->quad_enable)
+		info->quad_enable();
 }
 
 int qspi_erase_sector(u32 flash_addr)
 {
-	int i = 0;
-
 	qspi_ready_wait();
 
 	SOC_REG(A7DA_QSPI_ACCRR0) = flash_addr;
