@@ -78,6 +78,9 @@ void prvSetupHardware( void )
 
 	os_timer_init(configSOC_IO_CLK, 0);
 
+#ifdef __M3_INDEPENDENT__
+	qspi_boost();
+#endif
 	/* tell A7, M3 is ready */
 	clkc_set_m3_ready_flags();
 

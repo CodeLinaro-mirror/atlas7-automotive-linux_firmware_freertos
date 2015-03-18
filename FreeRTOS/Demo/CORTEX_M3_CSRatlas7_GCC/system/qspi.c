@@ -273,6 +273,16 @@ void __on_spram qspi_boost(void)
 {
 	u32 to_us;
 
+	/*
+	 * enable icache to avoid QSPI XIP BUGS
+	 * http://jira.zoran.com/browse/AV-194
+	 * http://jira.zoran.com/browse/AV-54
+	 */
+	REG(0x2000A004) = 0x01;
+	while(REG(0x2000A004));
+	REG(0x2000A000) = 0x01;
+	__asm("ISB");
+
 	/* Disable QSPI XOTF mode */
 	SOC_REG(A7DA_QSPI_XOTF_EN) &= ~QSPI_XOTF_ACTIVATED;
 	SOC_REG(A7DA_QSPI_XOTF_EN) |= QSPI_XOTF_DEACTIVATED;
