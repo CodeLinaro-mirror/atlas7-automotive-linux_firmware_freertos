@@ -514,7 +514,7 @@ bool canbus_test_init(int can0_clk, int can1_clk)
 	}
 
 	pCan0Handle = CAN_Init(CAN_PORT0,
-				can0_clk | CAN_AUTO_RESTART | CAN_LITTLE_ENDIAN,
+				can0_clk | CAN_AUTO_RESTART | CAN_BIG_ENDIAN,
 				(PCAN_CONFIG_REG)0,
 				16,
 				16);
@@ -535,7 +535,7 @@ bool canbus_test_init(int can0_clk, int can1_clk)
 	xTaskCreate( retrans_receiver_function, 0, configMINIMAL_STACK_SIZE,
 			( void * )pCan0Handle, tskIDLE_PRIORITY + 1 , NULL );
 	pCan1Handle = CAN_Init(CAN_PORT1,
-				can1_clk | CAN_AUTO_RESTART | CAN_LITTLE_ENDIAN,
+				can1_clk | CAN_AUTO_RESTART | CAN_BIG_ENDIAN,
 				(PCAN_CONFIG_REG)0,
 				16,
 				16);
