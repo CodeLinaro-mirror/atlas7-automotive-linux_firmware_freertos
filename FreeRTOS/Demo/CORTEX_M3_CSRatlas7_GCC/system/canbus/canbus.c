@@ -16,6 +16,7 @@
 #include "soc_irq.h"
 #include "soc_can.h"
 #include "soc_gpio.h"
+#include "soc_iobridge.h"
 
 #include "core_cm3.h"
 #include "CANmod3.h"
@@ -24,7 +25,7 @@
 static SemaphoreHandle_t g_SemaphoreIntrHandle0;
 static SemaphoreHandle_t g_SemaphoreIntrHandle1;
 
-INT_CBUS0_Handler(void)
+void INT_CBUS0_Handler(void)
 {
 	static portBASE_TYPE xHigherPriorityTaskWoken;
 	xHigherPriorityTaskWoken = pdFALSE;
@@ -34,7 +35,7 @@ INT_CBUS0_Handler(void)
 	xSemaphoreGiveFromISR( g_SemaphoreIntrHandle0, &xHigherPriorityTaskWoken );
 }
 
-INT_CBUS1_Handler(void)
+void INT_CBUS1_Handler(void)
 {
 	static portBASE_TYPE xHigherPriorityTaskWoken;
 	xHigherPriorityTaskWoken = pdFALSE;
@@ -93,8 +94,6 @@ static void CAN_RxHandle(CAN_HANDLE* pCanHandle)
 
 static void CAN_TxHandle(CAN_HANDLE* pCanHandle)
 {
-	UINT32 uCanTxStatus;
-
 	/* if need set event to app tell the Tx have done? */
 }
 
@@ -162,7 +161,8 @@ static void CAN_InterruptHandle(CAN_HANDLE* pCanHandle)
 
 	if(uCanIntStatus & CANMOD3_INT_RX_MSG_LOST)
 	{
-		DebugZone( ZONE_CAN_ERROR, ("CAN(%d) IST - rx_message_lost interrupt!\r\n", pCanHandle->can_port_num) );
+		DebugZone( ZONE_CAN_ERROR, ("CAN(%d) IST - rx_message_lost interrupt!\r\n",
+					pCanHandle->can_port_num) );
 	}
 
 	if(uCanIntStatus & CANMOD3_INT_RTR_MSG)
@@ -695,7 +695,6 @@ portCHAR CAN_ArbTestFunction(CAN_HANDLE* pCanHandle0, PCAN_MSGOBJECT pMsg0,
 			CAN_HANDLE* pCanHandle1, PCAN_MSGOBJECT pMsg1, int n, bool bSst)
 {
 	char retv = CANmod3_ERR;
-	int can0id, can1id;
 	CANmod3_MSGOBJECT Mod3Msg0, Mod3Msg1;
 
 	if (pMsg0->ide)
@@ -733,7 +732,7 @@ portCHAR CAN_ArbTestFunction(CAN_HANDLE* pCanHandle0, PCAN_MSGOBJECT pMsg0,
 	pCanHandle1->pmod3_can->hw_reg->TxMsg[n].id = Mod3Msg1.id;
 	pCanHandle1->pmod3_can->hw_reg->TxMsg[n].dataLow = Mod3Msg1.dataLow;
 	pCanHandle1->pmod3_can->hw_reg->TxMsg[n].dataHigh = Mod3Msg1.dataHigh;
-	if(TRUE == bSst)
+	if(1 == bSst)
 	{
 		pCanHandle0->pmod3_can->hw_reg->TxMsg[n].txb.l =
 			Mod3Msg0.l | CANMOD3_TX_WPNH_EBL | CANMOD3_TX_WPNL_EBL | CANMOD3_TX_REQ | CANMOD3_TX_ABORT_REQ;
@@ -770,6 +769,7 @@ portCHAR CAN_Suspend( CAN_HANDLE* pCanHandle, PCAN_FILTEROBJECT pFilter )
 	set_pwrc_register(PWRC_OFFSET_TRIGGER_EN_SET, (0x8<<6) | (0x1<<10) );
 	set_pwrc_register(PWRC_OFFSET_RTC_CAN_CTRL, 0x1 | (0x1<<22) | (0x1<<26)| (0x1<<27));
 	*/
+	return CANmod3_OK;
 }
 
 /*

@@ -961,7 +961,7 @@ UINT8 CANmod3_SendMessageN(canmod3_instance_t* this_can, UINT8 n, bool bSst, PCA
 		this_can->hw_reg->TxMsg[n].dataLow = pMsg->dataLow;
 		this_can->hw_reg->TxMsg[n].dataHigh = pMsg->dataHigh;
 
-		if(TRUE == bSst)
+		if(1 == bSst)
 			this_can->hw_reg->TxMsg[n].txb.l = pMsg->l | CANMOD3_TX_WPNH_EBL | CANMOD3_TX_WPNL_EBL
 									| CANMOD3_TX_REQ | CANMOD3_TX_ABORT_REQ;
 		else
