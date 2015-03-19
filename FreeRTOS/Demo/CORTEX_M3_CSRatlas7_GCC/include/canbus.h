@@ -42,7 +42,7 @@
 #define CAN_SPEED_MANUAL	CANmod3_SPEED_MANUAL
 
 
-// Following constants are based on a CAN clock of 8MHz and 16MHz
+// Following constants are based on a CAN clock of 48MHz and 40MHz
 // Bus length  Sample Point    Comments
 
 // 5000m       81%  Sample bit three times
