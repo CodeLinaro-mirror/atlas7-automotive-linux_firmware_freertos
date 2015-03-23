@@ -103,7 +103,7 @@ canbus_basic_rtr_test( CAN_HANDLE*  pRxHandle,
 			tx_packet.rtr = 1;
 			tx_packet.dlc = rand_ul()%9;
 			tx_packet.dataHigh = tx_packet.dataLow = 0;
-			CAN_Send(pTxHandle, &tx_packet, buf_num, 0);
+			CAN_Send(pTxHandle, &tx_packet, buf_num, CAN_SEND_NORMAL);
 
 			rx_packet.dlc = 0;
 			rx_packet.rtr = 0;
@@ -160,7 +160,7 @@ canbus_basic_filter_ide_test( CAN_HANDLE*  pRxHandle,
 				tx_packet.rtr = 0;
 				tx_packet.dataHigh = rand_ul();
 				tx_packet.dataLow = rand_ul();
-				CAN_Send(pTxHandle, &tx_packet, buf_num, 1);
+				CAN_Send(pTxHandle, &tx_packet, buf_num, CAN_SEND_SST);
 
 				rx_packet.dlc = 0;
 				rx_packet.rtr = 0;
@@ -230,7 +230,7 @@ canbus_basic_filter_rtr_test( CAN_HANDLE*  pRxHandle,
 				if( tx_packet.id > CAN_BUS_TEST_NORMAL_ID_MAX )
 					tx_packet.ide = 1;
 
-				CAN_Send(pTxHandle, &tx_packet, buf_num, 1);
+				CAN_Send(pTxHandle, &tx_packet, buf_num, CAN_SEND_SST);
 
 				rx_packet.dlc = 0;
 				rx_packet.rtr = 0;
@@ -315,7 +315,7 @@ canbus_basic_filter_id_test( CAN_HANDLE*  pRxHandle,
 
 			if( tx_packet.id > 0x7ff )
 				tx_packet.ide = 1;
-			CAN_Send(pTxHandle, &tx_packet, buf_num, 1);
+			CAN_Send(pTxHandle, &tx_packet, buf_num, CAN_SEND_SST);
 
 			rx_packet.dlc = 0;
 			rx_packet.rtr = 0;
@@ -384,7 +384,7 @@ canbus_basic_filter_data_test( CAN_HANDLE*  pRxHandle,
 				tx_packet.dataHigh = (Filter.amcr_d.code<<16) | (rand_ul() & 0x0000ffff);
 			if( 0 != j % 2)
 				tx_packet.dataHigh = ~tx_packet.dataHigh;
-			CAN_Send(pTxHandle, &tx_packet, buf_num, 1);
+			CAN_Send(pTxHandle, &tx_packet, buf_num, CAN_SEND_SST);
 
 			rx_packet.dlc = 0;
 			rx_packet.rtr = 0;
@@ -481,7 +481,7 @@ canbus_basic_data_test( CAN_HANDLE*  pRxHandle,
 					tx_packet[buf_num].dataHigh = rand_ul();
 					tx_packet[buf_num].dataLow = rand_ul();
 					tx_packet[buf_num].rtr = 0;
-					CAN_Send(pTxHandle, &tx_packet[buf_num], buf_num, 0);
+					CAN_Send(pTxHandle, &tx_packet[buf_num], buf_num, CAN_SEND_NORMAL);
 
 					rx_packet[buf_num].dlc = 0;
 					rx_packet[buf_num].rtr = 0;
@@ -509,7 +509,7 @@ canbus_basic_data_test( CAN_HANDLE*  pRxHandle,
 						tx_packet[j].dataHigh = rand_ul();
 						tx_packet[j].dataLow = rand_ul();
 						tx_packet[j].rtr = 0;
-						CAN_Send(pTxHandle, &tx_packet[j], buf_num, 0);
+						CAN_Send(pTxHandle, &tx_packet[j], buf_num, CAN_SEND_NORMAL);
 						//DebugMsg( "send data %d\r\n", j );
 					}
 					CAN_Start( pTxHandle, CANOP_MODE_NORMAL );

@@ -947,7 +947,7 @@ UINT8 CANmod3_GetMessageAv(canmod3_instance_t* this_can)
 *
 *  @return CANmod3_BASIC_CAN_MAILBOX, CANmod3_NO_MSG, or CANmod3_OK
 */
-UINT8 CANmod3_SendMessageN(canmod3_instance_t* this_can, UINT8 n, bool bSst, PCANmod3_MSGOBJECT pMsg)
+UINT8 CANmod3_SendMessageN(canmod3_instance_t* this_can, UINT8 n, UINT32 bSst, PCANmod3_MSGOBJECT pMsg)
 {
 	// Is buffer configured for Full CAN?
 	if (n >= CANmod3_TX_MAILBOX - this_can->basic_can_tx_mb)
@@ -961,7 +961,7 @@ UINT8 CANmod3_SendMessageN(canmod3_instance_t* this_can, UINT8 n, bool bSst, PCA
 		this_can->hw_reg->TxMsg[n].dataLow = pMsg->dataLow;
 		this_can->hw_reg->TxMsg[n].dataHigh = pMsg->dataHigh;
 
-		if(1 == bSst)
+		if(CAN_SEND_SST == bSst)
 			this_can->hw_reg->TxMsg[n].txb.l = pMsg->l | CANMOD3_TX_WPNH_EBL | CANMOD3_TX_WPNL_EBL
 									| CANMOD3_TX_REQ | CANMOD3_TX_ABORT_REQ;
 		else

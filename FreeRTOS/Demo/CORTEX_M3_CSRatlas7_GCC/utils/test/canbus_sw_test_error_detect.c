@@ -62,7 +62,7 @@ static void canbus_0_error_detect_test_arb( int ide )
 			packet1.dlc, packet1.dataHigh, packet1.dataLow);
 
 		ret = CAN_ArbTestFunction( pCan0Handle, &packet0,
-			pCan1Handle, &packet1, CAN_ERROR_TEST_ARB_BUF_NUM, 0 );
+			pCan1Handle, &packet1, CAN_ERROR_TEST_ARB_BUF_NUM, CAN_SEND_NORMAL );
 		if ( CANmod3_OK != ret)
 		{
 			DebugMsg("send failed, ret is 0x%x \r\n", ret);
@@ -108,7 +108,7 @@ static void canbus_1_error_detect_test_arb( int ide )
 		DebugMsg("can 1 dlc(%d) data(0x%x) (0x%x) \r\n",packet1.dlc, packet1.dataHigh, packet1.dataLow);
 
 		ret = CAN_ArbTestFunction( pCan0Handle, &packet0,
-			pCan1Handle, &packet1, CAN_ERROR_TEST_ARB_BUF_NUM, 0 );
+			pCan1Handle, &packet1, CAN_ERROR_TEST_ARB_BUF_NUM, CAN_SEND_NORMAL );
 		if ( CANmod3_OK != ret)
 		{
 			DebugMsg("send failed, ret is 0x%x \r\n", ret);
@@ -182,7 +182,7 @@ static void canbus_0_error_detect_test_sst( int ide )
 		packet1.dataLow = rand_ul();
 
 		ret = CAN_ArbTestFunction( pCan0Handle, &packet0,
-			pCan1Handle, &packet1, CAN_ERROR_TEST_SST_BUF_NUM, 1 );
+			pCan1Handle, &packet1, CAN_ERROR_TEST_SST_BUF_NUM, CAN_SEND_SST );
 		if ( CANmod3_OK != ret)
 			DebugMsg("send failed, ret is 0x%x \r\n", ret);
 		DebugMsg("test time(%d) \r\n", i);
@@ -218,7 +218,7 @@ static void canbus_1_error_detect_test_sst( int ide )
 		packet1.dataLow = rand_ul();
 
 		ret = CAN_ArbTestFunction( pCan0Handle, &packet0,
-			pCan1Handle, &packet1, CAN_ERROR_TEST_SST_BUF_NUM, 1 );
+			pCan1Handle, &packet1, CAN_ERROR_TEST_SST_BUF_NUM, CAN_SEND_SST );
 		if ( CANmod3_OK != ret)
 			DebugMsg("send failed, ret is 0x%x \r\n", ret);
 		DebugMsg("test time(%d) \r\n", i);
@@ -299,7 +299,7 @@ static void canbus_sw_test_overload_detect_tx( void* pvParameters )
 		packet.dlc = rand_ul()%9;
 		packet.dataHigh = rand_ul();
 		packet.dataLow = rand_ul();
-		ret = CAN_Send(pCanHandle, &packet, CAN_ERROR_TEST_OVER_LOAD_BUF_NUM, false);
+		ret = CAN_Send(pCanHandle, &packet, CAN_ERROR_TEST_OVER_LOAD_BUF_NUM, CAN_SEND_NORMAL);
 		if ( CANmod3_OK != ret)
 			DebugMsg("send failed, ret is 0x%x \r\n", ret);
 	}

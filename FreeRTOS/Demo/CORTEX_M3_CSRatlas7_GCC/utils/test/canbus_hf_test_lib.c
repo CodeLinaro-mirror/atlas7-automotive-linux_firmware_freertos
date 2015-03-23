@@ -15,7 +15,6 @@
 #include "debug.h"
 #include "misclib.h"
 
-#include "CANmod3.h"
 #include "canbus.h"
 #include "canbus_hf_test_lib.h"
 
@@ -83,7 +82,8 @@ static void arbitrary_test_function( void *pvParameters )
 				packet1.dataHigh = rand_ul();
 				packet1.dataLow = rand_ul();
 				ret = CAN_ArbTestFunction( pCan0Handle, &packet0,
-					pCan1Handle, &packet1, CAN_ARB_TEST_BUF_NUM, 0 );
+					pCan1Handle, &packet1, CAN_ARB_TEST_BUF_NUM,
+					CAN_SEND_NORMAL );
 				if ( CANmod3_OK != ret)
 					DebugMsg("send failed, ret is 0x%x \r\n", ret);
 				vTaskDelayUntil( &xLastWakeTime, 3 );
@@ -126,10 +126,10 @@ static void arbitrary_test_function( void *pvParameters )
 				packet1.dataLow = rand_ul();
 
 				ret = CAN_ArbTestFunction( pCan0Handle, &packet0,
-					pCan1Handle, &packet1, CAN_ARB_TEST_BUF_NUM, 0 );
+					pCan1Handle, &packet1, CAN_ARB_TEST_BUF_NUM, CAN_SEND_NORMAL );
 				if ( CANmod3_OK != ret)
 				ret = CAN_ArbTestFunction( pCan0Handle, &packet0,
-					pCan1Handle, &packet1, CAN_ARB_TEST_BUF_NUM, 0 );
+					pCan1Handle, &packet1, CAN_ARB_TEST_BUF_NUM, CAN_SEND_NORMAL );
 				if ( CANmod3_OK != ret)
 					DebugMsg("send failed, ret is 0x%x \r\n", ret);
 				vTaskDelayUntil( &xLastWakeTime, 3 );
@@ -186,7 +186,7 @@ void robust_send_function( void* pvParameters )
 		do
 		{
 			vTaskDelayUntil( &xLastWakeTime, 1 );
-			ret = CAN_Send(pCanHandle, &packet, CAN_ROBUS_TEST_BUF_NUM, 0);
+			ret = CAN_Send(pCanHandle, &packet, CAN_ROBUS_TEST_BUF_NUM, CAN_SEND_NORMAL);
 			if ( CANmod3_OK != ret)
 				DebugMsg("send failed, ret is 0x%x \r\n", ret);
 
@@ -296,9 +296,9 @@ void can_robus_start( int port, int cycle )
 int can_send_msg( int port, PCAN_MSGOBJECT pMsg, int buf)
 {
 	if( port == CAN_PORT0 )
-		return CAN_Send(pCan0Handle, pMsg, buf, 0);
+		return CAN_Send(pCan0Handle, pMsg, buf, CAN_SEND_NORMAL);
 	else
-		return CAN_Send(pCan1Handle, pMsg, buf, 0);
+		return CAN_Send(pCan1Handle, pMsg, buf, CAN_SEND_NORMAL);
 }
 
 /*
@@ -356,7 +356,7 @@ void retrans_task_function( void* pvParameters )
 	for( ;; )
 	{
 		vTaskDelayUntil( &xLastWakeTime, 10 );
-		ret = CAN_Send(pCanHandle, &tx_packet, CAN_RETRANS_TEST_TX_BUF_NUM, 0);
+		ret = CAN_Send(pCanHandle, &tx_packet, CAN_RETRANS_TEST_TX_BUF_NUM, CAN_SEND_NORMAL);
 		if ( CANmod3_OK != ret)
 			DebugMsg("send failed, ret is 0x%x \r\n", ret);
 	}

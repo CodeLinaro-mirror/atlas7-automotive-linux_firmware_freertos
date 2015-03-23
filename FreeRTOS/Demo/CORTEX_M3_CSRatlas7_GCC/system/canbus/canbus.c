@@ -513,7 +513,7 @@ portCHAR CAN_StopReceiveQueue(CAN_HANDLE* pCanHandle, UINT8 n)
 portCHAR CAN_Send(CAN_HANDLE* pCanHandle,
 			PCAN_MSGOBJECT pMsg,
 			UINT8 n,
-			bool bSst)	/* Single Shot Transmission */
+			UINT32 bSst)	/* Single Shot Transmission */
 {
 	char retv = CANmod3_OK;
 	CANmod3_MSGOBJECT Mod3Msg;
@@ -692,7 +692,7 @@ portCHAR CAN_RTRMessageNDelete(CAN_HANDLE* pCanHandle, UINT8 n)
 * only for arbitration test
 */
 portCHAR CAN_ArbTestFunction(CAN_HANDLE* pCanHandle0, PCAN_MSGOBJECT pMsg0,
-			CAN_HANDLE* pCanHandle1, PCAN_MSGOBJECT pMsg1, int n, bool bSst)
+			CAN_HANDLE* pCanHandle1, PCAN_MSGOBJECT pMsg1, UINT32 n, UINT32 bSst)
 {
 	char retv = CANmod3_ERR;
 	CANmod3_MSGOBJECT Mod3Msg0, Mod3Msg1;
@@ -732,7 +732,7 @@ portCHAR CAN_ArbTestFunction(CAN_HANDLE* pCanHandle0, PCAN_MSGOBJECT pMsg0,
 	pCanHandle1->pmod3_can->hw_reg->TxMsg[n].id = Mod3Msg1.id;
 	pCanHandle1->pmod3_can->hw_reg->TxMsg[n].dataLow = Mod3Msg1.dataLow;
 	pCanHandle1->pmod3_can->hw_reg->TxMsg[n].dataHigh = Mod3Msg1.dataHigh;
-	if(1 == bSst)
+	if(CAN_SEND_SST == bSst)
 	{
 		pCanHandle0->pmod3_can->hw_reg->TxMsg[n].txb.l =
 			Mod3Msg0.l | CANMOD3_TX_WPNH_EBL | CANMOD3_TX_WPNL_EBL | CANMOD3_TX_REQ | CANMOD3_TX_ABORT_REQ;

@@ -108,6 +108,14 @@
 //
 #define CANmod3_VERSION			0x0103
 
+/*
+* can send type: normal or sst(single shot)
+*/
+enum _can_send_type
+{
+	CAN_SEND_NORMAL = 0,
+	CAN_SEND_SST,
+};
 
 /**
 *  _CANmod3_msgobject contains a CAN message object. Following example code
@@ -541,7 +549,7 @@ UINT8  CANmod3_ConfigBufferN(canmod3_instance_t* this_can, UINT8 n, PCANmod3_RXM
 UINT8  CANmod3_GetMessageN(canmod3_instance_t* this_can, UINT8 n, PCANmod3_MSGOBJECT pMsg);
 UINT8  CANmod3_GetMessage(canmod3_instance_t* this_can, PCANmod3_MSGOBJECT pMsg);
 UINT8  CANmod3_GetMessageAv(canmod3_instance_t* this_can);
-UINT8  CANmod3_SendMessageN(canmod3_instance_t* this_can, UINT8 n, bool bSst, PCANmod3_MSGOBJECT pMsg);
+UINT8  CANmod3_SendMessageN(canmod3_instance_t* this_can, UINT8 n, UINT32 bSst, PCANmod3_MSGOBJECT pMsg);
 UINT8 CANmod3_TxMaiboxNReady(canmod3_instance_t* this_can, UINT8 n);
 UINT8  CANmod3_SendMessageAbortN(canmod3_instance_t* this_can, UINT8 n);
 UINT8  CANmod3_SendMessageReady(canmod3_instance_t* this_can);

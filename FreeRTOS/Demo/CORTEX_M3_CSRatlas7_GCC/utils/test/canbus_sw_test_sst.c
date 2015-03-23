@@ -45,7 +45,7 @@ static bool canbus_sst_buffer_test(CAN_HANDLE *pCanHandle)
 			if( tx_packet.id > CAN_BUS_TEST_NORMAL_ID_MAX )
 				tx_packet.id = 1;
 
-			ret = CAN_Send(pCanHandle, &tx_packet, buf_num, 1);
+			ret = CAN_Send(pCanHandle, &tx_packet, buf_num, CAN_SEND_SST);
 			if ( CANmod3_OK != ret)
 			{
 				DebugMsg("send failed, ret is 0x%x \r\n", ret);

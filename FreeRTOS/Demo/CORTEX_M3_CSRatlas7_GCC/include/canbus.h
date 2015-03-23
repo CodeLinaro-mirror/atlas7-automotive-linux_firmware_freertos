@@ -94,7 +94,6 @@
 #define CANOP_SRAM_TEST_MODE		0x08   ///< Set SRAM test mode
 #define CANOP_SW_RESET			0x10   ///< Perform software reset
 
-
 typedef struct _CAN_msgobject
 {
 	bool	ide;    // Extended Identifier Bit 1 == 29 bit identifier, 0 == 11 bit identifier
@@ -163,7 +162,7 @@ portCHAR CAN_StopReceiveQueue(CAN_HANDLE* pCanHandle, UINT8 n);
 portCHAR CAN_Send(CAN_HANDLE* pCanHandle,
 				PCAN_MSGOBJECT pMsg,
 				UINT8 n,
-				bool bSst);
+				UINT32 bSst);
 
 portCHAR CAN_AbortTxBufferN(CAN_HANDLE* pCanHandle, UINT8 n);
 
@@ -182,7 +181,7 @@ portCHAR CAN_RTRMessageNDelete(CAN_HANDLE* pCanHandle, UINT8 n);
 
 portCHAR CAN_ArbTestFunction(CAN_HANDLE* pCanHandle0, PCAN_MSGOBJECT pMsg0,
 				CAN_HANDLE* pCanHandle1, PCAN_MSGOBJECT pMsg1,
-				int n, bool bSst);
+				UINT32 n, UINT32 bSst);
 
 portCHAR CAN_Suspend( CAN_HANDLE* pCanHandle, PCAN_FILTEROBJECT pFilter );
 
