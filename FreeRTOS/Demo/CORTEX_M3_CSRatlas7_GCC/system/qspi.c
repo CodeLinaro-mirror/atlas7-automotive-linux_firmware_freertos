@@ -117,7 +117,6 @@ static inline int qspi_ready_wait(void)
 	return 0;
 }
 
-
 static void
 qspi_custom_out(u32 command, u8 *data_buf, u32 size)
 {
@@ -141,6 +140,7 @@ qspi_custom_out(u32 command, u8 *data_buf, u32 size)
 	if (len > 0) {
 		idx = 0;
 		data = 0;
+		buf += sizeof(u32);
 		while((len > 0) && (idx < 4)) {
 			data |= buf[idx] << (idx * 8);
 			idx++;
@@ -194,6 +194,7 @@ qspi_custom_in(u32 command, u8 *data_buf, u32 size)
 		}
 	}
 }
+
 
 #define SPINOR_OP_WREN		0x06	/* Write enable */
 #define SPINOR_OP_RDSR		0x05	/* Read status register */
