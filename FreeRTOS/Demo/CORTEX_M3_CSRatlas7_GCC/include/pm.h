@@ -11,6 +11,7 @@ enum {
 	PM_HIBERNATION = 0,
 	PM_DEEP_SLEEP,
 	PM_RESET,
+	PM_FORCE_SHUTDOWN,
 };
 
 void __on_spram goto_power_saving_mode(int pm_level);
