@@ -29,6 +29,7 @@
 #include "soc_timer.h"
 #include "soc_iobridge.h"
 #include "pm.h"
+#include "canbus.h"
 
 void __on_spram noc_clk_reconnect(void)
 {
@@ -163,6 +164,50 @@ void __on_spram goto_power_saving_mode(int pm_level)
 	m3_sw_power_off();
 }
 
+void __on_spram canbus_goto_power_saving_mode(int pm_level)
+{
+	/*
+	 * Disable System interrupts,
+	 * to avoid intr handlers on DRAM to be run
+	 */
+	portDISABLE_INTERRUPTS();
+
+#ifndef __M3_INDEPENDENT__
+	/*
+	 * If current context is running in Process Mode,
+	 * the SP link to the SP_PROCESS, this STACK is
+	 * allocated from HEAP, it maybe in DDRAM, so we
+	 * have to Switch SP to SP_MAIN, Because SP_MAIN
+	 * link to SPRAM.
+	 *
+	 * We never return from this function, so we drop
+	 * all data in STACK.
+	 */
+	asm volatile("ldr sp, =_stack_top_addr");
+#endif
+
+	if (pm_level == PM_DEEP_SLEEP) {
+		/* make ddr enter self-reflesh */
+		clkc_set_ddrm_idle();
+		memc_set_sleep_state();
+	}
+
+	SOC_REG(PWRC_M3_WAKEUP_ADDR) = (int)CAN_Resume;
+
+	noc_clk_disconnect();
+
+	if (pm_level == PM_HIBERNATION)
+		start_psaving_and_hibernation();
+	else
+		start_psaving_and_deep_sleep();
+
+	while (iobridge_register_read(A7DA_PWRC_FSM_STATE) !=
+					PWRC_FSM_PSAVING_MODE_M3);
+
+	noc_clk_reconnect_and_no_wait();
+
+	m3_sw_power_off();
+}
 void INT_IPC_TRGT2_INIT0_INTR2_Handler(void)
 {
 	volatile u32 reg;
