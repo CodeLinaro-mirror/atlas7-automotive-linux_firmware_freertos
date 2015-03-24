@@ -187,6 +187,12 @@ void INT_IPC_TRGT2_INIT0_INTR2_Handler(void)
 		DebugMsg("Going to reset...\n");
 		break;
 
+	case PM_FORCE_SHUTDOWN:
+		DebugMsg("Going to shutdown...\n");
+		/* Using hibernation to simulate shutdown */
+		goto_power_saving_mode(PM_HIBERNATION);
+		break;
+
 	default:
 		DebugMsg("Unknown Power Management opcode:%d\n", reg);
 		break;
