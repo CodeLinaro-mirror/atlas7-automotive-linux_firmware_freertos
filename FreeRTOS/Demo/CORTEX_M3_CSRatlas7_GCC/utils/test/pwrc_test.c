@@ -82,16 +82,16 @@ static portBASE_TYPE powermodecmd( char *pcWriteBuffer,
 	case ACTIVE:
 		break;
 	case DEEPSLEEP_M3:
-		goto_power_saving_mode( PM_DEEP_SLEEP );
+		canbus_goto_power_saving_mode( PM_DEEP_SLEEP );
 		break;
 	case HIBERNATE_M3:
-		goto_power_saving_mode( PM_HIBERNATION );
+		canbus_goto_power_saving_mode( PM_HIBERNATION );
 		break;
 	case DEEPSLEEP:
-		goto_power_saving_mode( PM_DEEP_SLEEP );
+		canbus_goto_power_saving_mode( PM_DEEP_SLEEP );
 		break;
 	case HIBERNATE:
-		goto_power_saving_mode( PM_HIBERNATION );
+		canbus_goto_power_saving_mode( PM_HIBERNATION );
 		break;
 	default:
 		DebugMsg("cannot support such type.\r\n");

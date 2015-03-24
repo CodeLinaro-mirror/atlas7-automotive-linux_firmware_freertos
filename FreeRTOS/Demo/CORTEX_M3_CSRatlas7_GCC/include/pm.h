@@ -14,6 +14,7 @@ enum {
 };
 
 void __on_spram goto_power_saving_mode(int pm_level);
+void __on_spram canbus_goto_power_saving_mode(int pm_level);
 
 #endif /* __PM_H__ */
 

@@ -780,15 +780,11 @@ portCHAR CAN_Suspend( CAN_HANDLE* pCanHandle, PCAN_FILTEROBJECT pFilter )
 #define CAN_SLEEP_TEST_SEND_DATA_L	0x55555555
 void __on_retain retain_can_send(void)
 {
-	iobridge_register_write(A7DA_CANBUS0_TX_BUF0_IDE,
-				CAN_SLEEP_TEST_SEND_DATA_ID);
-	iobridge_register_write(A7DA_CANBUS0_TX_BUF0_DH,
-				CAN_SLEEP_TEST_SEND_DATA_H);
-	iobridge_register_write(A7DA_CANBUS0_TX_BUF0_DL,
-				CAN_SLEEP_TEST_SEND_DATA_L);
-	iobridge_register_write(A7DA_CANBUS0_TX_BUF0_CTRL, (8<<16) |
-				CANMOD3_TX_WPNH_EBL |
-				CANMOD3_TX_WPNL_EBL | CANMOD3_TX_REQ);
+	SOC_REG(A7DA_CANBUS0_TX_BUF0_IDE) = CAN_SLEEP_TEST_SEND_DATA_ID;
+	SOC_REG(A7DA_CANBUS0_TX_BUF0_DH) = CAN_SLEEP_TEST_SEND_DATA_H;
+	SOC_REG(A7DA_CANBUS0_TX_BUF0_DL) = CAN_SLEEP_TEST_SEND_DATA_L;
+	SOC_REG(A7DA_CANBUS0_TX_BUF0_CTRL) = (8 << 16) | CANMOD3_TX_WPNH_EBL |
+				CANMOD3_TX_WPNL_EBL | CANMOD3_TX_REQ;
 }
 
 /*
@@ -796,11 +792,11 @@ void __on_retain retain_can_send(void)
 */
 void __on_retain CAN_Resume(void)
 {
-	/* int i = 0;*/
+	/* int i = 0;
 
 	gpio_set_direction_output(GPIO_RTC_0, 1);
 	gpio_set_direction_output(GPIO_RTC_2, 1);
-
+	*/
 	retain_can_send();
 	/*
 	for( ;; )
