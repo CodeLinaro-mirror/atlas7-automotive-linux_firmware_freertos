@@ -16,6 +16,10 @@
 #include "debug.h"
 #include "soc_clkc.h"
 #include "soc_ipc.h"
+#include "soc_kas.h"
+
+
+static int kas_ipc_test_state;
 
 void INT_IPC_TRGT2_INIT0_INTR1_Handler(void)
 {
@@ -30,22 +34,67 @@ void INT_IPC_TRGT2_INIT0_INTR1_Handler(void)
 	reg = reg;
 }
 
+void INT_IPC_TRGT2_INIT3_INTR1_Handler(void)
+{
+	volatile u32 reg;
+
+	DebugMsg("INT_IPC_TRGT2_INIT3_INTR1_Handler\n");
+
+	/* read register to clear the interrupt */
+	reg = SOC_REG(A7DA_IPC_TRGT2_INIT3_1);
+	if (!kas_ipc_test_state) {
+		DebugMsg("START KAS IPC TESTING...\n");
+		SOC_REG(A7DA_IPC_TRGT3_INIT2_1) = 0x1;
+		SOC_REG(A7DA_IPC_TRGT3_INIT2_2) = 0x1;
+		kas_ipc_test_state++;
+	} else {
+		DebugMsg("KAS IPC TEST PASSED 1!\n");
+	}
+}
+
+void INT_IPC_TRGT2_INIT3_INTR2_Handler(void)
+{
+	volatile u32 reg;
+
+	DebugMsg("INT_IPC_TRGT2_INIT3_INTR2_Handler\n");
+
+	/* read register to clear the interrupt */
+	reg = SOC_REG(A7DA_IPC_TRGT2_INIT3_2);
+
+	if (kas_ipc_test_state) {
+		DebugMsg("KAS IPC TEST PASSED 2!\n");
+	}
+}
+
 static portBASE_TYPE ipccmd( char *pcWriteBuffer,
 			size_t xWriteBufferLen,
 			const char *pcCommandString )
 {
-	int i,j;
-	DebugMsg( "start ipc test\r\n" );
-
-	SOC_REG(A7DA_IPC_TRGT0_INIT2_1) = 0x1;
-	vTaskDelay( 1 );
-	SOC_REG(A7DA_IPC_TRGT1_INIT2_1) = 0x1;
-	vTaskDelay( 1 );
+	DebugMsg( "start m3-a7 ipc test\r\n" );
 	SOC_REG(A7DA_IPC_TRGT0_INIT2_1) = 0x1;
 	vTaskDelay( 1 );
 	SOC_REG(A7DA_IPC_TRGT0_INIT2_2) = 0x1;
 	vTaskDelay( 1 );
-	DebugMsg( "end ipc test\r\n" );
+	SOC_REG(A7DA_IPC_TRGT1_INIT2_1) = 0x1;
+	vTaskDelay( 1 );
+	SOC_REG(A7DA_IPC_TRGT1_INIT2_2) = 0x1;
+	vTaskDelay( 1 );
+
+	DebugMsg( "end m3-a7 ipc test\r\n" );
+
+	return 0;
+}
+
+static portBASE_TYPE ipckascmd( char *pcWriteBuffer,
+			size_t xWriteBufferLen,
+			const char *pcCommandString )
+{
+	DebugMsg( "start m3-kas ipc test\r\n" );
+
+	kas_ipc_test_state = 0;
+	prvSetupKas();
+
+	DebugMsg( "end m3-kas ipc test\r\n" );
 
 	return 0;
 }
@@ -59,3 +108,11 @@ const CLI_Command_Definition_t ipcParameter =
 };
 const CLI_Command_Definition_t *P_IPC_CLI_Parameter = &ipcParameter;
 
+const CLI_Command_Definition_t ipckasParameter =
+{
+	"ipckas",
+	"\r\nipckas <...>:\r\n",
+	ipckascmd,
+	0
+};
+const CLI_Command_Definition_t *P_IPCKAS_CLI_Parameter = &ipckasParameter;
