@@ -68,6 +68,9 @@ Reset_Handler:
 .extern INT_IPC_TRGT2_INIT0_INTR2_Handler
 .extern INT_IPC_TRGT2_INIT1_INTR1_Handler
 .extern INT_IPC_TRGT2_INIT1_INTR2_Handler
+.extern INT_IPC_TRGT2_INIT3_INTR1_Handler
+.extern INT_IPC_TRGT2_INIT3_INTR2_Handler
+
 .extern INT_CBUS0_Handler
 .extern INT_CBUS1_Handler
 
@@ -222,7 +225,6 @@ Vectors:
 	.long	INT_IPC_TRGT2_INIT0_INTR2_Handler	/* 125 */
 	.long	INT_IPC_TRGT2_INIT1_INTR2_Handler	/* 126 */
 	.long	INT_IPC_TRGT2_INIT3_INTR2_Handler	/* 127 */
-
 
 	.macro Exception_Handler handler_name
 	.align 1

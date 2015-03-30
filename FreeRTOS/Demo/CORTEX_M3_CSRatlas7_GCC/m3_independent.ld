@@ -79,7 +79,6 @@ SECTIONS
 	{
 		_data = .;
 		KEEP(*(.Vector))
-		KEEP(*(.text.intr_handlers))
 		*(vtable)
 		*(.data)
 		_edata = .;
@@ -120,6 +119,7 @@ SECTIONS
 
 	_retain_size = SIZEOF(.retain);
 	_retain_load_start = LOADADDR(.retain);
+	_kas_firmware_header = _retain_load_start + _retain_size;
 	_stack_top_addr = _m3_retain_section_addr;
 }
 

@@ -239,6 +239,13 @@
 #define A7DA_CLKC_LEAF_CLK_EN8_CLR		(_CLKC_REG_BASE + 0x054C)
 #define A7DA_CLKC_LEAF_CLK_EN8_STATUS		(_CLKC_REG_BASE + 0x0550)
 
+/* enable Kalimba clock */
+static inline void clkc_enable_kalimba(void)
+{
+	SOC_REG(A7DA_CLKC_ROOT_CLK_EN1_SET) = BIT3 | BIT9;
+	SOC_REG(A7DA_CLKC_LEAF_CLK_EN1_SET) = BIT8;
+}
+
 /* Set DDRM to idle state */
 static inline void clkc_set_ddrm_idle(void)
 {

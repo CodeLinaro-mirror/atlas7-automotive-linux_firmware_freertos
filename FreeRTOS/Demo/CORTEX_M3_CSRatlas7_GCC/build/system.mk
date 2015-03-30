@@ -20,3 +20,4 @@ OBJS += ${COMPILER}/uart.o
 OBJS += ${COMPILER}/gpio.o
 OBJS += ${COMPILER}/iobridge.o
 OBJS += ${COMPILER}/qspi.o
+OBJS += ${COMPILER}/kas_keyhole.o

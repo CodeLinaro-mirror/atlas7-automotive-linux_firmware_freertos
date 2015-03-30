@@ -155,6 +155,8 @@ SECTIONS
 
 	_retain_size = SIZEOF(.retain);
 	_retain_load_start = LOADADDR(.retain);
+
+	_kas_firmware_header = _retain_load_start + _retain_size;
 }
 
 	/* end of allocated ram _end */
