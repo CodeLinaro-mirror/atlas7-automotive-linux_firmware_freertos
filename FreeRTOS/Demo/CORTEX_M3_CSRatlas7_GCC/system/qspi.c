@@ -4,6 +4,9 @@
  * Copyright Cambridge Silicon Radio Limited 2015.
  *
  ******************************************************************************/
+ /* FreeRTOS includes. */
+#include "FreeRTOS.h"
+
 #include "ctypes.h"
 #include "debug.h"
 #include "io.h"
@@ -14,6 +17,11 @@
 #include "soc_ioc.h"
 #include "soc_iobridge.h"
 
+#ifdef __M3_INDEPENDENT__
+#define __RUN_SECTION	__on_spram
+#else
+#define __RUN_SECTION
+#endif
 /* QSPI control register defines */
 #define QSPI_CLK_DELAY(x)	(((x) & 0xFF) << 0)
 #define QSPI_RX_FIFO_THD(x)	(((x) & 0xFF) << 8)
@@ -98,7 +106,7 @@ struct nor_flash_info {
 
 static void qspi_nor_macronix_quad_enable();
 
-static struct nor_flash_info flash_types[] = {
+struct nor_flash_info flash_types[] = {
 	/* default */
 	{ "default", 0, 0, 8, 8, 0},
 	/* Micron n25xxx */
@@ -110,15 +118,12 @@ static struct nor_flash_info flash_types[] = {
 };
 
 
-static inline int qspi_ready_wait(void)
+static inline void qspi_ready_wait(void)
 {
-	while ((SOC_REG(A7DA_QSPI_STAT) & 0x8) == 0)
-		;
-	return 0;
+	while ((SOC_REG(A7DA_QSPI_STAT) & 0x8) == 0);
 }
 
-static void
-qspi_custom_out(u32 command, u8 *data_buf, u32 size)
+void __RUN_SECTION qspi_custom_out(u32 command, u8 *data_buf, u32 size)
 {
 	u8 *buf = data_buf;
 	u32 data = 0;
@@ -155,8 +160,7 @@ qspi_custom_out(u32 command, u8 *data_buf, u32 size)
 	qspi_ready_wait();
 }
 
-static void
-qspi_custom_in(u32 command, u8 *data_buf, u32 size)
+void __RUN_SECTION qspi_custom_in(u32 command, u8 *data_buf, u32 size)
 {
 	u8 *buf = data_buf;
 	u32 data = 0;
@@ -200,7 +204,7 @@ qspi_custom_in(u32 command, u8 *data_buf, u32 size)
 #define SPINOR_OP_RDSR		0x05	/* Read status register */
 #define SPINOR_OP_WRSR		0x01	/* Write status register 1 byte */
 #define QSPI_MACRONIX_QUAD_EN_BIT	(0x1<<6)
-static void qspi_nor_macronix_quad_enable()
+void __RUN_SECTION qspi_nor_macronix_quad_enable()
 {
 	u8 val = 0;
 
@@ -213,13 +217,14 @@ static void qspi_nor_macronix_quad_enable()
 
 	val = 0;
 	qspi_custom_in(SPINOR_OP_RDSR, &val, 1);
+#ifndef __M3_INDEPENDENT__
 	if (!(val > 0 && (val & QSPI_MACRONIX_QUAD_EN_BIT)))
 		DebugMsg("Macronix Quad bit not set\n");
+#endif
 }
 
 #define SPINOR_OP_RDID		0x9f	/* Read JEDEC ID */
-static void
-qspi_nor_read_jedec(u8 *jedec, u32 size)
+void __RUN_SECTION qspi_nor_read_jedec(u8 *jedec, u32 size)
 {
 	u8 cmd = SPINOR_OP_RDID;
 
@@ -227,7 +232,7 @@ qspi_nor_read_jedec(u8 *jedec, u32 size)
 	qspi_custom_in(cmd, jedec, size);
 }
 
-static struct nor_flash_info * qspi_nor_jedec_probe()
+struct nor_flash_info * __RUN_SECTION qspi_nor_jedec_probe(void)
 {
 	struct nor_flash_info	*info;
 	u16                     ext_jedec;
@@ -244,9 +249,10 @@ static struct nor_flash_info * qspi_nor_jedec_probe()
 	 */
 	ext_jedec = id[3] << 8  | id[4];
 
+#ifndef __M3_INDEPENDENT__
 	DebugMsg("JEDEC =  0x%x [%x %x %x %x %x]\n",
 		jedec, id[0], id[1], id[2], id[3], id[4]);
-
+#endif
 	for (info = flash_types; info->name; info++) {
 		if (info->jedec_id == jedec) {
 			if (info->ext_id && info->ext_id != ext_jedec)
@@ -254,9 +260,10 @@ static struct nor_flash_info * qspi_nor_jedec_probe()
 			return info;
 		}
 	}
+#ifndef __M3_INDEPENDENT__
 	DebugMsg("Unrecognized JEDEC id %06x\n", jedec);
-
-	return 0;
+#endif
+	return NULL;
 }
 
 void qspi_set_clock(int clk)
@@ -458,16 +465,7 @@ void qspi_io_read(u32 flash_addr, u32 *dest, u32 size)
 void __on_spram qspi_boost(void)
 {
 	u32 to_us;
-
-	/*
-	 * enable icache to avoid QSPI XIP BUGS
-	 * http://jira.zoran.com/browse/AV-194
-	 * http://jira.zoran.com/browse/AV-54
-	 */
-	REG(0x2000A004) = 0x01;
-	while(REG(0x2000A004));
-	REG(0x2000A000) = 0x01;
-	__asm("ISB");
+	struct nor_flash_info	*info;
 
 	/* Disable QSPI XOTF mode */
 	SOC_REG(A7DA_QSPI_XOTF_EN) &= ~QSPI_XOTF_ACTIVATED;
@@ -476,6 +474,13 @@ void __on_spram qspi_boost(void)
 	/* Wait 10 us for QSPI controller ready */
 	to_us = os_get_current_tick() + 11;
 	while (os_get_current_tick() < to_us);
+
+	info = qspi_nor_jedec_probe();
+	if (!info)  {
+		/* keep 1 bit and default clock, re-rnable XIP */
+		SOC_REG(A7DA_QSPI_XOTF_EN) |= QSPI_XOTF_ACTIVATED;
+		return;
+	}
 
 	/* Check for ready */
 	while ((SOC_REG(A7DA_QSPI_STAT) & QSPI_REQUEST_RDY) == 0);
@@ -488,16 +493,19 @@ void __on_spram qspi_boost(void)
 	SOC_REG(A7DA_QSPI_CTRL) = QSPI_CLK_DIV(0) | QSPI_TX_FIFO_THD(0x10) |
 				QSPI_RX_FIFO_THD(0x10) | QSPI_CLK_DELAY(0x12);
 
+
 	/* set rx_delay*/
 	SOC_REG(A7DA_QSPI_RDC) = QSPI_RX_DELAY(0x1) |
-				QSPI_RDC_READ4IO(0xa) |
-				QSPI_RDC_READ2IO(0x8);
+				QSPI_RDC_READ4IO(info->dummy_4b) |
+				QSPI_RDC_READ2IO(info->dummy_2b);
 
 	/* enable 4 bit mode */
-	SOC_REG(A7DA_QSPI_DEFMEM) = QSPI_DEF_MEM_READ_OPCODE(QSPI_READ4IO) |
-				QSPI_DEF_MEM_WRITE_OPCODE(QSPI_PP4O);
+	SOC_REG(A7DA_QSPI_DEFMEM) = QSPI_DEF_MEM_READ_OPCODE(QSPI_READ4IO);
 
 	SOC_REG(A7DA_QSPI_DELAY_LINE) = 0;
+
+	if(0 != info->quad_enable)
+		info->quad_enable();
 
 	/* Check for ready */
 	while ((SOC_REG(A7DA_QSPI_STAT) & QSPI_REQUEST_RDY) == 0);
@@ -505,4 +513,3 @@ void __on_spram qspi_boost(void)
         /* Enable XIP */
         SOC_REG(A7DA_QSPI_XOTF_EN) |= QSPI_XOTF_ACTIVATED;
 }
-
