@@ -21,6 +21,9 @@ Reset_Handler:
 	#set SP
 	ldr sp, =_stack_top_addr
 
+.extern enable_icache
+	blx enable_icache
+
 .extern memcpy
 .extern memset
 	ldr r0, =_data

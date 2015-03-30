@@ -97,6 +97,19 @@ void prvSetupHardware( void )
 	atlas7_uart_init(configCLI_BAUD_RATE, configSOC_IO_CLK);
 }
 
+void enable_icache(void)
+{
+	/*
+	 * enable icache to avoid QSPI XIP BUGS
+	 * http://jira.zoran.com/browse/AV-194
+	 * http://jira.zoran.com/browse/AV-54
+	 */
+	REG(0x2000A004) = 0x01;
+	while(REG(0x2000A004));
+	REG(0x2000A000) = 0x01;
+	__asm("ISB");
+}
+
 void Main(void)
 {
 	/* Setup the ports used by the demo and the clock. */
