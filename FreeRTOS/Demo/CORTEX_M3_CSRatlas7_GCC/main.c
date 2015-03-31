@@ -18,13 +18,30 @@
 /* platform include files */
 #include "io.h"
 #include "utils.h"
+#include "qspi.h"
 
 #include "soc_clkc.h"
 #include "soc_timer.h"
 #include "soc_uart.h"
 #include "soc_gpio.h"
+#include "soc_pwrc_retain.h"
 
 #include "debug.h"
+
+#define RESET_LATCH_FLAG	0x3C1A
+#define RESET_LATCH_STANDALONE	0x00BA
+void check_and_boost_indep_mode(void)
+{
+	volatile unsigned int val;
+
+	val = SOC_REG(PWRC_RESET_LATCH_REG);
+	/* The Reset Latch is invalid, treat as dependent mode */
+	if ((val >> 16) != RESET_LATCH_FLAG ||
+		(val & 0xFFFF) == 0)
+		return;
+
+	qspi_boost();
+}
 
 /*-----------------------------------------------------------*/
 /* if configUSE_IDLE_HOOK == 1, IDLE will call this function*/
@@ -43,6 +60,9 @@ extern unsigned int Vectors;
 /*-----------------------------------------------------------*/
 void prvSetupHardware( void )
 {
+	/* boost QSPI in independent mode */
+	check_and_boost_indep_mode();
+
 	/* IPC need this clk */
 	clkc_enable_audmscm_nocr();
 
@@ -80,14 +100,8 @@ void prvSetupHardware( void )
 	NVIC_EnableIRQ(INT_IPC_TRGT2_INIT3_INTR1_IRQn);
 	NVIC_EnableIRQ(INT_IPC_TRGT2_INIT3_INTR2_IRQn);
 
-	os_timer_init(configSOC_IO_CLK, 0);
-
-#ifdef __M3_INDEPENDENT__
-	qspi_boost();
-#endif
 	/* tell A7, M3 is ready */
 	clkc_set_m3_ready_flags();
-
 #if 0
 	/* Wait A7 ready */
 	clkc_check_a7_ready_flags();

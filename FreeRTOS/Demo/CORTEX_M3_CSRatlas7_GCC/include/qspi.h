@@ -25,5 +25,6 @@ int qspi_erase_sector(u32 flash_addr);
 void qspi_erase_flash(u32 flash_addr, int size);
 void qspi_io_write(u32 flash_addr, const u32 *source, u32 size);
 void qspi_io_read(u32 flash_addr, u32 *dest, u32 size);
+void qspi_boost(void);
 
 #endif	/* __QSPI_H__ */

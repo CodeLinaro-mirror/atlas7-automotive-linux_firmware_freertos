@@ -120,7 +120,7 @@ struct nor_flash_info flash_types[] = {
 
 static inline void qspi_ready_wait(void)
 {
-	while ((SOC_REG(A7DA_QSPI_STAT) & 0x8) == 0);
+	while ((SOC_REG(A7DA_QSPI_STAT) & QSPI_REQUEST_RDY) == 0);
 }
 
 void __RUN_SECTION qspi_custom_out(u32 command, u8 *data_buf, u32 size)
@@ -506,7 +506,7 @@ void __on_spram qspi_boost(void)
 	}
 
 	/* Check for ready */
-	while ((SOC_REG(A7DA_QSPI_STAT) & QSPI_REQUEST_RDY) == 0);
+	qspi_ready_wait();
 
 	/* Wait 1 us for QSPI controller ready */
 	to_us = os_get_current_tick() + 2;
@@ -531,7 +531,7 @@ void __on_spram qspi_boost(void)
 		info->quad_enable();
 
 	/* Check for ready */
-	while ((SOC_REG(A7DA_QSPI_STAT) & QSPI_REQUEST_RDY) == 0);
+	qspi_ready_wait();
 
         /* Enable XIP */
         SOC_REG(A7DA_QSPI_XOTF_EN) |= QSPI_XOTF_ACTIVATED;
