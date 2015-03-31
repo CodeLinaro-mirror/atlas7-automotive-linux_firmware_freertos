@@ -13,6 +13,8 @@ void qspi_set_clk_delay(int clk_delay);
 void qspi_set_work_mode(int rd_op, int wrt_op, int ext_addr);
 void qspi_set_dummy(int r2io, int r4io);
 void qspi_set_rx_delay(int rx_delay);
+void qspi_enter_dpm(void);
+void qspi_leave_dpm(void);
 void qspi_enter_32addr(void);
 void qspi_leave_32addr(void);
 void qspi_set_xip_base(int base);

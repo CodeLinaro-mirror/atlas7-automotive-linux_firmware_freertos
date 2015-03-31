@@ -335,6 +335,29 @@ void qspi_set_rx_delay(int rx_delay)
 	/*DebugMsg("qspi dummy register is 0x%x\r\n", SOC_REG(A7DA_QSPI_RDC));*/
 }
 
+void qspi_enter_dpm(void)
+{
+	u32 regval = SOC_REG(A7DA_QSPI_CTRL);
+
+	SOC_REG(A7DA_QSPI_DEFMEM) = 1<<7;
+
+	regval |= QSPI_ENTER_DPM;
+	qspi_ready_wait();
+	DebugMsg("qspi ctl register is 0x%x\r\n", SOC_REG(A7DA_QSPI_CTRL));
+	DebugMsg("qspi ddpm register is 0x%x\r\n", SOC_REG(A7DA_QSPI_DDPM));
+	SOC_REG(A7DA_QSPI_CTRL) = regval;
+	DebugMsg("qspi ctl register is 0x%x\r\n", SOC_REG(A7DA_QSPI_CTRL));
+}
+
+void qspi_leave_dpm(void)
+{
+	u32 regval = SOC_REG(A7DA_QSPI_CTRL);
+
+	regval &= ~QSPI_ENTER_DPM;
+	SOC_REG(A7DA_QSPI_CTRL) = regval;
+	DebugMsg("qspi ctl register is 0x%x\r\n", SOC_REG(A7DA_QSPI_CTRL));
+}
+
 void qspi_enter_32addr(void)
 {
 	qspi_ready_wait();
