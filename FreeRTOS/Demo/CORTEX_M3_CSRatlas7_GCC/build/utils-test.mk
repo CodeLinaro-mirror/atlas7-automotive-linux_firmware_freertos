@@ -47,8 +47,8 @@ OBJS += ${COMPILER}/canbus_sw_test.o
 
 # Objects for QSPI test
 CFLAGS+=-D CONFIG_ENABLE_QSPI_TEST
-OBJS += ${COMPILER}/qspi_mem_lib.o
-OBJS += ${COMPILER}/qspi_mem.o
+OBJS += ${COMPILER}/qspi_test_xip.o
+OBJS += ${COMPILER}/qspi_test.o
 
 # Objects for clock test
 CFLAGS+=-D CONFIG_ENABLE_CLOCK_TEST

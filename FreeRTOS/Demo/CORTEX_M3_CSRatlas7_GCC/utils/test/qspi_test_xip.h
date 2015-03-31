@@ -1,25 +1,21 @@
 /******************************************************************************
- * qspi_mem_lib.h - Header for QSPI memory test
+ * qspi_test_xip.h - Header for QSPI XIP test
  *
  * Copyright Cambridge Silicon Radio Limited 2015.
  *
  ******************************************************************************/
 
-#ifndef __QSPI_MEM_LIB_H__
-#define __QSPI_MEM_LIB_H__
+#ifndef __QSPI_TEST_XIP_H__
+#define __QSPI_TEST_XIP_H__
 
 #define QSPI_EXIT_FAIL	    0x01
 
-struct test {
+struct qspi_test {
 	char *name;
 	int (*fp) ();
 };
 
 
 /* Function declaration. */
-
-int qspi_test_stuck_address(unsigned long volatile *bufa, size_t count, size_t xip_base);
-int qspi_test_random_value(unsigned long volatile *bufa,
-		      unsigned long volatile *bufb, size_t count, size_t xip_base);
-
+void qspi_xip_test(void *pvParameters);
 #endif /* __QSPI_MEM_LIB_H__ */
