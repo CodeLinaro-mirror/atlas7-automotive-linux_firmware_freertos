@@ -32,12 +32,12 @@
 #define RESET_LATCH_STANDALONE	0x00BA
 void check_and_boost_indep_mode(void)
 {
-	volatile unsigned int val;
+	int val;
 
 	val = SOC_REG(PWRC_RESET_LATCH_REG);
 	/* The Reset Latch is invalid, treat as dependent mode */
 	if ((val >> 16) != RESET_LATCH_FLAG ||
-		(val & 0xFFFF) == 0)
+		(val & BIT4) == 0)
 		return;
 
 	qspi_boost();
