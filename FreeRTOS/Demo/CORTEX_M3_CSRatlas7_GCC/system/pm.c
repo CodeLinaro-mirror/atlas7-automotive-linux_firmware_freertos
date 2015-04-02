@@ -31,6 +31,8 @@
 #include "pm.h"
 #include "canbus.h"
 
+extern unsigned long _m3_rom_start_addr;
+
 void __on_spram noc_clk_reconnect(void)
 {
 	iobridge_register_write(A7DA_PWRC_RTC_NOC_PWRCTL_CLR,
@@ -147,7 +149,7 @@ void __on_spram goto_power_saving_mode(int pm_level)
 		memc_set_sleep_state();
 	}
 
-	SOC_REG(PWRC_M3_WAKEUP_ADDR) = 0x0FE00000;
+	SOC_REG(PWRC_M3_WAKEUP_ADDR) = &_m3_rom_start_addr;
 
 	noc_clk_disconnect();
 
