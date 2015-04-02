@@ -64,6 +64,8 @@ SECTIONS
 	.startup _m3_rom_start_addr :
 	{
 		KEEP(*(.text.Startup))
+		. = ALIGN (1024);
+		KEEP(*(.Vector))
 	} > FLASH
 
 	.text :
@@ -78,7 +80,6 @@ SECTIONS
 	.data _m3_databss_start_addr :
 	{
 		_data = .;
-		KEEP(*(.Vector))
 		*(vtable)
 		*(.data)
 		_edata = .;

@@ -77,6 +77,7 @@ SECTIONS
 	.startup _m3_rom_start_addr :
 	{
 		KEEP(*(.text.Startup))
+		. = ALIGN (1024);
 		KEEP(*(.Vector))
 	} > FLASH
 
