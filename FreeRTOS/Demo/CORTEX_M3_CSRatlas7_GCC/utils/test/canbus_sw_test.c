@@ -18,10 +18,12 @@
 #include "debug.h"
 
 #include "misclib.h"
+#include "canbus.h"
 #include "canbus_sw_test_basic.h"
 #include "canbus_sw_test_link.h"
 #include "canbus_sw_test_sst.h"
 #include "canbus_sw_test_error_detect.h"
+#include "canbus_sw_test_debug_mode.h"
 
 static portBASE_TYPE prvCanBusSWBasicTestCommand( char *pcWriteBuffer,
 		size_t xWriteBufferLen, const char *pcCommandString )
@@ -108,6 +110,168 @@ static portBASE_TYPE prvCanBusSWErrorDetectTestCommand( char *pcWriteBuffer,
 	return 0;
 }
 
+enum {
+	CAN_CLK_125k = 0,
+	CAN_CLK_1M,
+};
+static portBASE_TYPE prvCanBusSWDebugModeTestInitCommand( char *pcWriteBuffer, size_t xWriteBufferLen, const char *pcCommandString )
+{
+	char *pcParameter1;
+	BaseType_t xParameter1StringLength;
+	uint32_t clk = 0;
+
+	pcParameter1 = ( char * )FreeRTOS_CLIGetParameter( pcCommandString, 1, &xParameter1StringLength );
+	if(NULL != pcParameter1)
+	{
+		pcParameter1[ xParameter1StringLength ] = 0x00;
+		clk = (uint32_t)strtoul(pcParameter1, NULL, 0);
+	}
+
+	DebugMsg( "can init, clock is %s\r\n", (0 == clk?"125K":"1M") );
+
+	switch (clk)
+	{
+	case CAN_CLK_125k:
+		canbus_debug_mode_test_init(CAN_SPEED_40M_125K, CAN_SPEED_48M_125K);
+		break;
+	case CAN_CLK_1M:
+		canbus_debug_mode_test_init(CAN_SPEED_40M_1M, CAN_SPEED_48M_1M);
+		break;
+	default:
+		break;
+	}
+	return 0;
+}
+
+enum {
+	CAN_DENUG_NORMAL = 0,
+	CAN_DENUG_LISTEN_ONLY,
+	CAN_DENUG_INTERNAL_LOOPBACK,
+	CAN_DENUG_EXTERNAL_LOOPBACK,
+};
+static portBASE_TYPE prvCanBusSWDebugmodeCommand( char *pcWriteBuffer, size_t xWriteBufferLen, const char *pcCommandString )
+{
+	char *pcParameter1, *pcParameter2;
+	BaseType_t xParameter1StringLength, xParameter2StringLength;
+	uint32_t port = 0;
+	uint32_t mode = 0;
+	uint32_t mode_cmd = CANOP_MODE_NORMAL;
+
+	pcParameter1 = ( char * )FreeRTOS_CLIGetParameter( pcCommandString, 1, &xParameter1StringLength );
+	pcParameter2 = ( char * )FreeRTOS_CLIGetParameter( pcCommandString, 2, &xParameter2StringLength );
+	if(NULL != pcParameter1)
+	{
+		pcParameter1[ xParameter1StringLength ] = 0x00;
+		port = (uint32_t)strtoul(pcParameter1, NULL, 0);
+	}
+
+	if(NULL != pcParameter2)
+	{
+		pcParameter2[ xParameter2StringLength ] = 0x00;
+		mode = (uint32_t)strtoul(pcParameter2, NULL, 0);
+	}
+	DebugMsg( "can port is %d\r\n", port );
+
+	switch(mode)
+	{
+	case CAN_DENUG_NORMAL:
+		mode_cmd = CANOP_MODE_NORMAL;
+		break;
+	case CAN_DENUG_LISTEN_ONLY:
+		mode_cmd = CANOP_MODE_LISTEN_ONLY;
+		break;
+	case CAN_DENUG_INTERNAL_LOOPBACK:
+		mode_cmd = CANOP_MODE_INT_LOOPBACK;
+		break;
+	case CAN_DENUG_EXTERNAL_LOOPBACK:
+		mode_cmd = CANOP_MODE_EXT_LOOPBACK;
+		break;
+	default:
+		DebugMsg( "can not support such type.\r\n" );
+	}
+	can_debug_mode(port, mode_cmd);
+
+	return 0;
+}
+
+static portBASE_TYPE prvCanBusSWDebugTranCommand( char *pcWriteBuffer, size_t xWriteBufferLen, const char *pcCommandString )
+{
+	char *pcParameter1, *pcParameter2, *pcParameter3, *pcParameter4, *pcParameter5, *pcParameter6;
+	BaseType_t xParameter1StringLength, xParameter2StringLength, xParameter3StringLength, xParameter4StringLength, xParameter5StringLength, xParameter6StringLength;
+	uint32_t port, mesg_type, id, len;
+	int32_t data_high, data_low;
+	CAN_MSGOBJECT packet;
+	int ret;
+
+	port = mesg_type = id = len = data_high = data_low = 0;
+
+	pcParameter1 = ( char * )FreeRTOS_CLIGetParameter( pcCommandString, 1, &xParameter1StringLength );
+	pcParameter2 = ( char * )FreeRTOS_CLIGetParameter( pcCommandString, 2, &xParameter2StringLength );
+	pcParameter3 = ( char * )FreeRTOS_CLIGetParameter( pcCommandString, 3, &xParameter3StringLength );
+	pcParameter4 = ( char * )FreeRTOS_CLIGetParameter( pcCommandString, 4, &xParameter4StringLength );
+	pcParameter5 = ( char * )FreeRTOS_CLIGetParameter( pcCommandString, 5, &xParameter5StringLength );
+	pcParameter6 = ( char * )FreeRTOS_CLIGetParameter( pcCommandString, 6, &xParameter6StringLength );
+
+	if( NULL == pcParameter1 && NULL == pcParameter2)
+		return 0;
+
+	pcParameter1[ xParameter1StringLength ] = 0x00;
+	port = ( uint32_t )strtoul( pcParameter1, NULL, 0 );
+
+	pcParameter2[ xParameter2StringLength ] = 0x00;
+	mesg_type = ( uint32_t )strtoul( pcParameter2, NULL, 0 );
+
+	if( NULL != pcParameter3 )
+	{
+		pcParameter3[ xParameter3StringLength ] = 0x00;
+		id = ( uint32_t )strtoul( pcParameter3, NULL, 0 );
+	}
+
+	if( NULL != pcParameter4 )
+	{
+		pcParameter4[ xParameter4StringLength ] = 0x00;
+		len = (uint32_t)strtoul(pcParameter4, NULL, 0);
+	}
+
+	if( NULL != pcParameter5 )
+	{
+		pcParameter5[ xParameter5StringLength ] = 0x00;
+		data_high = (uint32_t)strtoul(pcParameter5, NULL, 0);
+	}
+
+	if( NULL != pcParameter6 )
+	{
+		pcParameter6[ xParameter6StringLength ] = 0x00;
+		data_low = (uint32_t)strtoul(pcParameter6, NULL, 0);
+	}
+
+	DebugMsg( "message port is %d, type is %d, id is %x, len is %d, data is 0x%x, 0x%x\r\n",
+			port, mesg_type, id, len, data_high, data_low );
+
+	if( mesg_type == 0 )
+		packet.rtr = 0;
+	else
+		packet.rtr = 1;
+
+	if( id & 0x1ffff800)
+		packet.ide = 1;
+	else
+		packet.ide = 0;
+	packet.id = id;
+	packet.dlc = len;
+	packet.dataHigh = data_high;
+	packet.dataLow = data_low;
+	if( CAN_PORT0 == port )
+		ret = can_debug_send_msg(CAN_PORT0, &packet, 2);
+	else
+		ret = can_debug_send_msg(CAN_PORT1, &packet, 2);
+
+	if ( CANmod3_OK != ret)
+		DebugMsg("send failed, ret is 0x%x \r\n", ret);
+
+	return 0;
+}
+
 CLI_Command_Definition_t xCanbusSWBasicTestParameter =
 {
 	"can_basic",
@@ -121,7 +285,7 @@ CLI_Command_Definition_t xCanbusSWLinkTestParameter =
 {
 	"can_link",
 	"\r\ncan_link <basic_can_num>: can basic link test\r\n \
-	basic_can_num: 0 - 31\r\n",
+	basic_can_num: 1 - 32\r\n",
 	prvCanBusSWLinkTestCommand,
 	-1
 };
@@ -150,3 +314,38 @@ CLI_Command_Definition_t xCanbusSWErrorDetectTestParameter =
 };
 const CLI_Command_Definition_t *P_CANBUS_SW_ErrorDetectTest_CLI_Parameter =
 			&xCanbusSWErrorDetectTestParameter;
+
+CLI_Command_Definition_t xCanbusSWDebugModeTestInitParameter =
+{
+	"can_debug_init",
+	"\r\ncan_debug_init: canbus debug mode init\r\n",
+	prvCanBusSWDebugModeTestInitCommand,
+	0
+};
+const CLI_Command_Definition_t *P_CANBUS_SW_Debugmode_Init_CLI_Parameter =
+			&xCanbusSWDebugModeTestInitParameter;
+
+CLI_Command_Definition_t xCanbusSWDebugmodeParameter =
+{
+	"can_mode",
+	"\r\ncan_mode <port_num> <mode>\r\n \
+	port_num: 0 - CAN0, 1 - CAN1\r\n \
+	mode: 	0 - normal, \r\n \
+		1 - listen only, \r\n \
+		2 - internel loop back, \r\n \
+		3 - external loop back.\r\n",
+	prvCanBusSWDebugmodeCommand,
+	-1
+};
+const CLI_Command_Definition_t *P_CANBUS_SW_Debugmode_CLI_Parameter = &xCanbusSWDebugmodeParameter;
+
+static const CLI_Command_Definition_t xCanbusSWDebugTranParameter =
+{
+	"can_debug_tran",
+	"\r\ncan_debug_tran <port> <type> <ID> <length> <data1> <data2>\r\n \
+	port: 0 - can0; 1 - can1 \r\n \
+	type: 0 - data; 1 - remote\r\n",
+	prvCanBusSWDebugTranCommand,
+	-1
+};
+const CLI_Command_Definition_t *P_CANBUS_SW_DebugTran_CLI_Parameter = &xCanbusSWDebugTranParameter;
