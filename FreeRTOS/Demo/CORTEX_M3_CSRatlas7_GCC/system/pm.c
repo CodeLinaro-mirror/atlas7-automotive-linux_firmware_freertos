@@ -29,9 +29,72 @@
 #include "soc_timer.h"
 #include "soc_iobridge.h"
 #include "pm.h"
+#include "qspi.h"
 #include "canbus.h"
 
 extern unsigned long _m3_rom_start_addr;
+
+#define RESET_LATCH_FLAG	0x3C1A
+#define RESET_LATCH_STANDALONE	0x00BA
+int __on_retain pm_check_boot_mode(void)
+{
+	u32 val;
+	val = SOC_REG(PWRC_RESET_LATCH_REG);
+	/* The Reset Latch is invalid, treat as dependent mode */
+	if ((val >> 16) != RESET_LATCH_FLAG ||
+		(val & BIT4) == 0)
+		return PM_BOOT_DEPENDENT;
+	return PM_BOOT_INDEPENDENT;
+}
+
+int __on_retain pm_check_wakeup_source(void)
+{
+	u32 val = iobridge_register_read(A7DA_PWRC_PON_STATUS);
+
+	if (val & PWRC_PON_WARM_BOOT) {
+		if (val & PWRC_PON_A7_WARM_RST_BOOT)
+			return PM_WAKE_A7_WARM_RST;
+		else if (val & PWRC_PON_M3_WDOG_BOOT)
+			return PM_WAKE_M3_WDOG;
+		else if (val & PWRC_PON_A7_WDOG_HW_BOOT)
+			return PM_WAKE_A7_WDOG_HW;
+		else if (val & PWRC_PON_A7_WDOG_SW_BOOT)
+			return PM_WAKE_A7_WDOG_SW;
+		else if (val & PWRC_PON_CAN_BOOT)
+			return PM_WAKE_CAN;
+		else if (val & PWRC_PON_GNSS_BOOT)
+			return PM_WAKE_GNSS;
+		else if (val & PWRC_PON_RTC_RST_BOOT)
+			return PM_WAKE_RTC_RST;
+		else if (val & PWRC_PON_X_GPIO_3_BOOT)
+			return PM_WAKE_XGPIO3;
+		else if (val & PWRC_PON_X_GPIO_2_BOOT)
+			return PM_WAKE_XGPIO2;
+		else if (val & PWRC_PON_X_GPIO_1_BOOT)
+			return PM_WAKE_XGPIO1;
+		else if (val & PWRC_PON_X_GPIO_0_BOOT)
+			return PM_WAKE_XGPIO0;
+		else if (val & PWRC_PON_RTC_ALARM1_BOOT)
+			return PM_WAKE_RTC_ALARM1;
+		else if (val & PWRC_PON_RTC_ALARM0_BOOT)
+			return PM_WAKE_RTC_ALARM0;
+		else if (val & PWRC_PON_EXT_ON_BOOT)
+			return PM_WAKE_EXT_ON;
+		else if (val & PWRC_PON_ON_KEY_BOOT)
+			return PM_WAKE_ON_KEY;
+
+		return PM_WAKE_WARM_BOOT;
+	}
+
+	return PM_WAKE_COLD_BOOT;
+}
+
+void __on_retain pm_clear_wakeup_source(u32 val)
+{
+	u32 reg = iobridge_register_read(A7DA_PWRC_PON_STATUS);
+	reg &= ~val;
+	iobridge_register_write(A7DA_PWRC_PON_STATUS, reg);
+}
 
 void __on_spram noc_clk_reconnect(void)
 {
@@ -89,7 +152,7 @@ static void __on_spram noc_clk_disconnect(void)
 					PWRC_NOC_DRAMT_IDLE));
 }
 
-static void __on_spram m3_wakeup_a7(void)
+void __on_retain m3_wakeup_a7(void)
 {
 	u32 reg;
 
@@ -102,10 +165,48 @@ static void __on_spram m3_wakeup_a7(void)
 }
 
 /* SW_M3_POWER_OFF */
-static void __on_spram m3_sw_power_off(void)
+void __on_retain m3_sw_power_off(void)
 {
 	iobridge_register_write(A7DA_PWRC_FSM_M3_CTRL,
 		iobridge_register_read(A7DA_PWRC_FSM_M3_CTRL) | BIT30);
+}
+
+void __on_retain wake_up_entry(void)
+{
+	asm volatile("ldr sp, =_stack_top_addr");
+
+	u32 boot_mode;
+	u32 wakeup_src;
+
+	wakeup_src = pm_check_wakeup_source();
+	if (wakeup_src == PM_WAKE_CAN) {
+		pm_clear_wakeup_source(PWRC_PON_CAN_BOOT);
+		CAN_Resume();
+		if (0) /* No more action need, m3 sleep */
+			m3_sw_power_off();
+	}
+
+	boot_mode = pm_check_boot_mode();
+	if (PM_BOOT_DEPENDENT == boot_mode) {
+		if (wakeup_src == PM_WAKE_CAN)
+			m3_wakeup_a7();
+
+		while (M3_WAKEUP_FLAG_VALID !=
+				clkc_get_m3_wakeup_flag())
+			__WFI();
+	}
+	else
+		qspi_enable_xip_from_wakeup();
+
+	asm volatile (
+		"mov r3, %0\n\t"
+		"orr r3, r3, #1\n\t"
+		"bx  r3\n\t"
+		:
+		:"r"(MEM(PM_ARG_BOOT_ENTRY))
+		: "r3"
+	);
+
 }
 
 /* power-off without retention */
@@ -124,13 +225,6 @@ static void __on_spram start_psaving_and_deep_sleep(void)
 void __on_spram goto_power_saving_mode(int pm_level)
 {
 	/*
-	 * Disable System interrupts,
-	 * to avoid intr handlers on DRAM to be run
-	 */
-	portDISABLE_INTERRUPTS();
-
-#ifndef __M3_INDEPENDENT__
-	/*
 	 * If current context is running in Process Mode,
 	 * the SP link to the SP_PROCESS, this STACK is
 	 * allocated from HEAP, it maybe in DDRAM, so we
@@ -141,7 +235,9 @@ void __on_spram goto_power_saving_mode(int pm_level)
 	 * all data in STACK.
 	 */
 	asm volatile("ldr sp, =_stack_top_addr");
-#endif
+
+	/* save context for wake up */
+	MEM(PM_ARG_BOOT_ENTRY) = (ulong)&_m3_rom_start_addr;
 
 	if (pm_level == PM_DEEP_SLEEP) {
 		/* make ddr enter self-reflesh */
@@ -149,7 +245,7 @@ void __on_spram goto_power_saving_mode(int pm_level)
 		memc_set_sleep_state();
 	}
 
-	SOC_REG(PWRC_M3_WAKEUP_ADDR) = &_m3_rom_start_addr;
+	SOC_REG(PWRC_M3_WAKEUP_ADDR) = (u32)wake_up_entry;
 
 	noc_clk_disconnect();
 
@@ -166,53 +262,15 @@ void __on_spram goto_power_saving_mode(int pm_level)
 	m3_sw_power_off();
 }
 
-void __on_spram canbus_goto_power_saving_mode(int pm_level)
-{
-	/*
-	 * Disable System interrupts,
-	 * to avoid intr handlers on DRAM to be run
-	 */
-	portDISABLE_INTERRUPTS();
-
-#ifndef __M3_INDEPENDENT__
-	/*
-	 * If current context is running in Process Mode,
-	 * the SP link to the SP_PROCESS, this STACK is
-	 * allocated from HEAP, it maybe in DDRAM, so we
-	 * have to Switch SP to SP_MAIN, Because SP_MAIN
-	 * link to SPRAM.
-	 *
-	 * We never return from this function, so we drop
-	 * all data in STACK.
-	 */
-	asm volatile("ldr sp, =_stack_top_addr");
-#endif
-
-	if (pm_level == PM_DEEP_SLEEP) {
-		/* make ddr enter self-reflesh */
-		clkc_set_ddrm_idle();
-		memc_set_sleep_state();
-	}
-
-	SOC_REG(PWRC_M3_WAKEUP_ADDR) = (int)CAN_Resume;
-
-	noc_clk_disconnect();
-
-	if (pm_level == PM_HIBERNATION)
-		start_psaving_and_hibernation();
-	else
-		start_psaving_and_deep_sleep();
-
-	while (iobridge_register_read(A7DA_PWRC_FSM_STATE) !=
-					PWRC_FSM_PSAVING_MODE_M3);
-
-	noc_clk_reconnect_and_no_wait();
-
-	m3_sw_power_off();
-}
 void INT_IPC_TRGT2_INIT0_INTR2_Handler(void)
 {
 	volatile u32 reg;
+
+	/*
+	 * Disable System interrupts,
+	 * to avoid intr handlers on DRAM to be run
+	 */
+	portDISABLE_INTERRUPTS();
 
 	/* read register to clear the interrupt */
 	reg = SOC_REG(A7DA_IPC_TRGT2_INIT0_2);
@@ -244,4 +302,6 @@ void INT_IPC_TRGT2_INIT0_INTR2_Handler(void)
 		DebugMsg("Unknown Power Management opcode:%d\n", reg);
 		break;
 	}
+
+	portENABLE_INTERRUPTS();
 }

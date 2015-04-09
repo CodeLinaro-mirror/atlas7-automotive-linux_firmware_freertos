@@ -52,6 +52,56 @@
 #define A7DA_PWRC_RTC_SEC_CLK_EN	(_PWRC_BASE + 0x3098)
 #define A7DA_PWRC_RTC_NOC_CLK_EN	(_PWRC_BASE + 0x309C)
 
+/* The bits of A7DA_PWRC_PON_STATUS */
+/* Boot was triggered by a7_warm_reset_b event. */
+#define PWRC_PON_A7_WARM_RST_BOOT	BIT19
+/* Boot was triggered by m3_wd_rst_b event. */
+#define PWRC_PON_M3_WDOG_BOOT		BIT18
+/* Boot was triggered by a7_wd_hw_rst_b event.*/
+#define PWRC_PON_A7_WDOG_HW_BOOT	BIT17
+/* Boot was triggered by a7_wd_sw_rst_b event. */
+#define PWRC_PON_A7_WDOG_SW_BOOT	BIT16
+/* Boot was triggered by the CAN request power ON event. */
+#define PWRC_PON_CAN_BOOT		BIT15
+/* Boot was triggered by the GNSS request power ON event. */
+#define PWRC_PON_GNSS_BOOT		BIT14
+/* Boot was triggered by X_REBOOT_B event. */
+#define PWRC_PON_RTC_RST_BOOT		BIT11
+/* Boot was triggered by X_GPIO[3:0] event. */
+#define PWRC_PON_X_GPIO_3_BOOT		BIT10
+#define PWRC_PON_X_GPIO_2_BOOT		BIT9
+#define PWRC_PON_X_GPIO_1_BOOT		BIT8
+#define PWRC_PON_X_GPIO_0_BOOT		BIT7
+/* Boot was triggered by RTC alarm1 event. */
+#define PWRC_PON_RTC_ALARM1_BOOT	BIT5
+/* Boot was triggered by RTC alarm0 event. */
+#define PWRC_PON_RTC_ALARM0_BOOT	BIT4
+/* Boot was triggered by EXT_ON event. */
+#define PWRC_PON_EXT_ON_BOOT		BIT3
+/* Boot was triggered by ON_KEY event. */
+#define PWRC_PON_ON_KEY_BOOT		BIT2
+/*
+ * This bit is used to indicate whether the system RTC has been
+ * reset when the system is boot from Cold Boot Mode.
+ * if the system RTC is reset, the software should write this bit
+ * to 1 after the system is boot.
+ * Then for the next cold boot, the software can use this bit to
+ * judge whether the system RTC has been reset.
+ * 0 : System RTC has been reset when the cold boot event
+ *     happened.
+ * 1 : Since the software writes this bit to 1, the system RTC is
+ *     not reset.
+ *
+ */
+#define PWRC_PON_SYSRTC_BEEN_RST	BIT1
+/*
+ * Warm boot indication.
+ * 0 : Power-up from cold boot mode
+ * 1 : Wakeup from power saving mode
+ */
+#define PWRC_PON_WARM_BOOT		BIT0
+
+
 /* The bits of A7DA_PWRC_RTC_NOC_PWRCTL_SET/CLR */
 #define PWRC_NOC_REGI_IDLE_REQ		0x0001
 #define PWRC_NOC_REGI_IDLE_ACK		0x0002
