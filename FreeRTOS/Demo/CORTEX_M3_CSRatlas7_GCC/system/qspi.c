@@ -10,6 +10,7 @@
 #include "ctypes.h"
 #include "debug.h"
 #include "io.h"
+#include "pm.h"
 
 #include "soc_qspi.h"
 #include "soc_pwrc.h"
@@ -529,6 +530,12 @@ void __on_spram qspi_boost(void)
 
 	if(0 != info->quad_enable)
 		info->quad_enable();
+
+	/* Save QSPI Register for Power Management Wake up */
+	MEM(PM_ARG_QSPI_REG_CTRL) = SOC_REG(A7DA_QSPI_CTRL);
+	MEM(PM_ARG_QSPI_REG_RDC) = SOC_REG(A7DA_QSPI_RDC);
+	MEM(PM_ARG_QSPI_REG_DEFMEM) = SOC_REG(A7DA_QSPI_DEFMEM);
+	MEM(PM_ARG_QSPI_REG_DELAY_LINE) = SOC_REG(A7DA_QSPI_DELAY_LINE);
 
 	/* Check for ready */
 	qspi_ready_wait();
