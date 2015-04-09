@@ -12,7 +12,7 @@
 static u32 s_timeout_value;
 static u32 s_timer_start_point;
 
-void us_wait(u32 us)
+void __on_retain us_wait(u32 us)
 {
 	u32 target = os_get_current_tick() + us + 1;
 	while (os_get_current_tick() < target);
