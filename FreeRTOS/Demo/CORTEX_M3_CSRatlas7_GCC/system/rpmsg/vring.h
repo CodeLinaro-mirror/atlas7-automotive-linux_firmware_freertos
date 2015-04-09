@@ -95,10 +95,7 @@ struct virtqueue {
 };
 
 bool virtqueue_kick(struct virtqueue *vq);
-
-bool virtqueue_kick_prepare(struct virtqueue *vq);
-
-bool virtqueue_notify(struct virtqueue *vq);
+int vring_interrupt(int irq, void *_vq);
 
 void* virtqueue_get_avail_buf(struct virtqueue *_vq, u32 *idx, u32 *len);
 

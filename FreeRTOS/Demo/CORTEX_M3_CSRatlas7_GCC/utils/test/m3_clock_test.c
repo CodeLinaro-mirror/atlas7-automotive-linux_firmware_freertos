@@ -13,8 +13,8 @@
 #define	FOUTPOSTDIV2PD	 	(1 << 16)
 #define	FOUTVCOPD		(1 << 17)
 #define	PD			(1 << 18)
-#define	POSTDIV1		(1 << 19)
-#define	POSTDIV2		(1 << 23)
+#define	POSTDIV1		19
+#define	POSTDIV2		23
 #define	LOCK			(1 << 27)
 
 /* switch M3 clock fast/slow test */
@@ -153,7 +153,7 @@ static int vcoDivisionTest(void)
 
 	pwr_rtc_pll_ctrl_old = iobridge_register_read(A7DA_PWRC_RTC_PLL_CTRL);
 	pwr_rtc_pll_ctrl = pwr_rtc_pll_ctrl_old;
-	pwr_rtc_pll_ctrl &= ~((0xF << POSTDIV1)|(0xF << POSTDIV2));
+	pwr_rtc_pll_ctrl &= (~((0xF << POSTDIV1)|(0xF << POSTDIV2)));
 
 	DebugMsg("first post divide test!\r\n");
 	for(i=0; i<=15; i++)
@@ -192,7 +192,9 @@ static int bypassTest(void)
 	return 0;
 }
 
-static int clockcmd(void)
+static portBASE_TYPE clockcmd(char *pcWriteBuffer,
+				size_t xWriteBufferLen,
+				const char *pcCommandString)
 {
 	int ret;
 	unsigned int pwr_rtc_pll_ctrl_old;

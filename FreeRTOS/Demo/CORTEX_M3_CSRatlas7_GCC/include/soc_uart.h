@@ -56,5 +56,7 @@
 
 /* Functions of uart initialize */
 void atlas7_uart_init(u32 u_baudrate, u32 ioclk);
+char uartReadByte(void);
+void uartWriteByte(u8 ch);
 
 #endif /* __ATLAS7_UART_H__ */

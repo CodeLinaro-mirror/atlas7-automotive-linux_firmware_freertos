@@ -47,8 +47,6 @@ void INT_SYSRTC_ALARM1_Handler(void)
 
 void atlas7_m3_rtc_config(void)
 {
-	int i,j;
-	ulong value;
 	DebugMsg("start sysrtc test\r\n");
 
 	/* enable interrupt */

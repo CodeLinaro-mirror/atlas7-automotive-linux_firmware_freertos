@@ -53,7 +53,6 @@ void dump_hex(void *data, int len)
 
 static int hwspin_lock_timeout(u32 lock, u32 to)
 {
-	volatile u32 reg;
 	u32 time = 0;
 
 	do {
@@ -206,7 +205,6 @@ static struct virtqueue *rp_find_vq(struct virtio_device *vdev,
 	struct rproc_vring *rvring;
 	struct rsc_vdev *rsc;
 	struct virtqueue *vq;
-	int ret;
 
 	rvdev = vdev_to_rvdev(vdev);
 	if (id >= rvdev->num_of_vring) {
@@ -364,7 +362,6 @@ static int rproc_vq_interrupt(struct rproc *rproc, int notifyid)
 /* A7_NS to M3 Interrupt#1 Handler */
 void INT_IPC_TRGT2_INIT1_INTR1_Handler(void)
 {
-	volatile unsigned int reg;
 	portBASE_TYPE xHigherPriorityTaskWoken = pdFALSE;
 	struct rproc *rproc = ipc_rprocs[RPROC_A7NS_M3_1];
 
@@ -379,10 +376,10 @@ void INT_IPC_TRGT2_INIT1_INTR1_Handler(void)
 /* A7_NS to M3 Interrupt#2 Handler */
 void INT_IPC_TRGT2_INIT1_INTR2_Handler(void)
 {
-	volatile unsigned int reg;
-
-	//read register to clear the interrupt
+	u32 reg;
+	/* read register to clear the interrupt */
 	reg = SOC_REG(A7DA_IPC_TRGT2_INIT1_2);
+	reg = reg; /* remove complier warning */
 	LOG("INT_IPC_TRGT2_INIT1_INTR2_Handler Unhandled!\n");
 }
 
@@ -427,6 +424,7 @@ static struct rproc_vdev *rproc_setup_rproc_vdev(struct rproc *rproc,
 	void *cfg;
 	u32 idx, offset, index;
 
+	index = rproc->table->num;
 	if (index >= rproc->vdev_entries) {
 		LOG("rsc entry#%d out of range!\n");
 		return NULL;
@@ -549,8 +547,7 @@ struct virtio_device *rproc_add_virtio_device(struct rproc *rproc,
 static void *rproc_alloc(void *addr, u32 rsc_sz, u32 fifo_sz,
 			 u32 rlock, u32 wlock)
 {
-	int ret;
-	u32 entry_size = 0, table_size, vdev_entries, sszzz;
+	u32 entry_size = 0, table_size, vdev_entries;
 	struct rproc *rproc;
 
 	table_size = rsc_sz - fifo_sz * 2;
@@ -615,7 +612,7 @@ static void __rproc_init_virtio_devices(struct rproc *rproc)
 
 static void prvRemoteprocTask( void *pvParameters )
 {
-	volatile unsigned int reg;
+	volatile u32 reg;
 	struct rproc *rproc = pvParameters;
 	struct fifo_buffer *fifo;
 	u32 notifyid;
@@ -631,7 +628,6 @@ static void prvRemoteprocTask( void *pvParameters )
 
 		/* clear interrupt */
 		reg = SOC_REG(A7DA_IPC_TRGT2_INIT1_1);
-
 		do {
 			err = fifo_read(fifo, &notifyid, sizeof(notifyid));
 			if (err)
@@ -643,6 +639,7 @@ static void prvRemoteprocTask( void *pvParameters )
 
 		NVIC_EnableIRQ(INT_IPC_TRGT2_INIT1_INTR1_IRQn);
 	}
+	reg = reg; /* remove complier warning */
 }
 
 int vTaskRemoteprocCreate(void)

@@ -6,6 +6,7 @@
  ******************************************************************************/
 /* FreeRTOS include files. */
 #include "FreeRTOS.h"
+#include "task.h"
 
 /* FreeRTOS+CLI includes. */
 #include "FreeRTOS-Plus-CLI/FreeRTOS_CLI.h"
@@ -23,8 +24,7 @@ static int kas_ipc_test_state;
 
 void INT_IPC_TRGT2_INIT0_INTR1_Handler(void)
 {
-	volatile u32 reg;
-
+	u32 reg;
 	DebugMsg("IPC Intr 1, flag 0x%x, addr 0x%x\r\n",
 		clkc_get_m3_wakeup_flag(), clkc_get_m3_wakeup_addr());
 
@@ -36,12 +36,13 @@ void INT_IPC_TRGT2_INIT0_INTR1_Handler(void)
 
 void INT_IPC_TRGT2_INIT3_INTR1_Handler(void)
 {
-	volatile u32 reg;
+	u32 reg;
 
 	DebugMsg("INT_IPC_TRGT2_INIT3_INTR1_Handler\n");
 
 	/* read register to clear the interrupt */
 	reg = SOC_REG(A7DA_IPC_TRGT2_INIT3_1);
+	reg = reg; /* remove complier warning */
 	if (!kas_ipc_test_state) {
 		DebugMsg("START KAS IPC TESTING...\n");
 		SOC_REG(A7DA_IPC_TRGT3_INIT2_1) = 0x1;
@@ -60,7 +61,7 @@ void INT_IPC_TRGT2_INIT3_INTR2_Handler(void)
 
 	/* read register to clear the interrupt */
 	reg = SOC_REG(A7DA_IPC_TRGT2_INIT3_2);
-
+	reg = reg; /* remove complier warning */
 	if (kas_ipc_test_state) {
 		DebugMsg("KAS IPC TEST PASSED 2!\n");
 	}

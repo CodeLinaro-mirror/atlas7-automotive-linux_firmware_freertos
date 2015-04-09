@@ -75,9 +75,13 @@
 #include "task.h"
 #include "semphr.h"
 
+/* FreeRTOS+CLI includes. */
+#include "FreeRTOS-Plus-CLI/FreeRTOS_CLI.h"
+
 #include "ctypes.h"
 #include "debug.h"
 #include "misclib.h"
+#include "soc_uart.h"
 
 /* Dimensions the buffer into which input characters are placed. */
 #define cmdMAX_INPUT_SIZE		50
@@ -133,7 +137,8 @@ void vUARTCommandConsoleStart( uint16_t usStackSize, unsigned portBASE_TYPE uxPr
 
 static void prvUARTCommandConsoleTask( void *pvParameters )
 {
-	char cRxedChar, cInputIndex = 0;
+	char cRxedChar;
+	u8 cInputIndex = 0;
 	char *pcOutputString;
 	static char cInputString[ cmdMAX_INPUT_SIZE ], cLastInputString[ cmdMAX_INPUT_SIZE ];
 	portBASE_TYPE xReturned;

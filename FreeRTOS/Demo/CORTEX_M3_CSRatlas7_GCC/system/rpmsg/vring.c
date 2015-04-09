@@ -73,28 +73,7 @@ struct vring_virtqueue
 
 #define to_vvq(_vq) container_of(_vq, struct vring_virtqueue, vq)
 
-bool virtqueue_kick_prepare(struct virtqueue *_vq)
-{
-	struct vring_virtqueue *vq = to_vvq(_vq);
-	u16 new, old;
-	bool needs_kick;
-
-	/* virtio_mb(vq->weak_barriers); */
-
-	old = vq->vring.avail->idx - vq->num_added;
-	new = vq->vring.avail->idx;
-	vq->num_added = 0;
-
-	if (vq->event)
-		needs_kick = vring_need_event(vring_avail_event(&vq->vring),
-					      new, old);
-	else
-		needs_kick = !(vq->vring.used->flags & VRING_USED_F_NO_NOTIFY);
-
-	return needs_kick;
-}
-
-bool virtqueue_notify(struct virtqueue *_vq)
+bool virtqueue_kick(struct virtqueue *_vq)
 {
 	struct vring_virtqueue *vq = to_vvq(_vq);
 
@@ -106,13 +85,6 @@ bool virtqueue_notify(struct virtqueue *_vq)
 		return false;
 	}
 
-	return true;
-}
-
-bool virtqueue_kick(struct virtqueue *vq)
-{
-	if (virtqueue_kick_prepare(vq))
-		return virtqueue_notify(vq);
 	return true;
 }
 
@@ -139,7 +111,7 @@ void* virtqueue_get_avail_buf(struct virtqueue *_vq,
 	 */
 	head = vq->vring.avail->ring[vq->last_avail_idx++ % vq->vring.num];
 
-	buf = (void *)TO_MCU_DRAM(vq->vring.desc[head].addr);
+	buf = (void *)TO_MCU_DRAM((u32)vq->vring.desc[head].addr);
 	*len = vq->vring.desc[head].len;
 	*idx = head;
 

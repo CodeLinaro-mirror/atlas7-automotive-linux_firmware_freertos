@@ -32,7 +32,7 @@ static portBASE_TYPE regcmd( char *pcWriteBuffer,
 			const char *pcCommandString )
 {
 	char *pcParameter1, *pcParameter2;
-	BaseType_t xParameter1StringLength, xParameter2StringLength,xResult;
+	BaseType_t xParameter1StringLength, xParameter2StringLength;
 	uint32_t offset, val;
 
 	pcParameter1 = (char *)FreeRTOS_CLIGetParameter( pcCommandString,

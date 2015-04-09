@@ -185,7 +185,6 @@ static void firmware_download_dm(struct firmware_code *code,
 	u32 i;
 	u32 block_num = ((u32 *)dm_image)[0];
 	struct firmware_pm_dm_block *dm_block_ptr = dm_image + sizeof(u32);
-	volatile u32 val;
 
 	DebugMsg("DM BLOCK:START DOWNLOADING...\n");
 	for (i = 0; i < block_num; i++) {
@@ -204,19 +203,6 @@ static void firmware_download_code(struct firmware_code *code)
 	firmware_download_pm(code);
 	firmware_download_dm(code, code->code + code->head.dm1_offset);
 	firmware_download_dm(code, code->code + code->head.dm2_offset);
-}
-
-static void dump_pm_codes(u32 *buffer)
-{
-	u32 i;
-	volatile u32 val;
-
-	SOC_REG(A7DA_KAS_CPU_KEYHOLE_MODE) = 4;
-	SOC_REG(A7DA_KAS_CPU_KEYHOLE_ADDR) = 0 | 0x3 << 30;
-	for (i = 0; i < KAS_PM_SRAM_SIZE; i++) {
-		val = SOC_REG(A7DA_KAS_CPU_KEYHOLE_DATA);
-		buffer[i] = val;
-	}
 }
 
 void prvSetupKas( void )

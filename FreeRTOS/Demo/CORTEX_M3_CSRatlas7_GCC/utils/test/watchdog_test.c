@@ -12,6 +12,7 @@
 
 /* Library include files. */
 #include "ctypes.h"
+#include "misclib.h"
 #include "io.h"
 #include "debug.h"
 #include "soc_irq.h"

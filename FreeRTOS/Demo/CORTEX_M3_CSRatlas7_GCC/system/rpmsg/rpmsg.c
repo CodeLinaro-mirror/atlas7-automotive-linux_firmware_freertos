@@ -158,10 +158,8 @@ int rpmsg_send_offchannel_raw(struct rpmsg_device *rpdev, u32 src, u32 dst,
 					void *data, int len, bool wait)
 {
 	struct virtio_rpmsg_bus *vrbus = rpdev->vrbus;
-	struct scatterlist sg;
 	struct rpmsg_hdr *msg;
 	unsigned int buf_idx, buf_len;
-	int err;
 
 	/* bcasting isn't allowed */
 	if (src == RPMSG_ADDR_ANY || dst == RPMSG_ADDR_ANY) {
@@ -211,9 +209,9 @@ int rpmsg_send_offchannel_raw(struct rpmsg_device *rpdev, u32 src, u32 dst,
 	/* tell the remote processor it has a pending message to read */
 	virtqueue_kick(vrbus->svq);
 	LOG("ADDR:%X <<%s\n", msg, data);
-out:
+
 	xSemaphoreGive(vrbus->tx_lock);
-	return err;
+	return 0;
 }
 
 static struct
@@ -236,8 +234,6 @@ static int rpmsg_recv_single(struct virtio_rpmsg_bus *vrbus,
 			     struct rpmsg_hdr *msg, unsigned int len)
 {
 	struct rpmsg_device *ept;
-	struct scatterlist sg;
-	int err, idx;
 
 	LOG("From: 0x%x, To: 0x%x, Len: %d, Flags: %d, Reserved: %d\n",
 					msg->src, msg->dst, msg->len,
@@ -325,7 +321,7 @@ static int __rpmsg_turn_online(struct virtio_device *vdev,
 	const char *names[2];
 	struct virtqueue *vqs[2];
 	void *bufs_va;
-	int err, i, tvq_idx, rvq_idx;
+	int err;
 	struct rpmsg_device *ns_ept;
 
 	vq_cbs[0] = rpmsg_xmit_done;
@@ -407,7 +403,6 @@ static int rpmsg_online(struct virtio_device *vdev, u32 offset)
 int virtio_rpmsg_bus_init(struct rproc *rproc)
 {
 	struct virtio_device *vdev;
-	struct virtproc_info *vrp;
 
 	vdev = rproc_add_virtio_device(rproc, VIRTIO_ID_RPMSG, 2, 256,
 				1 << VIRTIO_RPMSG_F_NS);
