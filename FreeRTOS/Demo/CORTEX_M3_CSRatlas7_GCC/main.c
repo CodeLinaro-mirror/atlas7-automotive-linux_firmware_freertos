@@ -18,6 +18,7 @@
 /* platform include files */
 #include "io.h"
 #include "utils.h"
+#include "pm.h"
 #include "qspi.h"
 
 #include "soc_clkc.h"
@@ -28,16 +29,16 @@
 
 #include "debug.h"
 
-#define RESET_LATCH_FLAG	0x3C1A
-#define RESET_LATCH_STANDALONE	0x00BA
 void check_and_boost_indep_mode(void)
 {
-	int val;
+	u32 wakes_rc, boot_mode;
 
-	val = SOC_REG(PWRC_RESET_LATCH_REG);
-	/* The Reset Latch is invalid, treat as dependent mode */
-	if ((val >> 16) != RESET_LATCH_FLAG ||
-		(val & BIT4) == 0)
+	wakes_rc = pm_check_wakeup_source();
+	if (wakes_rc != PM_WAKE_COLD_BOOT)
+		return;
+
+	boot_mode = pm_check_boot_mode();
+	if (boot_mode != PM_BOOT_INDEPENDENT)
 		return;
 
 	qspi_boost();
