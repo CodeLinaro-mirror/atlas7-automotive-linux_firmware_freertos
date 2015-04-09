@@ -8,7 +8,7 @@
 #include "io.h"
 #include "soc_iobridge.h"
 
-u32 __on_spram iobridge_register_read(u32 offset)
+u32 __on_retain iobridge_register_read(u32 offset)
 {
 	volatile u32 data;
 
@@ -21,7 +21,7 @@ u32 __on_spram iobridge_register_read(u32 offset)
 	return data;
 }
 
-void __on_spram iobridge_register_write(u32 adrs, u32 value)
+void __on_retain iobridge_register_write(u32 adrs, u32 value)
 {
 	SOC_REG(A7DA_CPURTCIOBG_WRBE) = 0xF1;
 	SOC_REG(A7DA_CPURTCIOBG_ADDR) = adrs;
