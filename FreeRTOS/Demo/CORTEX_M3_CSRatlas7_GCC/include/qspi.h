@@ -26,5 +26,6 @@ void qspi_erase_flash(u32 flash_addr, int size);
 void qspi_io_write(u32 flash_addr, const u32 *source, u32 size);
 void qspi_io_read(u32 flash_addr, u32 *dest, u32 size);
 void qspi_boost(void);
+void qspi_enable_xip_from_wakeup(void);
 
 #endif	/* __QSPI_H__ */

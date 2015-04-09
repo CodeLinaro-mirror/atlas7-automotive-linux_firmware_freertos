@@ -486,6 +486,31 @@ void qspi_io_read(u32 flash_addr, u32 *dest, u32 size)
 	}
 }
 
+void __on_retain qspi_enable_xip_from_wakeup(void)
+{
+	iobridge_register_write(A7DA_PWRC_SPI0_CLK_EN, 0x1);
+	ioc_enable_qspi_mux();
+
+	/* Disable QSPI XOTF mode */
+	SOC_REG(A7DA_QSPI_XOTF_EN) &= ~QSPI_XOTF_ACTIVATED;
+	SOC_REG(A7DA_QSPI_XOTF_EN) |= QSPI_XOTF_DEACTIVATED;
+
+	us_wait(10);
+
+	SOC_REG(A7DA_QSPI_CTRL) = MEM(PM_ARG_QSPI_REG_CTRL);
+	SOC_REG(A7DA_QSPI_RDC) = MEM(PM_ARG_QSPI_REG_RDC);
+	SOC_REG(A7DA_QSPI_DEFMEM) = MEM(PM_ARG_QSPI_REG_DEFMEM);
+	SOC_REG(A7DA_QSPI_DELAY_LINE) = MEM(PM_ARG_QSPI_REG_DELAY_LINE);
+
+	/* Check for ready */
+	qspi_ready_wait();
+
+	/* Enable XOTF */
+	SOC_REG(A7DA_QSPI_XOTF_EN) |= QSPI_XOTF_ACTIVATED;
+
+	us_wait(10);
+}
+
 void __on_spram qspi_boost(void)
 {
 	u32 to_us;
