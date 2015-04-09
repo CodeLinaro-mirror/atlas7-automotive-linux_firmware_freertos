@@ -131,9 +131,3 @@ SECTIONS
 
 	_kas_firmware_header = _retain_load_start + _retain_size;
 }
-
-	/* end of allocated ram _end */
-PROVIDE( _HEAP_START = _end );
-
-	/* end of the heap -> align 8 byte */
-PROVIDE ( _HEAP_END = ALIGN(ORIGIN(DDRRAM) + LENGTH(DDRRAM) - 8 ,8) );
