@@ -28,6 +28,10 @@
 #define L2_MEMORY_RESERVE_1_SZ		(SZ_1K * 1872)
 #define L2_MEMORY_QSPI			0x18000000
 #define L2_MEMORY_QSPI_SZ		SZ_128M
+#define L2_MEMORY_QSPI_END		(L2_MEMORY_QSPI + SZ_128M)
+
+/* A7 core access QSPI MEMORY Address */
+#define SOC_MEMORY_QSPI			0x20000000
 
 /* Tight Coupled Memory */
 /*

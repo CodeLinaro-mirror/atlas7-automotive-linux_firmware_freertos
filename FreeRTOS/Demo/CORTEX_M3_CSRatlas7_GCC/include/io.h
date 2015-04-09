@@ -35,6 +35,12 @@
 /* Access DRAM in SoC address space */
 #define SOC_DRAM(addr) (*((volatile ulong *)(TO_MCU_DRAM(addr))))
 
+/* The Address in which area */
+#define IS_IN_DRAM(x)	((x) < L2_MEMORY_DRAM_SZ)
+#define IS_IN_SPRAM(x)	((x) >= L2_MEMORY_SPRAM && (x) < L2_MEMORY_RETAIN)
+#define IS_IN_RETAIN(x)	((x) >= L2_MEMORY_RETAIN && (x) < L2_MEMORY_RESERVE_0)
+#define IS_IN_QSPI(x)	((x) >= L2_MEMORY_QSPI && (x) < L2_MEMORY_QSPI_END)
+
 /* Definitions for bit operation */
 #define BITS_PER_BYTE	8
 #define BITS_PER_LONG	(sizeof(long) * BITS_PER_BYTE)
@@ -110,5 +116,7 @@ static inline int __test_bit(int nr, const volatile ulong *addr)
 #define BIT29	0x20000000
 #define BIT30	0x40000000
 #define BIT31	0x80000000
+
+#define BIT(n)	(1 << (n))
 
 #endif	/* __IO_H__ */
