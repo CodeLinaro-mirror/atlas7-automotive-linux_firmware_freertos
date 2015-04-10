@@ -95,6 +95,9 @@
 #define CANOP_SRAM_TEST_MODE		0x08   ///< Set SRAM test mode
 #define CANOP_SW_RESET			0x10   ///< Perform software reset
 
+#define CANBUS_ID_WAKEUP_M3		(0x1)
+#define CANBUS_ID_WAKEUP_A7		(0x2)
+
 typedef struct _CAN_msgobject
 {
 	bool	ide;    // Extended Identifier Bit 1 == 29 bit identifier, 0 == 11 bit identifier
@@ -186,5 +189,7 @@ portCHAR CAN_ArbTestFunction(CAN_HANDLE* pCanHandle0, PCAN_MSGOBJECT pMsg0,
 
 portCHAR CAN_Suspend( CAN_HANDLE* pCanHandle, PCAN_FILTEROBJECT pFilter );
 
-void __on_retain CAN_Resume(void);
+void __on_retain retain_can_send(int data);
+
+portCHAR __on_retain CAN_Resume(void);
 #endif

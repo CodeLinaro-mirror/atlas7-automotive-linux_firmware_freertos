@@ -12,8 +12,10 @@
 #include "ctypes.h"
 #include "debug.h"
 #include "io.h"
+#include "pm.h"
 
 #include "soc_irq.h"
+#include "soc_pwrc.h"
 #include "soc_can.h"
 #include "soc_gpio.h"
 #include "soc_iobridge.h"
@@ -775,33 +777,51 @@ portCHAR CAN_Suspend( CAN_HANDLE* pCanHandle, PCAN_FILTEROBJECT pFilter )
 /*
 * only for sleep/wakeup test
 */
-#define CAN_SLEEP_TEST_SEND_DATA_ID	(0x1<<3)
+#define CAN_SLEEP_TEST_SEND_DATA_ID	(0x1<<21)
 #define CAN_SLEEP_TEST_SEND_DATA_H	0x55555555
 #define CAN_SLEEP_TEST_SEND_DATA_L	0x55555555
-void __on_retain retain_can_send(void)
+void __on_retain retain_can_send(int data)
 {
 	SOC_REG(A7DA_CANBUS0_TX_BUF0_IDE) = CAN_SLEEP_TEST_SEND_DATA_ID;
 	SOC_REG(A7DA_CANBUS0_TX_BUF0_DH) = CAN_SLEEP_TEST_SEND_DATA_H;
-	SOC_REG(A7DA_CANBUS0_TX_BUF0_DL) = CAN_SLEEP_TEST_SEND_DATA_L;
+	SOC_REG(A7DA_CANBUS0_TX_BUF0_DL) = data;
 	SOC_REG(A7DA_CANBUS0_TX_BUF0_CTRL) = (8 << 16) | CANMOD3_TX_WPNH_EBL |
 				CANMOD3_TX_WPNL_EBL | CANMOD3_TX_REQ;
 }
 
-/*
-* only for sleep/wakeup test, need update.
-*/
-void __on_retain CAN_Resume(void)
+portCHAR __on_retain CAN_Resume(void)
 {
-	/* int i = 0;
+	UINT32 rx_ctl;
+	UINT32 rx_id;
+	UINT8 mode;
+	UINT32 pwrc_can_status;
 
+	/*
 	gpio_set_direction_output(GPIO_RTC_0, 1);
 	gpio_set_direction_output(GPIO_RTC_2, 1);
-	*/
 	retain_can_send();
-	/*
-	for( ;; )
-	{
-		retain_can_send();
-	}
 	*/
+	pwrc_can_status = iobridge_register_read(A7DA_PWRC_RTC_CAN_CTRL);
+	if(PWRC_CAN_PRE_WAKEUP_MODE_M3PD & pwrc_can_status)
+		return PM_WAKEUP_CANBUS_MODE_WAKEUP_A7;
+
+	rx_ctl = SOC_REG(A7DA_CANBUS0_RX_BUF0_CTRL);
+	if(rx_ctl & A7DA_CANBUS_RX_CTRL_IDE)
+		rx_id = SOC_REG(A7DA_CANBUS0_RX_BUF0_IDE) >> 3;
+	else
+		rx_id = SOC_REG(A7DA_CANBUS0_RX_BUF0_IDE) >> 21;
+
+	SOC_REG(A7DA_CANBUS0_RX_BUF0_CTRL) = A7DA_CANBUS_RX_CTRL_MSGAV;
+	switch (rx_id)
+	{
+	case CANBUS_ID_WAKEUP_M3:
+		mode = PM_WAKEUP_CANBUS_MODE_WAKEUP_M3;
+		break;
+	case CANBUS_ID_WAKEUP_A7:
+		mode = PM_WAKEUP_CANBUS_MODE_WAKEUP_A7;
+		break;
+	default :
+		mode = PM_WAKEUP_CANBUS_MODE_GOTO_SLEEP;
+	}
+	return mode;
 }

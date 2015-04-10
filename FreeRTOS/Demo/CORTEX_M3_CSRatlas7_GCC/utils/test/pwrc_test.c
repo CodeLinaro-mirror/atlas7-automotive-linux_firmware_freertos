@@ -77,6 +77,7 @@ static portBASE_TYPE powermodecmd( char *pcWriteBuffer,
 	}
 
 	DebugMsg("power mode is: %x\r\n", type);
+	portDISABLE_INTERRUPTS();
 	switch (type)
 	{
 	case ACTIVE:

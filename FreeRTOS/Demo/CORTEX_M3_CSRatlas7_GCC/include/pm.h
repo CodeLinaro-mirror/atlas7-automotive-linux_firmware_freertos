@@ -50,6 +50,11 @@ enum {
 #define PM_ARG_QSPI_REG_DELAY_LINE	(PM_PARAM_ADDR + 0x10)
 #define PM_ARG_LAST_OFFSET		0x3C /* Could not exceed */
 
+/* The canbus wake up mode for pm*/
+#define PM_WAKEUP_CANBUS_MODE_GOTO_SLEEP	(0x0)
+#define PM_WAKEUP_CANBUS_MODE_WAKEUP_M3		(0x1)
+#define PM_WAKEUP_CANBUS_MODE_WAKEUP_A7		(0x2)
+
 int pm_check_boot_mode(void);
 int pm_check_wakeup_source(void);
 void pm_clear_wakeup_source(u32 val);
