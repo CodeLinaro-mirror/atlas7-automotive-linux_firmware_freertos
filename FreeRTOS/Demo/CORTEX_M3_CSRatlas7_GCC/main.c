@@ -134,7 +134,7 @@ void Main(void)
 	/* Setup the ports used by the demo and the clock. */
 	prvSetupHardware();
 
-	DebugMsg("FreeRTOS main entry\r\n");
+	DebugMsg("\r\nFreeRTOS main entry\r\n");
 
 	vTaskRemoteprocCreate();
 
