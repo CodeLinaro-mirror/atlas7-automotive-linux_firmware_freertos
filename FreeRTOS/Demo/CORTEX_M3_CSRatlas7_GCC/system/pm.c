@@ -271,6 +271,9 @@ void __on_spram goto_power_saving_mode(int pm_level)
 
 	noc_clk_reconnect_and_no_wait();
 
+	/* Reset can listener before sleep */
+	pm_reset_module(PWRC_RTC_SW_RESTC_CAN_LIST0_RESET);
+
 	/* Reset Power ON Status Register */
 	pm_clear_wakeup_source(0xFFFFFFFF);
 
