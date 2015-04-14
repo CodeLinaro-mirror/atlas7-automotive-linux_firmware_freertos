@@ -87,6 +87,12 @@ int __on_retain pm_check_wakeup_source(void)
 	return PM_WAKE_COLD_BOOT;
 }
 
+void __on_retain pm_reset_module(u32 val)
+{
+	iobridge_register_write(A7DA_PWRC_RTC_SW_RSTC_CLR, val);
+	iobridge_register_write(A7DA_PWRC_RTC_SW_RSTC_SET, val);
+}
+
 void __on_retain pm_clear_wakeup_source(u32 val)
 {
 	u32 reg = iobridge_register_read(A7DA_PWRC_PON_STATUS);
