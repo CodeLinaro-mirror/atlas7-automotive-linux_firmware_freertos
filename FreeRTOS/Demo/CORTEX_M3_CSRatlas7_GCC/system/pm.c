@@ -194,8 +194,11 @@ void __on_retain wake_up_entry(void)
 		cret = CAN_Resume();
 
 		/* Noting todo, back to sleep */
-		if (cret == PM_WAKEUP_CANBUS_MODE_GOTO_SLEEP)
+		if (cret == PM_WAKEUP_CANBUS_MODE_GOTO_SLEEP) {
+			/* Reset CAN listener*/
+			pm_reset_module(PWRC_RTC_SW_RESTC_CAN_LIST0_RESET);
 			m3_sw_power_off();
+		}
 		/* Need A7 to support */
 		else if (cret == PM_WAKEUP_CANBUS_MODE_WAKEUP_A7 ||
 			(cret == PM_WAKEUP_CANBUS_MODE_WAKEUP_M3 &&
