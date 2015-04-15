@@ -805,6 +805,9 @@ portCHAR __on_retain CAN_Resume(void)
 	if(PWRC_CAN_PRE_WAKEUP_MODE_M3PD & pwrc_can_status)
 		return PM_WAKEUP_CANBUS_MODE_WAKEUP_A7;
 
+	/* Need clear the canbus interrupt status*/
+	SOC_REG(A7DA_CANBUS0_INT_STATUS) = CANMOD3_INT_MASK;
+
 	rx_ctl = SOC_REG(A7DA_CANBUS0_RX_BUF0_CTRL);
 	if(rx_ctl & A7DA_CANBUS_RX_CTRL_IDE)
 		rx_id = SOC_REG(A7DA_CANBUS0_RX_BUF0_IDE) >> 3;
