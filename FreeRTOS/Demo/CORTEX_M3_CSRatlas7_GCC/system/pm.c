@@ -197,6 +197,8 @@ void __on_retain wake_up_entry(void)
 		if (cret == PM_WAKEUP_CANBUS_MODE_GOTO_SLEEP) {
 			/* Reset CAN listener*/
 			pm_reset_module(PWRC_RTC_SW_RESTC_CAN_LIST0_RESET);
+			/* Reset Power ON Status Register */
+			pm_clear_wakeup_source(0xFFFFFFFF);
 			m3_sw_power_off();
 		}
 		/* Need A7 to support */
