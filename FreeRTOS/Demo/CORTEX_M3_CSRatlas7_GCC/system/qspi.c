@@ -507,8 +507,6 @@ void __on_retain qspi_enable_xip_from_wakeup(void)
 
 	/* Enable XOTF */
 	SOC_REG(A7DA_QSPI_XOTF_EN) |= QSPI_XOTF_ACTIVATED;
-
-	us_wait(10);
 }
 
 void __on_spram qspi_boost(void)
