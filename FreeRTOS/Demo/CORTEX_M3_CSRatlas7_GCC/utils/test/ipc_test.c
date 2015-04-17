@@ -16,7 +16,9 @@
 #include "io.h"
 #include "debug.h"
 #include "soc_clkc.h"
+#include "soc_irq.h"
 #include "soc_ipc.h"
+#include "core_cm3.h"
 #include "soc_kas.h"
 
 
@@ -32,6 +34,16 @@ void INT_IPC_TRGT2_INIT0_INTR1_Handler(void)
 	reg = SOC_REG(A7DA_IPC_TRGT2_INIT0_1);
 	/* mask compiler warning */
 	reg = reg;
+}
+
+/* A7_NS to M3 Interrupt#2 Handler */
+void INT_IPC_TRGT2_INIT1_INTR2_Handler(void)
+{
+	u32 reg;
+	/* read register to clear the interrupt */
+	reg = SOC_REG(A7DA_IPC_TRGT2_INIT1_2);
+	reg = reg; /* remove complier warning */
+	LOG("INT_IPC_TRGT2_INIT1_INTR2_Handler Unhandled!\n");
 }
 
 void INT_IPC_TRGT2_INIT3_INTR1_Handler(void)
@@ -72,6 +84,16 @@ static portBASE_TYPE ipccmd( char *pcWriteBuffer,
 			const char *pcCommandString )
 {
 	DebugMsg( "start m3-a7 ipc test\r\n" );
+
+	/* Setup IPC interrupts' priority */
+	NVIC_SetPriority(INT_IPC_TRGT2_INIT0_INTR1_IRQn, 0x1);
+	NVIC_SetPriority(INT_IPC_TRGT2_INIT1_INTR2_IRQn, 0x1);
+
+	/* enable ipc irq from m3 side */
+	NVIC_EnableIRQ(INT_IPC_TRGT2_INIT0_INTR1_IRQn);
+	NVIC_EnableIRQ(INT_IPC_TRGT2_INIT1_INTR2_IRQn);
+
+
 	SOC_REG(A7DA_IPC_TRGT0_INIT2_1) = 0x1;
 	vTaskDelay( 1 );
 	SOC_REG(A7DA_IPC_TRGT0_INIT2_2) = 0x1;
@@ -93,6 +115,15 @@ static portBASE_TYPE ipckascmd( char *pcWriteBuffer,
 	DebugMsg( "start m3-kas ipc test\r\n" );
 
 	kas_ipc_test_state = 0;
+
+	/* Setup IPC interrupts' priority */
+	NVIC_SetPriority(INT_IPC_TRGT2_INIT3_INTR1_IRQn, 0x1);
+	NVIC_SetPriority(INT_IPC_TRGT2_INIT3_INTR2_IRQn, 0x1);
+
+	/* enable ipc irq in m3 side */
+	NVIC_EnableIRQ(INT_IPC_TRGT2_INIT3_INTR1_IRQn);
+	NVIC_EnableIRQ(INT_IPC_TRGT2_INIT3_INTR2_IRQn);
+
 	prvSetupKas();
 
 	DebugMsg( "end m3-kas ipc test\r\n" );

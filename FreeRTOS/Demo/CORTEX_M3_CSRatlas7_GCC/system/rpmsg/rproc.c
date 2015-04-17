@@ -373,16 +373,6 @@ void INT_IPC_TRGT2_INIT1_INTR1_Handler(void)
 	xSemaphoreGiveFromISR(rproc->xSemaphore, &xHigherPriorityTaskWoken);
 }
 
-/* A7_NS to M3 Interrupt#2 Handler */
-void INT_IPC_TRGT2_INIT1_INTR2_Handler(void)
-{
-	u32 reg;
-	/* read register to clear the interrupt */
-	reg = SOC_REG(A7DA_IPC_TRGT2_INIT1_2);
-	reg = reg; /* remove complier warning */
-	LOG("INT_IPC_TRGT2_INIT1_INTR2_Handler Unhandled!\n");
-}
-
 static int rproc_init_rsc(struct rproc *rproc)
 {
 	u32 index = 0, offset = 0;
@@ -671,6 +661,7 @@ int vTaskRemoteprocCreate(void)
 		goto failed;
 	}
 
+	NVIC_SetPriority(INT_IPC_TRGT2_INIT1_INTR1_IRQn, 0x1);
 	NVIC_EnableIRQ(INT_IPC_TRGT2_INIT1_INTR1_IRQn);
 
 	ret = xTaskCreate(prvRemoteprocTask, "rproc", M3_RPROC_STACK_SIZE,
