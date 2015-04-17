@@ -31,17 +31,15 @@
 
 void check_and_boost_indep_mode(void)
 {
-	u32 wakes_rc, boot_mode;
+	u32 wake_src, boot_mode;
 
-	wakes_rc = pm_check_wakeup_source();
-	if (wakes_rc != PM_WAKE_COLD_BOOT)
+	wake_src = pm_check_wakeup_source();
+	if (PM_WAKE_WARM_BOOT == wake_src || PM_WAKE_CAN == wake_src)
 		return;
 
 	boot_mode = pm_check_boot_mode();
-	if (boot_mode != PM_BOOT_INDEPENDENT)
-		return;
-
-	qspi_boost();
+	if (PM_BOOT_INDEPENDENT == boot_mode)
+		qspi_boost();
 }
 
 /*-----------------------------------------------------------*/

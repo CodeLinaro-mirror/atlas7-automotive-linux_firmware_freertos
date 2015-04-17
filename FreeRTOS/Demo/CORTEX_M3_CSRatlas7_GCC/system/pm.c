@@ -41,48 +41,27 @@ int __on_retain pm_check_boot_mode(void)
 	u32 val;
 	val = SOC_REG(PWRC_RESET_LATCH_REG);
 	/* The Reset Latch is invalid, treat as dependent mode */
-	if ((val >> 16) != RESET_LATCH_FLAG ||
-		(val & BIT4) == 0)
-		return PM_BOOT_DEPENDENT;
-	return PM_BOOT_INDEPENDENT;
+	if (val & BIT4)
+		return PM_BOOT_INDEPENDENT;
+	return PM_BOOT_DEPENDENT;
 }
 
 int __on_retain pm_check_wakeup_source(void)
 {
 	u32 val = iobridge_register_read(A7DA_PWRC_PON_STATUS);
 
-	if (val & PWRC_PON_A7_WARM_RST_BOOT)
-		return PM_WAKE_A7_WARM_RST;
-	else if (val & PWRC_PON_M3_WDOG_BOOT)
-		return PM_WAKE_M3_WDOG;
-	else if (val & PWRC_PON_A7_WDOG_HW_BOOT)
-		return PM_WAKE_A7_WDOG_HW;
-	else if (val & PWRC_PON_A7_WDOG_SW_BOOT)
-		return PM_WAKE_A7_WDOG_SW;
-	else if (val & PWRC_PON_CAN_BOOT)
+	if (val & PWRC_PON_CAN_BOOT)
 		return PM_WAKE_CAN;
-	else if (val & PWRC_PON_GNSS_BOOT)
-		return PM_WAKE_GNSS;
-	else if (val & PWRC_PON_RTC_RST_BOOT)
-		return PM_WAKE_RTC_RST;
-	else if (val & PWRC_PON_X_GPIO_3_BOOT)
-		return PM_WAKE_XGPIO3;
-	else if (val & PWRC_PON_X_GPIO_2_BOOT)
-		return PM_WAKE_XGPIO2;
-	else if (val & PWRC_PON_X_GPIO_1_BOOT)
-		return PM_WAKE_XGPIO1;
-	else if (val & PWRC_PON_X_GPIO_0_BOOT)
-		return PM_WAKE_XGPIO0;
-	else if (val & PWRC_PON_RTC_ALARM1_BOOT)
-		return PM_WAKE_RTC_ALARM1;
-	else if (val & PWRC_PON_RTC_ALARM0_BOOT)
-		return PM_WAKE_RTC_ALARM0;
-	else if (val & PWRC_PON_EXT_ON_BOOT)
-		return PM_WAKE_EXT_ON;
-	else if (val & PWRC_PON_ON_KEY_BOOT)
-		return PM_WAKE_ON_KEY;
-	else if (val & PWRC_PON_WARM_BOOT)
+
+	if (val & PWRC_PON_A7_WARM_RST_BOOT) {
+		if (val & (PWRC_PON_A7_WARM_RST_BOOT |
+			PWRC_PON_M3_WDOG_BOOT |
+			PWRC_PON_A7_WDOG_HW_BOOT |
+			PWRC_PON_A7_WDOG_SW_BOOT))
+			return PM_WAKE_WDOG;
+
 		return PM_WAKE_WARM_BOOT;
+	}
 
 	return PM_WAKE_COLD_BOOT;
 }
@@ -328,3 +307,5 @@ void INT_IPC_TRGT2_INIT0_INTR2_Handler(void)
 
 	portENABLE_INTERRUPTS();
 }
+
+
