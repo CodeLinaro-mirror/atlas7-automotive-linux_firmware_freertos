@@ -278,7 +278,6 @@ CAN_HANDLE* CAN_Init( unsigned uPortNum,
 
 	pCanHandle->RxChannelSemaphore = NULL;
 	pCanHandle->RxChannelSemaphore = xSemaphoreCreateMutex();
-
 	if( !pCanHandle->RxChannelSemaphore )
 	{
 		DebugZone( ZONE_CAN_ERROR,
@@ -308,6 +307,7 @@ CAN_HANDLE* CAN_Init( unsigned uPortNum,
 		return 0;
 	}
 
+	pCanHandle->xCanISTHandle = NULL;
 	if( uPortNum == CAN_PORT0 )
 	{
 		g_SemaphoreIntrHandle0 = NULL;
@@ -336,6 +336,60 @@ CAN_HANDLE* CAN_Init( unsigned uPortNum,
 				pCanHandle, tskIDLE_PRIORITY + 2, &pCanHandle->xCanISTHandle );
 	}
 	return pCanHandle;
+}
+
+portCHAR CAN_Deinit( CAN_HANDLE* pCanHandle )
+{
+	UINT32 n;
+
+	if( !pCanHandle )
+	{
+		/* Can't do much without this */
+		DebugZone( ZONE_CAN_ERROR,
+			( "ERR: CAN_Deinit can't find pCanHandle!\r\n" ) );
+		return CAN_ERR;
+	}
+
+	/* Disable interrupt */
+	if( CAN_PORT0 == pCanHandle->can_port_num )
+	{
+		NVIC_DisableIRQ( INT_CBUS0_IRQn );
+		if( !g_SemaphoreIntrHandle0 )
+			vSemaphoreDelete( g_SemaphoreIntrHandle0 );
+	}
+
+	if( CAN_PORT1 == pCanHandle->can_port_num )
+	{
+		NVIC_DisableIRQ( INT_CBUS1_IRQn );
+		if( !g_SemaphoreIntrHandle1 )
+			vSemaphoreDelete( g_SemaphoreIntrHandle1 );
+	}
+
+	/* Delete IST*/
+	if( !pCanHandle->xCanISTHandle )
+		vTaskDelete( pCanHandle->xCanISTHandle );
+
+	/* Free resources */
+	if( !pCanHandle->pmod3_can )
+		vPortFree( pCanHandle->pmod3_can );
+
+	if( !pCanHandle->RxChannelSemaphore )
+		vSemaphoreDelete( pCanHandle->RxChannelSemaphore );
+
+	/* Delete receive queue */
+	for( n = 0; n < CANmod3_RX_MAILBOX; n++ )
+	{
+		if( ( void* )0 != pCanHandle->RxChannels[n] )
+		{
+			vQueueDelete( pCanHandle->RxChannels[n] );
+			pCanHandle->RxChannels[n] = ( void* )0;
+		}
+	}
+
+	if( !pCanHandle )
+		vPortFree( pCanHandle );
+
+	return CAN_OK;
 }
 
 portCHAR CAN_Start(CAN_HANDLE* pCanHandle, UINT32 WorkMode)

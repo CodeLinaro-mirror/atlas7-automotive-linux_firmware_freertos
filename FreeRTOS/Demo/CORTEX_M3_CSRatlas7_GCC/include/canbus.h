@@ -163,6 +163,8 @@ CAN_HANDLE* CAN_Init(unsigned uPortNum,
 				UINT8 basic_can_rx_mb,
 				UINT8 basic_can_tx_mb);
 
+portCHAR CAN_Deinit( CAN_HANDLE* pCanHandle );
+
 portCHAR CAN_Start(CAN_HANDLE* pCanHandle,UINT32 WorkMode);
 
 portCHAR CAN_Stop(CAN_HANDLE* pCanHandle);
