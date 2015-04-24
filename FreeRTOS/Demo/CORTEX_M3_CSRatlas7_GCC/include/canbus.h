@@ -150,6 +150,7 @@ typedef struct _CAN_HANDLE
 
 	xSemaphoreHandle	RxChannelSemaphore;
 	volatile xQueueHandle	RxChannels[CANmod3_RX_MAILBOX];
+	xTaskHandle		xCanISTHandle;
 
 	canmod3_instance_t 	*pmod3_can;
 }CAN_HANDLE, *PCAN_HANDLE;

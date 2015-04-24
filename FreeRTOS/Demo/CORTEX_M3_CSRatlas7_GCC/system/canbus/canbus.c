@@ -319,21 +319,21 @@ CAN_HANDLE* CAN_Init( unsigned uPortNum,
 			return 0;
 		}
 		xTaskCreate( CAN0_vHandlerTask, 0, configMINIMAL_STACK_SIZE,
-				pCanHandle, tskIDLE_PRIORITY + 2, NULL );
+				pCanHandle, tskIDLE_PRIORITY + 2, &pCanHandle->xCanISTHandle );
 	}
 
 	if( uPortNum == CAN_PORT1 )
 	{
 		g_SemaphoreIntrHandle1 = NULL;
 		g_SemaphoreIntrHandle1 = xSemaphoreCreateBinary();
-		if (g_SemaphoreIntrHandle1 == NULL)
+		if ( !g_SemaphoreIntrHandle1 )
 		{
 			DebugZone( ZONE_CAN_ERROR,
 					( "ERR: xSemaphoreCreateBinary failed in CAN_Init!\r\n" ) );
 			return 0;
 		}
 		xTaskCreate( CAN1_vHandlerTask, 0, configMINIMAL_STACK_SIZE,
-				pCanHandle, tskIDLE_PRIORITY + 2, NULL );
+				pCanHandle, tskIDLE_PRIORITY + 2, &pCanHandle->xCanISTHandle );
 	}
 	return pCanHandle;
 }
