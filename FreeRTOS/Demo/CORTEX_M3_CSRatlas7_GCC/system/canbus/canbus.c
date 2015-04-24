@@ -355,7 +355,7 @@ portCHAR CAN_Start(CAN_HANDLE* pCanHandle, UINT32 WorkMode)
 	CANmod3_Start(pCanHandle->pmod3_can);
 	taskEXIT_CRITICAL();
 
-	return CANmod3_OK;
+	return CAN_OK;
 }
 
 
@@ -367,7 +367,7 @@ portCHAR CAN_Stop(CAN_HANDLE* pCanHandle)
 	CANmod3_Stop(pCanHandle->pmod3_can);
 	taskEXIT_CRITICAL();
 
-	return CANmod3_OK;
+	return CAN_OK;
 }
 
 
@@ -377,7 +377,7 @@ portCHAR  CAN_ReConfigCoreInRunning(CAN_HANDLE* pCanHandle, UINT32 cfg)
 	CANmod3_SetConfigReg(pCanHandle->pmod3_can, cfg);
 	taskEXIT_CRITICAL();
 
-	return CANmod3_OK;
+	return CAN_OK;
 }
 
 xQueueHandle CAN_ReceiveQueueCreate( CAN_HANDLE* pCanHandle,
@@ -535,7 +535,7 @@ portCHAR CAN_Send(CAN_HANDLE* pCanHandle,
 			UINT8 n,
 			UINT32 bSst)	/* Single Shot Transmission */
 {
-	char retv = CANmod3_OK;
+	char retv = CAN_OK;
 	CANmod3_MSGOBJECT Mod3Msg;
 
 	ASSERT(n < CANmod3_RX_MAILBOX);
@@ -789,7 +789,7 @@ portCHAR CAN_Suspend( CAN_HANDLE* pCanHandle, PCAN_FILTEROBJECT pFilter )
 	set_pwrc_register(PWRC_OFFSET_TRIGGER_EN_SET, (0x8<<6) | (0x1<<10) );
 	set_pwrc_register(PWRC_OFFSET_RTC_CAN_CTRL, 0x1 | (0x1<<22) | (0x1<<26)| (0x1<<27));
 	*/
-	return CANmod3_OK;
+	return CAN_OK;
 }
 
 /*
