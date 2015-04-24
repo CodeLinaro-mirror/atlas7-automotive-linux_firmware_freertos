@@ -20,6 +20,8 @@
 #include "soc_gpio.h"
 #include "soc_iobridge.h"
 
+#include "misclib.h"
+
 #include "core_cm3.h"
 #include "CANmod3.h"
 #include "canbus.h"
@@ -251,40 +253,49 @@ is only used when bitRate == CANmod3_SPEED_MANUAL
 *
 *  @return  Returns the pointer to CAN_HANDLE.
 */
-CAN_HANDLE* CAN_Init(unsigned uPortNum,
+CAN_HANDLE* CAN_Init( unsigned uPortNum,
 			UINT32 bitRate,
 			PCAN_CONFIG_REG pcan_config,
 			UINT8 basic_can_rx_mb,
-			UINT8 basic_can_tx_mb)
+			UINT8 basic_can_tx_mb )
 {
 	UINT32 n;
-	CAN_HANDLE* pCanHandle =(CAN_HANDLE*)pvPortMalloc(sizeof(CAN_HANDLE));
+	CAN_HANDLE* pCanHandle =( CAN_HANDLE* )pvPortMalloc( sizeof( CAN_HANDLE ) );
 
-	if(NULL != pCanHandle)
+	if( !pCanHandle )
 	{
-		pCanHandle->can_port_num = uPortNum;
-
-		for(n = 0; n < CANmod3_RX_MAILBOX; n++)
-			pCanHandle->RxChannels[n] = (void*)0;
-
-		pCanHandle->RxChannelSemaphore = NULL;
-
-		pCanHandle->RxChannelSemaphore = xSemaphoreCreateMutex();
-
-		if( NULL == pCanHandle->RxChannelSemaphore )
-		{
-			DebugZone( ZONE_CAN_ERROR, ("ERR: xSemaphoreCreateMutex failed in CAN_Init!\r\n") );
-			return 0;
-		}
-
-		pCanHandle->pmod3_can = (canmod3_instance_t*)pvPortMalloc(sizeof(canmod3_instance_t));
-		if(NULL == pCanHandle->pmod3_can)
-			return 0;
-	}
-	else
+		DebugZone( ZONE_CAN_ERROR,
+			( "ERR: allocating memroy for pCanHandle failed in CAN_Init!\r\n" ) );
 		return 0;
+	}
 
-	if( CANmod3_OK == CANmod3_Init( pCanHandle->pmod3_can,
+	memset( pCanHandle, 0, sizeof( CAN_HANDLE ) );
+
+	pCanHandle->can_port_num = uPortNum;
+
+	for( n = 0; n < CANmod3_RX_MAILBOX; n++ )
+		pCanHandle->RxChannels[n] = ( void* )0;
+
+	pCanHandle->RxChannelSemaphore = NULL;
+	pCanHandle->RxChannelSemaphore = xSemaphoreCreateMutex();
+
+	if( !pCanHandle->RxChannelSemaphore )
+	{
+		DebugZone( ZONE_CAN_ERROR,
+			( "ERR: xSemaphoreCreateMutex failed in CAN_Init!\r\n" ) );
+		return 0;
+	}
+
+	pCanHandle->pmod3_can = ( canmod3_instance_t* )pvPortMalloc( sizeof( canmod3_instance_t ) );
+	if( !pCanHandle->pmod3_can )
+	{
+		DebugZone( ZONE_CAN_ERROR,
+			( "ERR: allocating memroy for pmod3_can failed in CAN_Init!\r\n" ) );
+		return 0;
+	}
+	memset( pCanHandle->pmod3_can, 0, sizeof( canmod3_instance_t ) );
+
+	if( CANmod3_OK != CANmod3_Init( pCanHandle->pmod3_can,
 					uPortNum,
 					bitRate,
 					pcan_config,
@@ -292,32 +303,39 @@ CAN_HANDLE* CAN_Init(unsigned uPortNum,
 					basic_can_tx_mb		/* Number of Basid CAN tx mailboxes */
 					))
 	{
-		if( uPortNum == CAN_PORT0 )
-		{
-			g_SemaphoreIntrHandle0 = xSemaphoreCreateBinary();
-			if (g_SemaphoreIntrHandle0 == NULL)
-			{
-				DebugZone( ZONE_CAN_ERROR, ("ERR: xSemaphoreCreateBinary failed in CAN_Init!\r\n") );
-				return 0;
-			}
-			xTaskCreate( CAN0_vHandlerTask, 0, configMINIMAL_STACK_SIZE,
-					pCanHandle, tskIDLE_PRIORITY + 2, NULL );
-		}
-
-		if( uPortNum == CAN_PORT1 )
-		{
-			g_SemaphoreIntrHandle1 = xSemaphoreCreateBinary();
-			if (g_SemaphoreIntrHandle1 == NULL)
-			{
-				DebugZone( ZONE_CAN_ERROR, ("ERR: xSemaphoreCreateBinary failed in CAN_Init!\r\n") );
-				return 0;
-			}
-			xTaskCreate( CAN1_vHandlerTask, 0, configMINIMAL_STACK_SIZE,
-					pCanHandle, tskIDLE_PRIORITY + 2, NULL );
-		}
-		return pCanHandle;
+		DebugZone( ZONE_CAN_ERROR,
+				( "ERR: CANmod3_Init failed in CAN_Init!\r\n" ) );
+		return 0;
 	}
-	return 0;
+
+	if( uPortNum == CAN_PORT0 )
+	{
+		g_SemaphoreIntrHandle0 = NULL;
+		g_SemaphoreIntrHandle0 = xSemaphoreCreateBinary();
+		if( !g_SemaphoreIntrHandle0 )
+		{
+			DebugZone( ZONE_CAN_ERROR,
+					("ERR: xSemaphoreCreateBinary failed in CAN_Init!\r\n" ) );
+			return 0;
+		}
+		xTaskCreate( CAN0_vHandlerTask, 0, configMINIMAL_STACK_SIZE,
+				pCanHandle, tskIDLE_PRIORITY + 2, NULL );
+	}
+
+	if( uPortNum == CAN_PORT1 )
+	{
+		g_SemaphoreIntrHandle1 = NULL;
+		g_SemaphoreIntrHandle1 = xSemaphoreCreateBinary();
+		if (g_SemaphoreIntrHandle1 == NULL)
+		{
+			DebugZone( ZONE_CAN_ERROR,
+					( "ERR: xSemaphoreCreateBinary failed in CAN_Init!\r\n" ) );
+			return 0;
+		}
+		xTaskCreate( CAN1_vHandlerTask, 0, configMINIMAL_STACK_SIZE,
+				pCanHandle, tskIDLE_PRIORITY + 2, NULL );
+	}
+	return pCanHandle;
 }
 
 portCHAR CAN_Start(CAN_HANDLE* pCanHandle, UINT32 WorkMode)
