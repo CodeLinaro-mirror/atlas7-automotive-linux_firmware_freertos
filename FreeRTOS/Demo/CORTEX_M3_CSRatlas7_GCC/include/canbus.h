@@ -182,6 +182,8 @@ portCHAR CAN_ReceiveQueueReConfig(CAN_HANDLE* pCanHandle,
 
 portCHAR CAN_StopReceiveQueue(CAN_HANDLE* pCanHandle, UINT8 n);
 
+portCHAR CAN_DeleteReceiveQueue(CAN_HANDLE* pCanHandle, UINT8 n);
+
 portCHAR CAN_Send(CAN_HANDLE* pCanHandle,
 				PCAN_MSGOBJECT pMsg,
 				UINT8 n,

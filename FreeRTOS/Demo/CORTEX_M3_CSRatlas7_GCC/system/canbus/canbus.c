@@ -584,6 +584,39 @@ portCHAR CAN_StopReceiveQueue(CAN_HANDLE* pCanHandle, UINT8 n)
 	return retv;
 }
 
+portCHAR CAN_DeleteReceiveQueue(CAN_HANDLE* pCanHandle, UINT8 n)
+{
+	UINT8 mob;
+
+	ASSERT(n < CANmod3_RX_MAILBOX);
+
+	if(pCanHandle->RxChannels[n] == (void*)0)
+	{
+		return CAN_INVALID_MAILBOX;
+	}
+
+	taskENTER_CRITICAL();
+	/* full can */
+	if(n < CANmod3_RX_MAILBOX - pCanHandle->pmod3_can->basic_can_rx_mb)
+	{
+		vQueueDelete( pCanHandle->RxChannels[n] );
+		pCanHandle->RxChannels[n] = ( void* )0;
+	}
+	else
+	{
+		vQueueDelete( pCanHandle->RxChannels[n] );
+		for(mob = CANmod3_RX_MAILBOX - pCanHandle->pmod3_can->basic_can_rx_mb;
+			mob < CANmod3_RX_MAILBOX;
+			mob++)
+		{
+			pCanHandle->RxChannels[mob] = (void *)0;
+		}
+	}
+
+	taskEXIT_CRITICAL();
+	return CAN_OK;
+}
+
 portCHAR CAN_Send(CAN_HANDLE* pCanHandle,
 			PCAN_MSGOBJECT pMsg,
 			UINT8 n,
