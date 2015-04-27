@@ -354,26 +354,26 @@ portCHAR CAN_Deinit( CAN_HANDLE* pCanHandle )
 	if( CAN_PORT0 == pCanHandle->can_port_num )
 	{
 		NVIC_DisableIRQ( INT_CBUS0_IRQn );
-		if( !g_SemaphoreIntrHandle0 )
+		if( g_SemaphoreIntrHandle0 )
 			vSemaphoreDelete( g_SemaphoreIntrHandle0 );
 	}
 
 	if( CAN_PORT1 == pCanHandle->can_port_num )
 	{
 		NVIC_DisableIRQ( INT_CBUS1_IRQn );
-		if( !g_SemaphoreIntrHandle1 )
+		if( g_SemaphoreIntrHandle1 )
 			vSemaphoreDelete( g_SemaphoreIntrHandle1 );
 	}
 
 	/* Delete IST*/
-	if( !pCanHandle->xCanISTHandle )
+	if( pCanHandle->xCanISTHandle )
 		vTaskDelete( pCanHandle->xCanISTHandle );
 
 	/* Free resources */
-	if( !pCanHandle->pmod3_can )
+	if( pCanHandle->pmod3_can )
 		vPortFree( pCanHandle->pmod3_can );
 
-	if( !pCanHandle->RxChannelSemaphore )
+	if( pCanHandle->RxChannelSemaphore )
 		vSemaphoreDelete( pCanHandle->RxChannelSemaphore );
 
 	/* Delete receive queue */
@@ -386,7 +386,7 @@ portCHAR CAN_Deinit( CAN_HANDLE* pCanHandle )
 		}
 	}
 
-	if( !pCanHandle )
+	if( pCanHandle )
 		vPortFree( pCanHandle );
 
 	return CAN_OK;
