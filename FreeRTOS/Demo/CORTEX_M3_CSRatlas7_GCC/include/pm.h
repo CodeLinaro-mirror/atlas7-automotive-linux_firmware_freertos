@@ -26,6 +26,16 @@ enum {
 	PM_FORCE_SHUTDOWN,
 };
 
+enum {
+	PM_CAN_PARTIAL = 0,
+	PM_CAN_WAKEUP_LISTENER,
+	PM_CAN_WAKEUP_CONTROLLER0,
+	PM_CAN_WAKEUP_CONTROLLER1,
+	PM_CAN_WAKEUP_CONTROLLER0_OR_1,
+	PM_CAN_WAKEUP_TRANSCEIVER0,
+	PM_CAN_WAKEUP_TRANSCEIVER1,
+};
+
 /* The DDRM valid flag for M3 dependent wakeup */
 #define M3_WAKEUP_FLAG_VALID		0x5F8C6D3E
 
@@ -46,5 +56,5 @@ int pm_check_boot_mode(void);
 int pm_check_wakeup_source(void);
 void pm_clear_wakeup_source(u32 val);
 void goto_power_saving_mode(int pm_level);
-
+void pm_enable_can_wakup( u32 type );
 #endif /* __PM_H__ */

@@ -135,6 +135,60 @@ static void __on_spram noc_clk_disconnect(void)
 					PWRC_NOC_DRAMT_IDLE));
 }
 
+void pm_enable_can_wakup( u32 type )
+{
+	switch (type)
+	{
+	case PM_CAN_PARTIAL:
+		iobridge_register_write( A7DA_PWRC_RTC_CAN_CTRL,
+				PWRC_CAN_WAKEUP_EN );
+		break;
+	case PM_CAN_WAKEUP_LISTENER:
+		iobridge_register_write(A7DA_PWRC_RTC_CAN_CTRL,
+				PWRC_CAN_LIST0_EN |
+				PWRC_CAN_PRE_WAKEUP_CAN0 |
+				PWRC_CAN_PRE_WAKEUP_MODE_M3PD |
+				PWRC_CAN_WAKEUP_EN);
+		break;
+	case PM_CAN_WAKEUP_CONTROLLER0:
+		iobridge_register_write(A7DA_PWRC_RTC_CAN_CTRL,
+				PWRC_CAN_LIST0_EN |
+				PWRC_CAN_PRE_WAKEUP_CAN0 |
+				PWRC_CAN_WAKEUP_EN);
+		break;
+	case PM_CAN_WAKEUP_CONTROLLER1:
+		iobridge_register_write(A7DA_PWRC_RTC_CAN_CTRL,
+				PWRC_CAN_LIST1_EN |
+				PWRC_CAN_PRE_WAKEUP_CAN1 |
+				PWRC_CAN_CAN0_SEL_TRANSCEIVER_1 |
+				PWRC_CAN_WAKEUP_EN);
+		break;
+	case PM_CAN_WAKEUP_CONTROLLER0_OR_1:
+		iobridge_register_write(A7DA_PWRC_RTC_CAN_CTRL,
+				PWRC_CAN_LIST0_EN | PWRC_CAN_LIST1_EN |
+				PWRC_CAN_PRE_WAKEUP_CAN0 |
+				PWRC_CAN_PRE_WAKEUP_CAN1 |
+				PWRC_CAN_PRE_WAKEUP_MODE_M3PD |
+				PWRC_CAN_WAKEUP_EN);
+		break;
+	case PM_CAN_WAKEUP_TRANSCEIVER0:
+		iobridge_register_write(A7DA_PWRC_RTC_CAN_CTRL,
+				PWRC_CAN_PRE_WAKEUP_TRANSCEIVER |
+				PWRC_CAN_WAKEUP_EN |
+				PWRC_CAN_PRE_WAKEUP_MODE_M3PD);
+		break;
+	case PM_CAN_WAKEUP_TRANSCEIVER1:
+		iobridge_register_write(A7DA_PWRC_RTC_CAN_CTRL,
+				PWRC_CAN_PRE_WAKEUP_TRANSCEIVER |
+				PWRC_CAN_EXT_IRQ_CONNECT_CAN1 |
+				PWRC_CAN_WAKEUP_EN |
+				PWRC_CAN_CAN0_SEL_TRANSCEIVER_1);
+		break;
+	default:
+		DebugMsg( "can not support such type.\r\n" );
+	}
+}
+
 void __on_retain m3_wakeup_a7(void)
 {
 	u32 reg;
@@ -202,7 +256,6 @@ void __on_retain wake_up_entry(void)
 		:"r"(MEM(PM_ARG_BOOT_ENTRY))
 		: "r3"
 	);
-
 }
 
 /* power-off without retention */
