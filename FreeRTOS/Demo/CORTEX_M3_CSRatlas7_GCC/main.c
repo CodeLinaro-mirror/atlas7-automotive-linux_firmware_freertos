@@ -100,6 +100,9 @@ void prvSetupHardware( void )
 
 	atlas7_gpio_rtcm_init();
 	atlas7_uart_init(configCLI_BAUD_RATE, configSOC_IO_CLK);
+
+	/* Enable canbus wakeup */
+	pm_enable_can_wakup( PM_CAN_WAKEUP_CONTROLLER0 );
 }
 
 void enable_icache(void)
