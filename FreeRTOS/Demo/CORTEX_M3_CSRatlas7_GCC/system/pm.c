@@ -31,6 +31,9 @@
 #include "pm.h"
 #include "qspi.h"
 #include "canbus.h"
+#ifdef CONFIG_ENABLE_CANBUS_DEMO
+#include "utils/test/canbus_test_lib.h"
+#endif
 
 extern unsigned long _m3_rom_start_addr;
 
@@ -293,6 +296,10 @@ void __on_spram goto_power_saving_mode(int pm_level)
 		clkc_set_ddrm_idle();
 		memc_set_sleep_state();
 	}
+
+#ifdef CONFIG_ENABLE_CANBUS_DEMO
+	canbus_test_sleep();
+#endif
 
 	SOC_REG(PWRC_M3_WAKEUP_ADDR) = (u32)wake_up_entry;
 

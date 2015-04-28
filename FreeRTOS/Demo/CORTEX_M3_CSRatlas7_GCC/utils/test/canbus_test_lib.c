@@ -21,6 +21,18 @@ CAN_HANDLE*  pCan0Handle = NULL;
 CAN_HANDLE*  pCan1Handle = NULL;
 
 /*-----------------------------------------------------------*/
+void __on_spram canbus_test_sleep(void)
+{
+	CAN_FILTEROBJECT Filter;
+
+	Filter.amr.l = 0xffffffff;
+	Filter.acr.l = 0;
+	Filter.amcr_d.mask = 0xffff;
+	Filter.amcr_d.code = 0;
+
+	CAN_Suspend( pCan0Handle, &Filter, 0 );
+}
+
 bool canbus_test_init( int can0_clk, int can1_clk, int rx_full_num, int tx_full_num )
 {
 	if( !pCan0Handle )
