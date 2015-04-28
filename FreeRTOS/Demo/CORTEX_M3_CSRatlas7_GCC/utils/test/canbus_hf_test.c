@@ -48,10 +48,10 @@ static portBASE_TYPE prvCanBusHFTestInitCommand( char *pcWriteBuffer, size_t xWr
 	switch (clk)
 	{
 	case CAN_CLK_125k:
-		canbus_test_init(CAN_SPEED_40M_125K, CAN_SPEED_48M_125K);
+		canbus_hf_test_init(CAN_SPEED_40M_125K, CAN_SPEED_48M_125K);
 		break;
 	case CAN_CLK_1M:
-		canbus_test_init(CAN_SPEED_40M_1M, CAN_SPEED_48M_1M);
+		canbus_hf_test_init(CAN_SPEED_40M_1M, CAN_SPEED_48M_1M);
 		break;
 	default:
 		break;

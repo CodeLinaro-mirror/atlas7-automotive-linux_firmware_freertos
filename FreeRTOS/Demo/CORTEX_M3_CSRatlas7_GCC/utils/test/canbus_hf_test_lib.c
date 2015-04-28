@@ -497,7 +497,7 @@ void __on_spram can_sleep(void)
 	CAN_Suspend( pCan0Handle, &Filter, 0 );
 }
 
-bool canbus_test_init(int can0_clk, int can1_clk)
+bool canbus_hf_test_init(int can0_clk, int can1_clk)
 {
 	g_QueueRobust = xQueueCreate( 4, sizeof(int));
 	if ( g_QueueRobust == NULL )
