@@ -20,6 +20,7 @@
 #include "utils.h"
 #include "pm.h"
 #include "qspi.h"
+#include "canbus.h"
 
 #include "soc_clkc.h"
 #include "soc_timer.h"
@@ -29,6 +30,9 @@
 
 #include "debug.h"
 
+#ifdef CONFIG_ENABLE_CANBUS_DEMO
+#include "utils/test/canbus_demo_lib.h"
+#endif
 void check_and_boost_indep_mode(void)
 {
 	u32 wake_src, boot_mode;
@@ -103,6 +107,10 @@ void prvSetupHardware( void )
 
 	/* Enable canbus wakeup */
 	pm_enable_can_wakup( PM_CAN_WAKEUP_CONTROLLER0 );
+
+#ifdef CONFIG_ENABLE_CANBUS_DEMO
+	canbus_demo_start( CAN_SPEED_40M_125K, CAN_SPEED_48M_125K );
+#endif
 }
 
 void enable_icache(void)
