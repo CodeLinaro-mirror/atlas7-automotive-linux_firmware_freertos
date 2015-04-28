@@ -36,6 +36,11 @@ CFLAGS+=-D CONFIG_ENABLE_CANBUS_TEST
 OBJS += ${COMPILER}/canbus_test_lib.o
 
 # Objects for canbus HF test
+CFLAGS+=-D CONFIG_ENABLE_CANBUS_DEMO
+OBJS += ${COMPILER}/canbus_demo_lib.o
+OBJS += ${COMPILER}/canbus_demo.o
+
+# Objects for canbus HF test
 CFLAGS+=-D CONFIG_ENABLE_CANBUS_HF_TEST
 OBJS += ${COMPILER}/canbus_hf_test_lib.o
 OBJS += ${COMPILER}/canbus_hf_test.o
