@@ -208,7 +208,7 @@ portCHAR CAN_ArbTestFunction(CAN_HANDLE* pCanHandle0, PCAN_MSGOBJECT pMsg0,
 				CAN_HANDLE* pCanHandle1, PCAN_MSGOBJECT pMsg1,
 				UINT32 n, UINT32 bSst);
 
-portCHAR CAN_Suspend( CAN_HANDLE* pCanHandle, PCAN_FILTEROBJECT pFilter );
+portCHAR CAN_Suspend( CAN_HANDLE* pCanHandle, PCAN_FILTEROBJECT pFilter, UINT8 n );
 
 void __on_retain retain_can_send(int data);
 

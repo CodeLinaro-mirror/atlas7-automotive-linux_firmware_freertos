@@ -856,7 +856,7 @@ portCHAR CAN_ArbTestFunction(CAN_HANDLE* pCanHandle0, PCAN_MSGOBJECT pMsg0,
 	return retv;
 }
 
-portCHAR CAN_Suspend( CAN_HANDLE* pCanHandle, PCAN_FILTEROBJECT pFilter )
+portCHAR CAN_Suspend( CAN_HANDLE* pCanHandle, PCAN_FILTEROBJECT pFilter, UINT8 n )
 {
 	CANmod3_RXMSGOBJECT Mod3RxMsg;
 
@@ -869,7 +869,7 @@ portCHAR CAN_Suspend( CAN_HANDLE* pCanHandle, PCAN_FILTEROBJECT pFilter )
 	Mod3RxMsg.acr_d = pFilter->amcr_d.code;
 	Mod3RxMsg.rxb.l = CANMOD3_RX_BUFFER_EBL | CANMOD3_RX_INT_EBL;
 
-	CANmod3_ConfigBufferN(pCanHandle->pmod3_can, 0, &Mod3RxMsg);
+	CANmod3_ConfigBufferN( pCanHandle->pmod3_can, n, &Mod3RxMsg );
 	/*
 	gpio_set_direction_output(GPIO_RTC_0, 0);
 	gpio_set_direction_output(GPIO_RTC_2, 0);

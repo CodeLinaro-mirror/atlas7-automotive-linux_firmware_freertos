@@ -494,7 +494,7 @@ void __on_spram can_sleep(void)
 	Filter.amcr_d.mask = 0xffff;
 	Filter.amcr_d.code = 0;
 
-	CAN_Suspend( pCan0Handle, &Filter );
+	CAN_Suspend( pCan0Handle, &Filter, 0 );
 }
 
 bool canbus_test_init(int can0_clk, int can1_clk)
