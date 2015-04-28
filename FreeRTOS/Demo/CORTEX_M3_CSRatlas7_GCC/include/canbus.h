@@ -7,6 +7,7 @@
 #ifndef CANBUS_H
 #define CANBUS_H
 #include "semphr.h"
+#include "task.h"
 #include "CANmod3.h"
 /**
 *    debug message
