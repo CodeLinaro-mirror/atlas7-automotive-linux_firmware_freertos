@@ -59,9 +59,22 @@ static portBASE_TYPE prvCanBusSWLinkTestCommand( char *pcWriteBuffer,
 static portBASE_TYPE prvCanBusSWSSTTestCommand( char *pcWriteBuffer,
 	size_t xWriteBufferLen, const char *pcCommandString )
 {
-	DebugMsg( "start sst test\r\n" );
-	canbus_sw_test_sst_init();
-	canbus_sst_start();
+	char *pcParameter1;
+	BaseType_t xParameter1StringLength;
+	uint32_t en = 0;
+
+	pcParameter1 = ( char * )FreeRTOS_CLIGetParameter( pcCommandString, 1, &xParameter1StringLength );
+	if( NULL != pcParameter1 )
+	{
+		pcParameter1[ xParameter1StringLength ] = 0x00;
+		en = ( uint32_t )strtoul( pcParameter1, NULL, 0 );
+	}
+
+	DebugMsg( "%s sst test\r\n", ( 0 == en ? "stop" : "start" ) );
+	if( 0 == en)
+		canbus_sw_test_sst_stop();
+	else
+		canbus_sw_test_sst_start();
 	return 0;
 }
 

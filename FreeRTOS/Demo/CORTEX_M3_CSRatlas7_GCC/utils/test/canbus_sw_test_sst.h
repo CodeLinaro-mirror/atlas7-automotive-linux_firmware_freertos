@@ -8,7 +8,7 @@
 #ifndef CAN_BUS_SW_SST_TEST_H
 #define CAN_BUS_SW_SST_TEST_H
 
-bool canbus_sst_start( void );
-bool canbus_sw_test_sst_init( void );
+void canbus_sw_test_sst_start( void );
+void canbus_sw_test_sst_stop( void );
 
 #endif
