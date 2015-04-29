@@ -493,18 +493,6 @@ static void receive_function( void* pvParameters )
 	}
  }
 
-void __on_spram can_sleep(void)
-{
-	CAN_FILTEROBJECT Filter;
-
-	Filter.amr.l = 0xffffffff;
-	Filter.acr.l = 0;
-	Filter.amcr_d.mask = 0xffff;
-	Filter.amcr_d.code = 0;
-
-	CAN_Suspend( pCan0Handle, &Filter, 0 );
-}
-
 bool canbus_hf_test_start( int can0_clk, int can1_clk )
 {
 	canbus_test_init( can0_clk, can1_clk, 16, 16 );
