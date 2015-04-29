@@ -18,12 +18,14 @@
 #include "debug.h"
 
 #include "canbus.h"
+#include "canbus_test_lib.h"
 #include "canbus_sw_test_lib.h"
 #include "canbus_sw_test_link.h"
 
-static CAN_HANDLE*  pCan0Handle = NULL;
-static CAN_HANDLE*  pCan1Handle = NULL;
+extern CAN_HANDLE*  pCan0Handle;
+extern CAN_HANDLE*  pCan1Handle;
 
+static xTaskHandle xCanSWLinkTask = NULL;
 /*-----------------------------------------------------------*/
 
 static bool
@@ -114,45 +116,34 @@ static void canbus_link_test( void *pvParameters )
 	while(1);
 }
 
-bool canbus_link_start( void )
+bool canbus_sw_test_link_start( int basic_can_num )
 {
-	xTaskCreate( canbus_link_test, 0, configMINIMAL_STACK_SIZE + 1024,
-		NULL, tskIDLE_PRIORITY + 1, NULL );
-	return true;
-}
-
-bool canbus_sw_test_link_init( int basic_can_num )
-{
-	if( (NULL != pCan0Handle) && (NULL != pCan1Handle) )
-		return false;
-	pCan0Handle = CAN_Init(CAN_PORT0,
-			CAN_SPEED_40M_125K | CAN_AUTO_RESTART | CAN_BIG_ENDIAN | CAN_ARB_FIXED_PRIO,
-			(PCAN_CONFIG_REG)0,
-			basic_can_num,
-			basic_can_num);
-
-	if ( NULL == pCan0Handle )
-	{
-		DebugMsg("can 0 init failed \r\n");
-		return false;
-	}
+	canbus_test_init( CAN_SPEED_40M_125K, CAN_SPEED_48M_125K,
+			basic_can_num, basic_can_num );
 
 	CAN_Start(pCan0Handle, CANOP_MODE_NORMAL);
 
-	pCan1Handle = CAN_Init(CAN_PORT1,
-			CAN_SPEED_48M_125K | CAN_AUTO_RESTART | CAN_BIG_ENDIAN | CAN_ARB_FIXED_PRIO ,
-			(PCAN_CONFIG_REG)0,
-			basic_can_num,
-			basic_can_num);
-	if (NULL == pCan1Handle)
-	{
-		DebugMsg("can 1 init failed \r\n");
-		return false;
-	}
-
 	CAN_Start(pCan1Handle, CANOP_MODE_NORMAL);
+
+	if( !xCanSWLinkTask )
+		xTaskCreate( canbus_link_test, 0, configMINIMAL_STACK_SIZE + 1024,
+			NULL, tskIDLE_PRIORITY + 1, &xCanSWLinkTask );
 
 	return true;
 }
 
 
+void canbus_sw_test_link_stop( void )
+{
+	if( xCanSWLinkTask )
+	{
+		vTaskDelete( xCanSWLinkTask );
+		xCanSWLinkTask = NULL;
+	}
+
+	CAN_Stop( pCan0Handle );
+
+	CAN_Stop( pCan1Handle );
+
+	canbus_test_deinit();
+}

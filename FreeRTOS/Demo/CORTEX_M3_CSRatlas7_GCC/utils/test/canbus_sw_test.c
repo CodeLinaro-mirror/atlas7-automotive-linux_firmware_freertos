@@ -37,22 +37,32 @@ static portBASE_TYPE prvCanBusSWBasicTestCommand( char *pcWriteBuffer,
 static portBASE_TYPE prvCanBusSWLinkTestCommand( char *pcWriteBuffer,
 	size_t xWriteBufferLen, const char *pcCommandString )
 {
-	char *pcParameter1;
-	BaseType_t xParameter1StringLength;
+	char *pcParameter1, *pcParameter2;
+	BaseType_t xParameter1StringLength, xParameter2StringLength;
 	uint32_t num;
+	uint32_t en = 0;
 
 	num = 32;
 
 	pcParameter1 = ( char * )FreeRTOS_CLIGetParameter( pcCommandString, 1, &xParameter1StringLength );
+	pcParameter2 = ( char * )FreeRTOS_CLIGetParameter( pcCommandString, 2, &xParameter2StringLength );
 	if( NULL != pcParameter1 )
 	{
 		pcParameter1[ xParameter1StringLength ] = 0x00;
-		num = ( uint32_t )strtoul( pcParameter1, NULL, 0 );
+		en = ( uint32_t )strtoul( pcParameter1, NULL, 0 );
+	}
+	if( NULL != pcParameter2 )
+	{
+		pcParameter2[ xParameter2StringLength ] = 0x00;
+		num = ( uint32_t )strtoul( pcParameter2, NULL, 0 );
 	}
 
-	DebugMsg( "start basic link test, basic number is %d.\r\n", num );
-	canbus_sw_test_link_init(num);
-	canbus_link_start();
+	DebugMsg( "%s basic link test, basic number is %d.\r\n",
+			( 0 == en ? "stop" : "start" ), num );
+	if( 0 == en )
+		canbus_sw_test_link_stop();
+	else
+		canbus_sw_test_link_start( num );
 	return 0;
 }
 
@@ -297,7 +307,9 @@ const CLI_Command_Definition_t *P_CANBUS_SW_BasicTest_CLI_Parameter = &xCanbusSW
 CLI_Command_Definition_t xCanbusSWLinkTestParameter =
 {
 	"can_link",
-	"\r\ncan_link <basic_can_num>: can basic link test\r\n \
+	"\r\ncan_link <en> <basic_can_num>: can basic link test\r\n \
+	en:	0 - stop \r\n \
+		1 - start \r\rn \
 	basic_can_num: 1 - 32\r\n",
 	prvCanBusSWLinkTestCommand,
 	-1

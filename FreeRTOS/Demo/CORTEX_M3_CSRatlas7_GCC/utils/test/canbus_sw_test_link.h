@@ -8,7 +8,7 @@
 #ifndef CAN_BUS_SW_LINK_TEST_H
 #define CAN_BUS_SW_LINK_TEST_H
 
-bool canbus_link_start( void );
-bool canbus_sw_test_link_init( int basic_can_num );
+bool canbus_sw_test_link_start( int basic_can_num );
+void canbus_sw_test_link_stop( void );
 
 #endif
