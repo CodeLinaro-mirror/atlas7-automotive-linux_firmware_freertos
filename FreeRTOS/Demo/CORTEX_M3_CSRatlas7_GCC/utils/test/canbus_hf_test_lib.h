@@ -30,7 +30,8 @@ void can_robus_start( int port, int cycle );
 bool can_retrans_start( int port );
 void can_test_end( int index, int port);
 void __on_spram can_sleep(void);
-bool canbus_hf_test_init(int can0_clk, int can1_clk);
+bool canbus_hf_test_start(int can0_clk, int can1_clk);
+void canbus_hf_test_stop();
 bool can_port_enable(int port_num);
 bool can_port_disable(int port_num);
 

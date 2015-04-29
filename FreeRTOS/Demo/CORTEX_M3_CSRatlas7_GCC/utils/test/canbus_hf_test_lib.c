@@ -17,16 +17,25 @@
 
 #include "canbus.h"
 #include "canbus_hf_test_lib.h"
+#include "canbus_test_lib.h"
 
-xQueueHandle g_QueueRobust;
-xQueueHandle g_QueueArb;
-xTaskHandle xCan0RobusTask = NULL;
-xTaskHandle xCan1RobusTask = NULL;
-xTaskHandle xCan0RetransTask = NULL;
-xTaskHandle xCan1RetransTask = NULL;
-xTaskHandle xCanArbTask = NULL;
-static CAN_HANDLE*  pCan0Handle = NULL;
-static CAN_HANDLE*  pCan1Handle = NULL;
+static xQueueHandle g_QueueRobust;
+static xQueueHandle g_QueueArb;
+
+static xTaskHandle xCan0ReceiveTask = NULL;
+static xTaskHandle xCan1ReceiveTask = NULL;
+static xTaskHandle xCan0RobusSendTask = NULL;
+static xTaskHandle xCan0RobusReceiveTask = NULL;
+static xTaskHandle xCan1RobusSendTask = NULL;
+static xTaskHandle xCan1RobusReceiveTask = NULL;
+static xTaskHandle xCan0RetransSendTask = NULL;
+static xTaskHandle xCan0RetransReceiveTask = NULL;
+static xTaskHandle xCan1RetransSendTask = NULL;
+static xTaskHandle xCan1RetransReceiveTask = NULL;
+static xTaskHandle xCanArbTask = NULL;
+
+extern CAN_HANDLE*  pCan0Handle;
+extern CAN_HANDLE*  pCan1Handle;
 int g_robus_err_num = 0;
 int g_robus_test_num = 0;
 
@@ -161,7 +170,7 @@ bool can_arb_start( int cycle, int ext_id)
 /*
  * robus test
  */
-void robust_send_function( void* pvParameters )
+static void robust_send_function( void* pvParameters )
 {
 	portTickType xLastWakeTime = xTaskGetTickCount();
 	CAN_MSGOBJECT packet;
@@ -211,7 +220,7 @@ void robust_send_function( void* pvParameters )
 }
 
 static CAN_MSGOBJECT g_robus_tmp_packet;
-void robust_receive_function( void* pvParameters )
+static void robust_receive_function( void* pvParameters )
 {
 	CAN_MSGOBJECT rx_packet;
 	CAN_FILTEROBJECT Filter;
@@ -272,18 +281,18 @@ void can_robus_start( int port, int cycle )
 
 	DebugMsg( "can_robus_start send port is %d, cycles is %d\r\n", port, cycle );
 
-	if(( port == CAN_PORT0 ) && ( NULL == xCan0RobusTask ))
+	if(( port == CAN_PORT0 ) && ( NULL == xCan0RobusSendTask ))
 	{
 		CAN_ReceiveQueueReConfig( pCan1Handle, &Filter, CAN_ROBUS_TEST_BUF_NUM );
 		xTaskCreate( robust_send_function, 0, configMINIMAL_STACK_SIZE + 200,
-			( void * )pCan0Handle, tskIDLE_PRIORITY + 1, &xCan0RobusTask );
+			( void * )pCan0Handle, tskIDLE_PRIORITY + 1, &xCan0RobusSendTask );
 	}
 
-	if(( port == CAN_PORT1 ) && ( NULL == xCan1RobusTask ))
+	if(( port == CAN_PORT1 ) && ( NULL == xCan1RobusSendTask ))
 	{
 		CAN_ReceiveQueueReConfig( pCan0Handle, &Filter, CAN_ROBUS_TEST_BUF_NUM );
 		xTaskCreate( robust_send_function, 0, configMINIMAL_STACK_SIZE + 200,
-			( void * )pCan1Handle, tskIDLE_PRIORITY + 1, &xCan1RobusTask );
+			( void * )pCan1Handle, tskIDLE_PRIORITY + 1, &xCan1RobusSendTask );
 	}
 
 	g_robus_err_num = 0;
@@ -291,7 +300,6 @@ void can_robus_start( int port, int cycle )
 	for( i = 0; i < cycle; i++)
 		xQueueSend( g_QueueRobust, &send_data, portMAX_DELAY );
 }
-
 
 int can_send_msg( int port, PCAN_MSGOBJECT pMsg, int buf)
 {
@@ -304,7 +312,7 @@ int can_send_msg( int port, PCAN_MSGOBJECT pMsg, int buf)
 /*
 * retrans test
 */
-void retrans_receiver_function( void* pvParameters )
+static void retrans_receiver_function( void* pvParameters )
 {
 	CAN_MSGOBJECT rx_packet;
 	CAN_FILTEROBJECT Filter;
@@ -339,7 +347,7 @@ void retrans_receiver_function( void* pvParameters )
 	}
 }
 
-void retrans_task_function( void* pvParameters )
+static void retrans_send_task_function( void* pvParameters )
 {
 	portTickType xLastWakeTime = xTaskGetTickCount();
 	CAN_MSGOBJECT tx_packet;
@@ -387,8 +395,8 @@ bool can_retrans_start( int port )
 
 		CAN_RTRMessageNCreate( pCan1Handle, &packet, &Filter, CAN_RETRANS_TEST_TX_BUF_NUM );
 
-		xTaskCreate( retrans_task_function, 0, configMINIMAL_STACK_SIZE + 100,
-			( void * )pCan0Handle, tskIDLE_PRIORITY + 1, &xCan0RetransTask );
+		xTaskCreate( retrans_send_task_function, 0, configMINIMAL_STACK_SIZE + 100,
+			( void * )pCan0Handle, tskIDLE_PRIORITY + 1, &xCan0RetransSendTask );
 	}
 	else
 	{
@@ -396,27 +404,27 @@ bool can_retrans_start( int port )
 
 		CAN_RTRMessageNCreate( pCan0Handle, &packet, &Filter, CAN_RETRANS_TEST_TX_BUF_NUM );
 
-		xTaskCreate( retrans_task_function, 0, configMINIMAL_STACK_SIZE + 100,
-			( void * )pCan1Handle, tskIDLE_PRIORITY + 1, &xCan1RetransTask );
+		xTaskCreate( retrans_send_task_function, 0, configMINIMAL_STACK_SIZE + 100,
+			( void * )pCan1Handle, tskIDLE_PRIORITY + 1, &xCan1RetransSendTask );
 	}
 	return true;
 }
 
-void can_test_end( int index, int port)
+void can_test_end( int index, int port )
 {
 	switch( index )
 	{
 		case CAN_TASK_INDEX_ROBUS:
-			if( (CAN_PORT0 == port) && (NULL != xCan0RobusTask) )
+			if( (CAN_PORT0 == port) && (NULL != xCan0RobusSendTask) )
 			{
-				vTaskDelete( xCan0RobusTask );
-				xCan0RobusTask = NULL;
+				vTaskDelete( xCan0RobusSendTask );
+				xCan0RobusSendTask = NULL;
 				CAN_StopReceiveQueue( pCan1Handle, CAN_ROBUS_TEST_BUF_NUM );
 			}
-			else if( NULL != xCan1RobusTask )
+			else if( NULL != xCan1RobusSendTask )
 			{
-				vTaskDelete( xCan1RobusTask );
-				xCan1RobusTask = NULL;
+				vTaskDelete( xCan1RobusSendTask );
+				xCan1RobusSendTask = NULL;
 				CAN_StopReceiveQueue( pCan0Handle, CAN_ROBUS_TEST_BUF_NUM );
 			}
 			g_robus_tmp_packet.dataHigh = 0;
@@ -427,17 +435,17 @@ void can_test_end( int index, int port)
 			g_robus_test_num = 0;
 			break;
 		case CAN_TASK_INDEX_ROTRANS:
-			if( (CAN_PORT0 == port) && (NULL != xCan0RetransTask) )
+			if( (CAN_PORT0 == port) && (NULL != xCan0RetransSendTask) )
 			{
-				vTaskDelete( xCan0RetransTask );
-				xCan0RetransTask = NULL;
+				vTaskDelete( xCan0RetransSendTask );
+				xCan0RetransSendTask = NULL;
 				CAN_StopReceiveQueue( pCan0Handle, CAN_RETRANS_TEST_RX_BUF_NUM );
 				CAN_RTRMessageNDelete(pCan1Handle,CAN_RETRANS_TEST_TX_BUF_NUM);
 			}
-			else if(  NULL != xCan1RetransTask)
+			else if(  NULL != xCan1RetransSendTask)
 			{
-				vTaskDelete( xCan1RetransTask );
-				xCan1RetransTask = NULL;
+				vTaskDelete( xCan1RetransSendTask );
+				xCan1RetransSendTask = NULL;
 				CAN_StopReceiveQueue( pCan1Handle, CAN_RETRANS_TEST_RX_BUF_NUM );
 				CAN_RTRMessageNDelete(pCan0Handle,CAN_RETRANS_TEST_TX_BUF_NUM);
 			}
@@ -497,65 +505,148 @@ void __on_spram can_sleep(void)
 	CAN_Suspend( pCan0Handle, &Filter, 0 );
 }
 
-bool canbus_hf_test_init(int can0_clk, int can1_clk)
+bool canbus_hf_test_start( int can0_clk, int can1_clk )
 {
-	g_QueueRobust = xQueueCreate( 4, sizeof(int));
-	if ( g_QueueRobust == NULL )
+	canbus_test_init( can0_clk, can1_clk, 16, 16 );
+
+	CAN_Start( pCan0Handle, CANOP_MODE_NORMAL );
+
+	CAN_Start( pCan1Handle, CANOP_MODE_NORMAL );
+
+	if( !g_QueueRobust )
 	{
-		DebugMsg("ERR: xQueueCreate failed in CAN_Init!\r\n");
-		return false;
+		g_QueueRobust = xQueueCreate( 4, sizeof(int));
+		if ( !g_QueueRobust )
+		{
+			DebugMsg("ERR: xQueueCreate failed in canbus_hf_test_init!\r\n");
+			return false;
+		}
 	}
 
-	g_QueueArb = xQueueCreate( 4, sizeof(int));
-	if ( g_QueueArb == NULL )
+	if( !g_QueueArb )
 	{
-		DebugMsg("ERR: xQueueCreate failed in CAN_Init!\r\n");
-		return false;
+		g_QueueArb = xQueueCreate( 4, sizeof(int));
+		if ( !g_QueueArb )
+		{
+			DebugMsg("ERR: xQueueCreate failed in canbus_hf_test_init!\r\n");
+			return false;
+		}
 	}
 
-	pCan0Handle = CAN_Init(CAN_PORT0,
-				can0_clk | CAN_AUTO_RESTART | CAN_BIG_ENDIAN,
-				(PCAN_CONFIG_REG)0,
-				16,
-				16);
-	if ( NULL == pCan0Handle )
-	{
-		DebugMsg("can 0 init failed \r\n");
-		return false;
-	}
+	if( !xCan0ReceiveTask )
+		xTaskCreate( receive_function, 	0, configMINIMAL_STACK_SIZE,
+			( void * )pCan0Handle, tskIDLE_PRIORITY + 1 , &xCan0ReceiveTask );
 
-	CAN_Start(pCan0Handle, CANOP_MODE_NORMAL);
+	if( !xCan0RobusReceiveTask )
+		xTaskCreate(robust_receive_function, 	0, configMINIMAL_STACK_SIZE,
+			( void * )pCan0Handle, tskIDLE_PRIORITY + 1 , &xCan0RobusReceiveTask );
 
-	xTaskCreate( receive_function, 	0, configMINIMAL_STACK_SIZE,
-			( void * )pCan0Handle, tskIDLE_PRIORITY + 1 , NULL );
+	if( !xCan0RetransReceiveTask )
+		xTaskCreate( retrans_receiver_function, 0, configMINIMAL_STACK_SIZE,
+			( void * )pCan0Handle, tskIDLE_PRIORITY + 1 , &xCan0RetransReceiveTask );
 
-	xTaskCreate(robust_receive_function, 	0, configMINIMAL_STACK_SIZE,
-			( void * )pCan0Handle, tskIDLE_PRIORITY + 1 , NULL );
+	if( !xCan1ReceiveTask )
+		xTaskCreate( receive_function, 	0, configMINIMAL_STACK_SIZE,
+			( void * )pCan1Handle, tskIDLE_PRIORITY + 1 , &xCan1ReceiveTask );
 
-	xTaskCreate( retrans_receiver_function, 0, configMINIMAL_STACK_SIZE,
-			( void * )pCan0Handle, tskIDLE_PRIORITY + 1 , NULL );
-	pCan1Handle = CAN_Init(CAN_PORT1,
-				can1_clk | CAN_AUTO_RESTART | CAN_BIG_ENDIAN,
-				(PCAN_CONFIG_REG)0,
-				16,
-				16);
-	if (NULL == pCan1Handle)
-	{
-		DebugMsg("can 1 init failed \r\n");
-		return false;
-	}
+	if( !xCan1RobusReceiveTask )
+		xTaskCreate( robust_receive_function, 0, configMINIMAL_STACK_SIZE + 100,
+			( void * )pCan1Handle, tskIDLE_PRIORITY + 1 , &xCan1RobusReceiveTask );
 
-	CAN_Start(pCan1Handle, CANOP_MODE_NORMAL);
-
-	xTaskCreate( receive_function, 	0, configMINIMAL_STACK_SIZE,
-			( void * )pCan1Handle, tskIDLE_PRIORITY + 1 , NULL );
-
-	xTaskCreate( robust_receive_function, 0, configMINIMAL_STACK_SIZE + 100,
-			( void * )pCan1Handle, tskIDLE_PRIORITY + 1 , NULL );
-
-	xTaskCreate( retrans_receiver_function, 0, configMINIMAL_STACK_SIZE + 100,
-			( void * )pCan1Handle, tskIDLE_PRIORITY + 1 , NULL );
+	if( !xCan1RetransReceiveTask )
+		xTaskCreate( retrans_receiver_function, 0, configMINIMAL_STACK_SIZE + 100,
+			( void * )pCan1Handle, tskIDLE_PRIORITY + 1 , &xCan1RetransReceiveTask );
 	return true;
+}
+
+void canbus_hf_test_stop()
+{
+	if( g_QueueRobust )
+	{
+		vQueueDelete( g_QueueRobust );
+		g_QueueRobust = NULL;
+	}
+
+	if( !g_QueueArb )
+	{
+		vQueueDelete( g_QueueArb );
+		g_QueueArb = NULL;
+	}
+	if ( xCan0ReceiveTask )
+	{
+		vTaskDelete( xCan0ReceiveTask );
+		xCan0ReceiveTask = NULL;
+	}
+
+	if ( xCan1ReceiveTask )
+	{
+		vTaskDelete( xCan1ReceiveTask );
+		xCan1ReceiveTask = NULL;
+	}
+
+	if ( xCan0RobusSendTask )
+	{
+		vTaskDelete( xCan0RobusSendTask );
+		xCan0RobusSendTask = NULL;
+	}
+
+	if ( xCan0RobusReceiveTask )
+	{
+		vTaskDelete( xCan0RobusReceiveTask );
+		xCan0RobusReceiveTask = NULL;
+	}
+
+	if ( xCan1RobusSendTask )
+	{
+		vTaskDelete( xCan1RobusSendTask );
+		xCan1RobusSendTask = NULL;
+	}
+
+	if( xCan1RobusReceiveTask )
+	{
+		vTaskDelete( xCan1RobusReceiveTask );
+		xCan1RobusReceiveTask = NULL;
+	}
+
+	if( xCan0RetransSendTask )
+	{
+		vTaskDelete( xCan0RetransSendTask );
+		xCan0RetransSendTask = NULL;
+	}
+
+	if( xCan0RetransReceiveTask )
+	{
+		vTaskDelete( xCan0RetransReceiveTask );
+		xCan0RetransReceiveTask = NULL;
+	}
+
+	if( xCan1RetransSendTask )
+	{
+		vTaskDelete( xCan1RetransSendTask );
+		xCan1RetransSendTask = NULL;
+	}
+
+	if( xCan1RetransReceiveTask )
+	{
+		vTaskDelete( xCan1RetransReceiveTask );
+		xCan1RetransReceiveTask = NULL;
+	}
+
+	if( xCanArbTask )
+	{
+		vTaskDelete( xCanArbTask );
+		xCanArbTask = NULL;
+	}
+
+	CAN_Stop( pCan0Handle );
+
+	CAN_Stop( pCan1Handle );
+
+	canbus_test_deinit();
+
+	g_robus_err_num = 0;
+
+	g_robus_test_num = 0;
 }
 
 bool can_port_enable(int port_num)

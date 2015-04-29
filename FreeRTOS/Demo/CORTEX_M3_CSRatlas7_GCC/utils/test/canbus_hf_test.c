@@ -32,30 +32,44 @@ enum {
 };
 static portBASE_TYPE prvCanBusHFTestInitCommand( char *pcWriteBuffer, size_t xWriteBufferLen, const char *pcCommandString )
 {
-	char *pcParameter1;
-	BaseType_t xParameter1StringLength;
+	char *pcParameter1, *pcParameter2;
+	BaseType_t xParameter1StringLength, xParameter2StringLength;
+	uint32_t en = 0;
 	uint32_t clk = 0;
 
 	pcParameter1 = ( char * )FreeRTOS_CLIGetParameter( pcCommandString, 1, &xParameter1StringLength );
+	pcParameter2 = ( char * )FreeRTOS_CLIGetParameter( pcCommandString, 2, &xParameter2StringLength );
 	if(NULL != pcParameter1)
 	{
 		pcParameter1[ xParameter1StringLength ] = 0x00;
-		clk = (uint32_t)strtoul(pcParameter1, NULL, 0);
+		en = (uint32_t)strtoul(pcParameter1, NULL, 0);
 	}
-
-	DebugMsg( "can init, clock is %s\r\n", (0 == clk?"125K":"1M") );
-
-	switch (clk)
+	if(NULL != pcParameter2)
 	{
-	case CAN_CLK_125k:
-		canbus_hf_test_init(CAN_SPEED_40M_125K, CAN_SPEED_48M_125K);
-		break;
-	case CAN_CLK_1M:
-		canbus_hf_test_init(CAN_SPEED_40M_1M, CAN_SPEED_48M_1M);
-		break;
-	default:
-		break;
+		pcParameter2[ xParameter2StringLength ] = 0x00;
+		clk = (uint32_t)strtoul(pcParameter2, NULL, 0);
 	}
+
+	DebugMsg( "can hf test %s, clock is %s\r\n",
+			( 0 == en ? "stop" : "start" ),
+			( 0 == clk ? "125K" : "1M" ) );
+
+	if( 1 == en )
+	{
+		switch (clk)
+		{
+		case CAN_CLK_125k:
+			canbus_hf_test_start( CAN_SPEED_40M_125K, CAN_SPEED_48M_125K );
+			break;
+		case CAN_CLK_1M:
+			canbus_hf_test_start( CAN_SPEED_40M_1M, CAN_SPEED_48M_1M );
+			break;
+		default:
+			break;
+		}
+	}
+	else
+		canbus_hf_test_stop();
 	return 0;
 }
 
@@ -405,8 +419,10 @@ static portBASE_TYPE prvCanBusDisablePortCommand( char *pcWriteBuffer, size_t xW
 
 CLI_Command_Definition_t xCanbusHFTestInitParameter =
 {
-	"can_init",
-	"\r\ncan_init <clk>\r\n \
+	"can_hf_init",
+	"\r\ncan_hf_init <en> <clk>\r\n \
+	en:	0 - stop \r\n \
+		1 - start \r\n \
 	clk:	0 - 125K;\r\n \
 		1 - 1M \r\n",
 	prvCanBusHFTestInitCommand,
