@@ -102,6 +102,30 @@ static portBASE_TYPE powermodecmd( char *pcWriteBuffer,
 	return 0;
 }
 
+static portBASE_TYPE prvPwrcCanWakeupCommand( char *pcWriteBuffer, size_t xWriteBufferLen, const char *pcCommandString )
+{
+	char *pcParameter1;
+	BaseType_t xParameter1StringLength;
+	uint32_t type = 0;
+
+	pcParameter1 = ( char * )FreeRTOS_CLIGetParameter( pcCommandString, 1, &xParameter1StringLength );
+	if(NULL != pcParameter1)
+	{
+		pcParameter1[ xParameter1StringLength ] = 0x00;
+		type = (uint32_t)strtoul(pcParameter1, NULL, 0);
+	}
+
+	if( type < PM_CAN_PARTIAL || type > PM_CAN_WAKEUP_TRANSCEIVER1 )
+	{
+		DebugMsg( "cannnot support this %d type!\r\n", type );
+		return 1;
+	}
+
+	DebugMsg( "pwrc canbus wakeup type is %d\r\n", type );
+	pm_enable_can_wakup( type );
+	return 0;
+}
+
 static const CLI_Command_Definition_t pwrcParameter =
 {
 	"pwrc",
@@ -125,3 +149,20 @@ static const CLI_Command_Definition_t powermodeParameter =
 	-1
 };
 const CLI_Command_Definition_t *P_PWRC_PowerMode_CLI_Parameter = &powermodeParameter;
+
+CLI_Command_Definition_t xPwrcCanWakeupParameter =
+{
+	"pm_can",
+	"\r\npm_can <wakeup_source>\r\n \
+	wakeup_source: \r\n \
+	0 - partial-connect, CAN 0 is power on;\r\n \
+	1 - cAN linstener;\r\n \
+	2 - CAN controller 0;\r\n \
+	3 - CAN controller 1;\r\n \
+	4 - CAN controller 0 or 1;\r\n \
+	5 - CAN transceiver 0 interrupt;\r\n \
+	6 - CAN transceiver 1 interrupt;\r\n",
+	prvPwrcCanWakeupCommand,
+	-1
+};
+const CLI_Command_Definition_t *P_PWRC_CanWakeup_CLI_Parameter = &xPwrcCanWakeupParameter;

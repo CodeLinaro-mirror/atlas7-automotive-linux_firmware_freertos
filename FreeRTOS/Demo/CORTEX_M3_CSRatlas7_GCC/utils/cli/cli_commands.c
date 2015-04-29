@@ -14,6 +14,7 @@
 #ifdef CONFIG_ENABLE_TEST
 extern CLI_Command_Definition_t *P_PWRC_CLI_Parameter;
 extern CLI_Command_Definition_t *P_PWRC_PowerMode_CLI_Parameter;
+extern CLI_Command_Definition_t *P_PWRC_CanWakeup_CLI_Parameter;
 extern CLI_Command_Definition_t *P_IPC_CLI_Parameter;
 extern CLI_Command_Definition_t *P_IPCKAS_CLI_Parameter;
 extern CLI_Command_Definition_t *P_REGOPS_CLI_Parameter;
@@ -23,7 +24,6 @@ extern CLI_Command_Definition_t *P_CANBUS_DemoInit_CLI_Parameter;
 extern CLI_Command_Definition_t *P_CANBUS_HFTestInit_CLI_Parameter;
 extern CLI_Command_Definition_t *P_CANBUS_RobusTest_CLI_Parameter;
 extern CLI_Command_Definition_t *P_CANBUS_TranMesTest_CLI_Parameter;
-extern CLI_Command_Definition_t *P_CANBUS_SleepTest_CLI_Parameter;
 extern CLI_Command_Definition_t *P_CANBUS_RetanTest_CLI_Parameter;
 extern CLI_Command_Definition_t *P_CANBUS_ArbTest_CLI_Parameter;
 extern CLI_Command_Definition_t *P_CANBUS_EnablePort_CLI_Parameter;
@@ -52,6 +52,7 @@ void vRegisterSampleCLICommands( void )
 	/* Register all the command line commands defined immediately above. */
 #ifdef CONFIG_ENABLE_PWRC_TEST
 	FreeRTOS_CLIRegisterCommand( P_PWRC_CLI_Parameter );
+	FreeRTOS_CLIRegisterCommand( P_PWRC_CanWakeup_CLI_Parameter );
 	FreeRTOS_CLIRegisterCommand( P_PWRC_PowerMode_CLI_Parameter );
 #endif
 
@@ -80,7 +81,6 @@ void vRegisterSampleCLICommands( void )
 	FreeRTOS_CLIRegisterCommand( P_CANBUS_HFTestInit_CLI_Parameter );
 	FreeRTOS_CLIRegisterCommand( P_CANBUS_RobusTest_CLI_Parameter );
 	FreeRTOS_CLIRegisterCommand( P_CANBUS_TranMesTest_CLI_Parameter );
-	FreeRTOS_CLIRegisterCommand( P_CANBUS_SleepTest_CLI_Parameter );
 	FreeRTOS_CLIRegisterCommand( P_CANBUS_RetanTest_CLI_Parameter );
 	FreeRTOS_CLIRegisterCommand( P_CANBUS_ArbTest_CLI_Parameter );
 	FreeRTOS_CLIRegisterCommand( P_CANBUS_EnablePort_CLI_Parameter );
