@@ -319,9 +319,11 @@ const CLI_Command_Definition_t *P_CANBUS_SW_LinkTest_CLI_Parameter = &xCanbusSWL
 CLI_Command_Definition_t xCanbusSWSSTTestParameter =
 {
 	"can_sst",
-	"\r\ncan_sst: can single shot test\r\n",
+	"\r\ncan_sst: <en>\r\n \
+	en:	0 - stop \r\n \
+		1 - start \r\n",
 	prvCanBusSWSSTTestCommand,
-	0
+	-1
 };
 const CLI_Command_Definition_t *P_CANBUS_SW_SSTTest_CLI_Parameter = &xCanbusSWSSTTestParameter;
 
