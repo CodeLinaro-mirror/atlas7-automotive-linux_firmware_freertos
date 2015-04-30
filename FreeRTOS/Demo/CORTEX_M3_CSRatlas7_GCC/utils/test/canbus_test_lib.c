@@ -33,6 +33,28 @@ void __on_spram canbus_test_sleep(void)
 	CAN_Suspend( pCan0Handle, &Filter, 0 );
 }
 
+void canbus_work_mode( int port_num, int mode )
+{
+	if( 0 == port_num )
+	{
+		CAN_Stop( pCan0Handle );
+		CAN_Start( pCan0Handle, mode );
+	}
+	else
+	{
+		CAN_Stop( pCan1Handle );
+		CAN_Start( pCan1Handle, mode );
+	}
+}
+
+int canbus_send_msg( int port, PCAN_MSGOBJECT pMsg, int buf )
+{
+	if( port == CAN_PORT0 )
+		return CAN_Send( pCan0Handle, pMsg, buf, CAN_SEND_NORMAL );
+	else
+		return CAN_Send( pCan1Handle, pMsg, buf, CAN_SEND_NORMAL );
+}
+
 bool canbus_test_init( int can0_clk, int can1_clk, int rx_full_num, int tx_full_num )
 {
 	if( !pCan0Handle )

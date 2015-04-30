@@ -19,6 +19,7 @@
 
 #include "misclib.h"
 #include "canbus.h"
+#include "canbus_test_lib.h"
 #include "canbus_sw_test_basic.h"
 #include "canbus_sw_test_link.h"
 #include "canbus_sw_test_sst.h"
@@ -144,28 +145,22 @@ static portBASE_TYPE prvCanBusSWDebugModeTestInitCommand( char *pcWriteBuffer, s
 {
 	char *pcParameter1;
 	BaseType_t xParameter1StringLength;
-	uint32_t clk = 0;
+	uint32_t en = 0;
 
 	pcParameter1 = ( char * )FreeRTOS_CLIGetParameter( pcCommandString, 1, &xParameter1StringLength );
 	if(NULL != pcParameter1)
 	{
 		pcParameter1[ xParameter1StringLength ] = 0x00;
-		clk = (uint32_t)strtoul(pcParameter1, NULL, 0);
+		en = (uint32_t)strtoul(pcParameter1, NULL, 0);
 	}
 
-	DebugMsg( "can init, clock is %s\r\n", (0 == clk?"125K":"1M") );
+	DebugMsg( "canbus debug mode test %s\r\n", ( 0 == en ? "stop" : "start" ) );
 
-	switch (clk)
-	{
-	case CAN_CLK_125k:
-		canbus_debug_mode_test_init(CAN_SPEED_40M_125K, CAN_SPEED_48M_125K);
-		break;
-	case CAN_CLK_1M:
-		canbus_debug_mode_test_init(CAN_SPEED_40M_1M, CAN_SPEED_48M_1M);
-		break;
-	default:
-		break;
-	}
+	if( 0 == en )
+		canbus_sw_test_error_detect_stop();
+	else
+		canbus_debug_mode_test_start( CAN_SPEED_40M_125K, CAN_SPEED_48M_125K );
+
 	return 0;
 }
 
@@ -215,7 +210,7 @@ static portBASE_TYPE prvCanBusSWDebugmodeCommand( char *pcWriteBuffer, size_t xW
 	default:
 		DebugMsg( "can not support such type.\r\n" );
 	}
-	can_debug_mode(port, mode_cmd);
+	canbus_work_mode(port, mode_cmd);
 
 	return 0;
 }
@@ -288,9 +283,9 @@ static portBASE_TYPE prvCanBusSWDebugTranCommand( char *pcWriteBuffer, size_t xW
 	packet.dataHigh = data_high;
 	packet.dataLow = data_low;
 	if( CAN_PORT0 == port )
-		ret = can_debug_send_msg(CAN_PORT0, &packet, 2);
+		ret = canbus_send_msg(CAN_PORT0, &packet, 2);
 	else
-		ret = can_debug_send_msg(CAN_PORT1, &packet, 2);
+		ret = canbus_send_msg(CAN_PORT1, &packet, 2);
 
 	if ( CANmod3_OK != ret)
 		DebugMsg("send failed, ret is 0x%x \r\n", ret);
@@ -347,10 +342,12 @@ const CLI_Command_Definition_t *P_CANBUS_SW_ErrorDetectTest_CLI_Parameter =
 
 CLI_Command_Definition_t xCanbusSWDebugModeTestInitParameter =
 {
-	"can_debug_init",
-	"\r\ncan_debug_init: canbus debug mode init\r\n",
+	"can_debug",
+	"\r\ncan_debug: <en>\r\n \
+	en:	0 - stop \r\n \
+		1 - start \r\n",
 	prvCanBusSWDebugModeTestInitCommand,
-	0
+	-1
 };
 const CLI_Command_Definition_t *P_CANBUS_SW_Debugmode_Init_CLI_Parameter =
 			&xCanbusSWDebugModeTestInitParameter;

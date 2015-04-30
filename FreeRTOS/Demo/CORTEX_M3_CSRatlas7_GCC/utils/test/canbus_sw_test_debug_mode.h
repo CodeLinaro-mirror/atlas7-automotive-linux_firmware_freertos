@@ -8,8 +8,7 @@
 #ifndef CAN_BUS_SW_DEBUG_MODE_TEST_H
 #define CAN_BUS_SW_DEBUG_MODE_TEST_H
 
-bool canbus_debug_mode_test_init(int can0_clk, int can1_clk);
-void can_debug_mode(int port_num, int mode);
-int can_debug_send_msg( int port, PCAN_MSGOBJECT pMsg, int buf);
+bool canbus_debug_mode_test_start( int can0_clk, int can1_clk );
+void canbus_debug_mode_test_stop( void );
 
 #endif

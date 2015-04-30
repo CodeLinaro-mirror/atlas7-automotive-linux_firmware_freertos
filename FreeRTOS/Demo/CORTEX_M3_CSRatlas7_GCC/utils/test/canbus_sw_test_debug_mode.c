@@ -1,5 +1,5 @@
 /******************************************************************************
- * canbus_test_lib.c - Library for HaiFa team (interface validation) CANBUS test
+ * canbus_sw_test_debug_mode.c - Library for CANBUS debug mode test
  *
  * Copyright Cambridge Silicon Radio Limited 2015.
  *
@@ -16,19 +16,15 @@
 #include "misclib.h"
 
 #include "canbus.h"
+#include "canbus_test_lib.h"
+#include "canbus_sw_test_debug_mode.h"
 
-static CAN_HANDLE*  pCan0Handle = NULL;
-static CAN_HANDLE*  pCan1Handle = NULL;
+extern CAN_HANDLE*  pCan0Handle;
+extern CAN_HANDLE*  pCan1Handle;
 
+static xTaskHandle xCan0ReceiveTask = NULL;
+static xTaskHandle xCan1ReceiveTask = NULL;
 /*-----------------------------------------------------------*/
-int can_debug_send_msg( int port, PCAN_MSGOBJECT pMsg, int buf)
-{
-	if( port == CAN_PORT0 )
-		return CAN_Send(pCan0Handle, pMsg, buf, CAN_SEND_NORMAL);
-	else
-		return CAN_Send(pCan1Handle, pMsg, buf, CAN_SEND_NORMAL);
-}
-
 static void receive_function( void* pvParameters )
 {
 	CAN_MSGOBJECT rx_packet;
@@ -60,53 +56,42 @@ static void receive_function( void* pvParameters )
 	}
  }
 
-bool canbus_debug_mode_test_init(int can0_clk, int can1_clk)
+bool canbus_debug_mode_test_start( int can0_clk, int can1_clk )
 {
-	pCan0Handle = CAN_Init(CAN_PORT0,
-				can0_clk | CAN_AUTO_RESTART | CAN_BIG_ENDIAN,
-				(PCAN_CONFIG_REG)0,
-				16,
-				16);
-	if ( NULL == pCan0Handle )
-	{
-		DebugMsg("can 0 init failed \r\n");
-		return false;
-	}
+	canbus_test_init( can0_clk, can1_clk, 16, 16 );
 
 	CAN_Start(pCan0Handle, CANOP_MODE_NORMAL);
 
-	xTaskCreate( receive_function, 	0, configMINIMAL_STACK_SIZE,
-			( void * )pCan0Handle, tskIDLE_PRIORITY + 1 , NULL );
-
-	pCan1Handle = CAN_Init(CAN_PORT1,
-				can1_clk | CAN_AUTO_RESTART | CAN_BIG_ENDIAN,
-				(PCAN_CONFIG_REG)0,
-				16,
-				16);
-	if (NULL == pCan1Handle)
-	{
-		DebugMsg("can 1 init failed \r\n");
-		return false;
-	}
-
 	CAN_Start(pCan1Handle, CANOP_MODE_NORMAL);
 
-	xTaskCreate( receive_function, 	0, configMINIMAL_STACK_SIZE,
+	if( !xCan0ReceiveTask )
+		xTaskCreate( receive_function, 	0, configMINIMAL_STACK_SIZE,
+			( void * )pCan0Handle, tskIDLE_PRIORITY + 1 , &xCan0ReceiveTask );
+
+	if( !xCan1ReceiveTask )
+		xTaskCreate( receive_function, 	0, configMINIMAL_STACK_SIZE,
 			( void * )pCan1Handle, tskIDLE_PRIORITY + 1 , NULL );
 
 	return true;
 }
 
-void can_debug_mode(int port_num, int mode)
+void canbus_debug_mode_test_stop( void )
 {
-	if( 0 == port_num )
+	if( xCan0ReceiveTask )
 	{
-		CAN_Stop( pCan0Handle );
-		CAN_Start( pCan0Handle, mode );
+		vTaskDelete( xCan0ReceiveTask );
+		xCan0ReceiveTask = NULL;
 	}
-	else
+
+	if( xCan1ReceiveTask )
 	{
-		CAN_Stop( pCan1Handle );
-		CAN_Start( pCan1Handle, mode );
+		vTaskDelete( xCan1ReceiveTask );
+		xCan1ReceiveTask = NULL;
 	}
+
+	CAN_Stop( pCan0Handle );
+
+	CAN_Stop( pCan1Handle );
+
+	canbus_test_deinit();
 }
