@@ -18,12 +18,14 @@
 #include "debug.h"
 
 #include "canbus.h"
+#include "canbus_test_lib.h"
 #include "canbus_sw_test_lib.h"
 #include "canbus_sw_test_basic.h"
 
-static CAN_HANDLE*  pCan0Handle = NULL;
-static CAN_HANDLE*  pCan1Handle = NULL;
+extern CAN_HANDLE*  pCan0Handle;
+extern CAN_HANDLE*  pCan1Handle;
 
+static xTaskHandle xCanSWBasicTestTask = NULL;
 /*-----------------------------------------------------------*/
 static int
 canbus_basic_cfg_test( CAN_HANDLE*  pRxHandle,
@@ -123,40 +125,35 @@ static void canbus_basic_test(void * pvParameters)
 
 void canbus_basic_start( void )
 {
-	xTaskCreate( canbus_basic_test, 0, configMINIMAL_STACK_SIZE + 1024,
-		NULL, tskIDLE_PRIORITY + 1, NULL );
 }
 
-int canbus_sw_test_basic_init(void)
+bool canbus_sw_test_basic_start( void )
 {
-	if( (NULL != pCan0Handle) && (NULL != pCan1Handle) )
-		return true;
-	pCan0Handle = CAN_Init(CAN_PORT0,
-				CAN_SPEED_40M_125K | CAN_AUTO_RESTART | CAN_BIG_ENDIAN,
-				(PCAN_CONFIG_REG)0,
-				0,
-				0);
-
-	if ( NULL == pCan0Handle )
-	{
-		DebugMsg("can 0 init failed \r\n");
-		return false;
-	}
+	canbus_test_init( CAN_SPEED_40M_125K, CAN_SPEED_48M_125K, 0, 0 );
 
 	CAN_Start(pCan0Handle, CANOP_MODE_NORMAL);
 
-	pCan1Handle = CAN_Init(CAN_PORT1,
-				CAN_SPEED_48M_125K | CAN_AUTO_RESTART | CAN_BIG_ENDIAN,
-				(PCAN_CONFIG_REG)0,
-				0,
-				0);
-	if (NULL == pCan1Handle)
-	{
-		DebugMsg("can 1 init failed \r\n");
-		return false;
-	}
-
 	CAN_Start(pCan1Handle, CANOP_MODE_NORMAL);
 
+	if( !xCanSWBasicTestTask )
+		xTaskCreate( canbus_basic_test, 0, configMINIMAL_STACK_SIZE + 1024,
+			NULL, tskIDLE_PRIORITY + 1, &xCanSWBasicTestTask );
+
 	return true;
+}
+
+void canbus_sw_test_basic_stop( void )
+{
+
+	if( xCanSWBasicTestTask )
+	{
+		vTaskDelete( xCanSWBasicTestTask );
+		xCanSWBasicTestTask = NULL;
+	}
+
+	CAN_Stop( pCan0Handle );
+
+	CAN_Stop( pCan1Handle );
+
+	canbus_test_deinit();
 }

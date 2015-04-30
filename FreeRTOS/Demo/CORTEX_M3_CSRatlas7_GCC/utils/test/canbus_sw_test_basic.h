@@ -8,7 +8,7 @@
 #ifndef CAN_BUS_SW_BASIC_TEST_H
 #define CAN_BUS_SW_BASIC_TEST_H
 
-void canbus_basic_start( void );
-int canbus_sw_test_basic_init(void);
+bool canbus_sw_test_basic_start( void );
+void canbus_sw_test_basic_stop( void );
 
 #endif
