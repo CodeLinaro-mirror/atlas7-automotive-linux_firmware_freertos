@@ -89,9 +89,9 @@ static portBASE_TYPE prvCanBusSWSSTTestCommand( char *pcWriteBuffer,
 }
 
 enum {
-	CAN_SW_ERROR_DETECT_ARB = 0,
+	CAN_SW_ERROR_DETECT_STOP = 0,
+	CAN_SW_ERROR_DETECT_ARB,
 	CAN_SW_ERROR_DETECT_SST,
-	CAN_SW_ERROR_DETECT_OL,
 	CAN_SW_ERROR_DETECT_RX_MESSAGE_LOST,
 };
 static portBASE_TYPE prvCanBusSWErrorDetectTestCommand( char *pcWriteBuffer,
@@ -110,20 +110,23 @@ static portBASE_TYPE prvCanBusSWErrorDetectTestCommand( char *pcWriteBuffer,
 		type = ( uint32_t )strtoul( pcParameter1, NULL, 0 );
 	}
 
-	DebugMsg( "start canbus error detect test, type is %d.\r\n", type );
-	canbus_sw_test_error_detect_init();
+	DebugMsg( "%s canbus error detect test, type is %d.\r\n",
+			(CAN_SW_ERROR_DETECT_STOP == type ? "stop" : "start" ), type );
 	switch (type)
 	{
+	case CAN_SW_ERROR_DETECT_STOP:
+		canbus_sw_test_error_detect_stop();
+		break;
 	case CAN_SW_ERROR_DETECT_ARB:
+		canbus_sw_test_error_detect_start();
 		canbus_sw_test_error_detect_arb_start();
 		break;
 	case CAN_SW_ERROR_DETECT_SST:
+		canbus_sw_test_error_detect_start();
 		canbus_sw_test_error_detect_sst_start();
 		break;
-	case CAN_SW_ERROR_DETECT_OL:
-		canbus_sw_test_overload_detect_start();
-		break;
 	case CAN_SW_ERROR_DETECT_RX_MESSAGE_LOST:
+		canbus_sw_test_error_detect_start();
 		canbus_sw_test_overload_detect_start();
 		break;
 	default:
@@ -332,9 +335,9 @@ CLI_Command_Definition_t xCanbusSWErrorDetectTestParameter =
 	"can_error",
 	"\r\ncan_error <type>: canbus error detect\r\n \
 	type: \r\n \
-	0 - canbus arb error detect\r\n \
-	1 - canbus sst error detect\r\n \
-	2 - canbus over load detect\r\n \
+	0 - stop test\r\n \
+	1 - canbus arb error detect\r\n \
+	2 - canbus sst error detect\r\n \
 	3 - canbus rx message loss detect\r\n",
 	prvCanBusSWErrorDetectTestCommand,
 	1

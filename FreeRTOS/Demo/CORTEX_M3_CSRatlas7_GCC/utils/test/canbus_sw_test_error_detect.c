@@ -19,13 +19,21 @@
 #include "misclib.h"
 
 #include "canbus.h"
+#include "canbus_test_lib.h"
 #include "canbus_sw_test_lib.h"
 #include "canbus_sw_test_error_detect.h"
 
-static CAN_HANDLE*  pCan0Handle = NULL;
-static CAN_HANDLE*  pCan1Handle = NULL;
+extern CAN_HANDLE*  pCan0Handle;
+extern CAN_HANDLE*  pCan1Handle;
 
-#define CAN_LOW_ARB		0b11111101111
+static xTaskHandle xCan0ReceiveTask = NULL;
+static xTaskHandle xCan1ReceiveTask = NULL;
+static xTaskHandle xCanSWErrorArbTask = NULL;
+static xTaskHandle xCanSWErrorSSTTask = NULL;
+static xTaskHandle xCan0SWOverloadRxTask = NULL;
+static xTaskHandle xCan0SWOverloadTxTask = NULL;
+static xTaskHandle xCan1SWOverloadRxTask = NULL;
+static xTaskHandle xCan1SWOverloadTxTask = NULL;
 /*-----------------------------------------------------------*/
 static void canbus_0_error_detect_test_arb( int ide )
 {
@@ -144,8 +152,9 @@ void canbus_sw_test_error_detect_arb(void *pvParameters)
 bool canbus_sw_test_error_detect_arb_start(void)
 {
 	DebugMsg("can arb error detect start.\r\n");
+	if( !xCanSWErrorArbTask )
 	xTaskCreate( canbus_sw_test_error_detect_arb, 0, configMINIMAL_STACK_SIZE,
-			NULL, tskIDLE_PRIORITY + 1 , NULL );
+			NULL, tskIDLE_PRIORITY + 1 , &xCanSWErrorArbTask );
 	return true;
 }
 
@@ -248,8 +257,9 @@ void canbus_sw_test_error_detect_sst(void *pvParameters)
 bool canbus_sw_test_error_detect_sst_start(void)
 {
 	DebugMsg("can sst error detect start.\r\n");
-	xTaskCreate( canbus_sw_test_error_detect_sst, 0, configMINIMAL_STACK_SIZE,
-			NULL, tskIDLE_PRIORITY + 1 , NULL );
+	if( !xCanSWErrorSSTTask )
+		xTaskCreate( canbus_sw_test_error_detect_sst, 0, configMINIMAL_STACK_SIZE,
+			NULL, tskIDLE_PRIORITY + 1 ,&xCanSWErrorSSTTask );
 	return true;
 }
 
@@ -308,14 +318,18 @@ static void canbus_sw_test_overload_detect_tx( void* pvParameters )
 bool canbus_sw_test_overload_detect_start(void)
 {
 	DebugMsg("can over load message detect start.\r\n");
-	xTaskCreate( canbus_sw_test_overload_detect_rx, 0, configMINIMAL_STACK_SIZE,
-			(void *)pCan0Handle, tskIDLE_PRIORITY + 1 , NULL );
-	xTaskCreate( canbus_sw_test_overload_detect_tx, 0, configMINIMAL_STACK_SIZE,
-			(void *)pCan0Handle, tskIDLE_PRIORITY + 1 , NULL );
-	xTaskCreate( canbus_sw_test_overload_detect_rx, 0, configMINIMAL_STACK_SIZE,
-			(void *)pCan1Handle, tskIDLE_PRIORITY + 1 , NULL );
-	xTaskCreate( canbus_sw_test_overload_detect_tx, 0, configMINIMAL_STACK_SIZE,
-			(void *)pCan1Handle, tskIDLE_PRIORITY + 1 , NULL );
+	if( !xCan0SWOverloadRxTask )
+		xTaskCreate( canbus_sw_test_overload_detect_rx, 0, configMINIMAL_STACK_SIZE,
+			(void *)pCan0Handle, tskIDLE_PRIORITY + 1 , &xCan0SWOverloadRxTask );
+	if( !xCan0SWOverloadTxTask )
+		xTaskCreate( canbus_sw_test_overload_detect_tx, 0, configMINIMAL_STACK_SIZE,
+			(void *)pCan0Handle, tskIDLE_PRIORITY + 1 , &xCan0SWOverloadTxTask );
+	if( !xCan1SWOverloadRxTask )
+		xTaskCreate( canbus_sw_test_overload_detect_rx, 0, configMINIMAL_STACK_SIZE,
+			(void *)pCan1Handle, tskIDLE_PRIORITY + 1 , &xCan1SWOverloadRxTask );
+	if( !xCan1SWOverloadTxTask )
+		xTaskCreate( canbus_sw_test_overload_detect_tx, 0, configMINIMAL_STACK_SIZE,
+			(void *)pCan1Handle, tskIDLE_PRIORITY + 1 , &xCan1SWOverloadTxTask );
 	return true;
 }
 
@@ -346,41 +360,76 @@ static void receive_function( void* pvParameters )
 	}
 }
 
-bool canbus_sw_test_error_detect_init(void)
+bool canbus_sw_test_error_detect_start(void)
 {
-	if( (NULL != pCan0Handle) && (NULL != pCan1Handle) )
-		return true;
-	pCan0Handle = CAN_Init(CAN_PORT0,
-				CAN_SPEED_40M_125K | CAN_AUTO_RESTART | CAN_LITTLE_ENDIAN,
-				(PCAN_CONFIG_REG)0,
-				16,
-				16);
-	if ( NULL == pCan0Handle )
-	{
-		DebugMsg("can 0 init failed \r\n");
-		return false;
-	}
+	canbus_test_init( CAN_SPEED_40M_125K, CAN_SPEED_48M_125K, 16, 16 );
 
 	CAN_Start(pCan0Handle, CANOP_MODE_NORMAL);
 
-	xTaskCreate( receive_function, 	0, configMINIMAL_STACK_SIZE,
-			( void * )pCan0Handle, tskIDLE_PRIORITY + 1 , NULL );
-
-	pCan1Handle = CAN_Init(CAN_PORT1,
-				CAN_SPEED_48M_125K | CAN_AUTO_RESTART | CAN_LITTLE_ENDIAN,
-				(PCAN_CONFIG_REG)0,
-				16,
-				16);
-	if (NULL == pCan1Handle)
-	{
-		DebugMsg("can 1 init failed \r\n");
-		return false;
-	}
-
 	CAN_Start(pCan1Handle, CANOP_MODE_NORMAL);
 
-	xTaskCreate( receive_function, 	0, configMINIMAL_STACK_SIZE,
-			( void * )pCan1Handle, tskIDLE_PRIORITY + 1 , NULL );
+	if( !xCan0ReceiveTask )
+		xTaskCreate( receive_function, 	0, configMINIMAL_STACK_SIZE,
+			( void * )pCan0Handle, tskIDLE_PRIORITY + 1 , &xCan0ReceiveTask );
+	if( !xCan1ReceiveTask )
+		xTaskCreate( receive_function, 	0, configMINIMAL_STACK_SIZE,
+			( void * )pCan1Handle, tskIDLE_PRIORITY + 1 , &xCan1ReceiveTask );
 	return true;
 }
 
+void canbus_sw_test_error_detect_stop( void )
+{
+	if( xCan0ReceiveTask )
+	{
+		vTaskDelete( xCan0ReceiveTask );
+		xCan0ReceiveTask = NULL;
+	}
+
+	if( xCan1ReceiveTask )
+	{
+		vTaskDelete( xCan1ReceiveTask );
+		xCan1ReceiveTask = NULL;
+	}
+
+	if( xCanSWErrorArbTask )
+	{
+		vTaskDelete( xCanSWErrorArbTask );
+		xCanSWErrorArbTask = NULL;
+	}
+
+	if( xCanSWErrorSSTTask )
+	{
+		vTaskDelete( xCanSWErrorSSTTask );
+		xCanSWErrorSSTTask = NULL;
+	}
+
+	if( xCan0SWOverloadRxTask )
+	{
+		vTaskDelete( xCan0SWOverloadRxTask );
+		xCan0SWOverloadRxTask = NULL;
+	}
+
+	if( xCan0SWOverloadTxTask )
+	{
+		vTaskDelete( xCan0SWOverloadTxTask );
+		xCan0SWOverloadTxTask = NULL;
+	}
+
+	if( xCan1SWOverloadRxTask )
+	{
+		vTaskDelete( xCan1SWOverloadRxTask );
+		xCan1SWOverloadRxTask = NULL;
+	}
+
+	if( xCan1SWOverloadTxTask )
+	{
+		vTaskDelete( xCan1SWOverloadTxTask );
+		xCan1SWOverloadTxTask = NULL;
+	}
+
+	CAN_Stop( pCan0Handle );
+
+	CAN_Stop( pCan1Handle );
+
+	canbus_test_deinit();
+}
