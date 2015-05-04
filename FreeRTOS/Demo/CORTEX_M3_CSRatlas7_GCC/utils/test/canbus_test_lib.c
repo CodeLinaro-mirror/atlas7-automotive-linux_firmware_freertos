@@ -59,6 +59,7 @@ bool canbus_test_init( int can0_clk, int can1_clk, int rx_full_num, int tx_full_
 {
 	if( !pCan0Handle )
 	{
+		DebugMsg("can 0 init!\r\n");
 		pCan0Handle = CAN_Init(CAN_PORT0,
 				can0_clk | CAN_AUTO_RESTART | CAN_BIG_ENDIAN,
 				(PCAN_CONFIG_REG)0,
@@ -73,6 +74,7 @@ bool canbus_test_init( int can0_clk, int can1_clk, int rx_full_num, int tx_full_
 
 	if( !pCan1Handle )
 	{
+		DebugMsg("can 1 init!\r\n");
 		pCan1Handle = CAN_Init(CAN_PORT1,
 				can1_clk | CAN_AUTO_RESTART | CAN_BIG_ENDIAN,
 				(PCAN_CONFIG_REG)0,

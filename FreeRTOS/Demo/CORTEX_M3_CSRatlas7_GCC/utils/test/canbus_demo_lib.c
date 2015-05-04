@@ -64,11 +64,17 @@ void canbus_demo_start( int can0_clk, int can1_clk )
 
 	CAN_Start( pCan1Handle, CANOP_MODE_NORMAL );
 
-	xTaskCreate( receive_function,  0, configMINIMAL_STACK_SIZE,
-		( void * )pCan0Handle, tskIDLE_PRIORITY + 1 , xCan0ReceiveTask );
+	if( !xCan0ReceiveTask )
+		xTaskCreate( receive_function, 0, configMINIMAL_STACK_SIZE,
+			( void * )pCan0Handle, tskIDLE_PRIORITY + 1, &xCan0ReceiveTask );
+	else
+		DebugMsg( "CAN 0 receiver task handle is not NULL\r\n" );
 
-	xTaskCreate( receive_function,  0, configMINIMAL_STACK_SIZE,
-		( void * )pCan1Handle, tskIDLE_PRIORITY + 1 , xCan1ReceiveTask );
+	if( !xCan1ReceiveTask )
+		xTaskCreate( receive_function, 0, configMINIMAL_STACK_SIZE,
+			( void * )pCan1Handle, tskIDLE_PRIORITY + 1, &xCan1ReceiveTask );
+	else
+		DebugMsg( "CAN 1 receiver task handle is not NULL\r\n" );
 }
 
 void canbus_demo_stop()
@@ -82,7 +88,7 @@ void canbus_demo_stop()
 	if( xCan1ReceiveTask )
 	{
 		vTaskDelete( xCan1ReceiveTask );
-		xCan0ReceiveTask = NULL;
+		xCan1ReceiveTask = NULL;
 	}
 
 	CAN_Stop( pCan0Handle );
