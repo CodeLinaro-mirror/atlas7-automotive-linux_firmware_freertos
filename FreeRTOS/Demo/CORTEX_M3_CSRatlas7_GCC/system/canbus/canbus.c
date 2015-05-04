@@ -320,6 +320,9 @@ CAN_HANDLE* CAN_Init( unsigned uPortNum,
 		}
 		xTaskCreate( CAN0_vHandlerTask, 0, configMINIMAL_STACK_SIZE,
 				pCanHandle, tskIDLE_PRIORITY + 2, &pCanHandle->xCanISTHandle );
+		/* The interrupt should be enable after interrupt handle is
+		 * created*/
+		NVIC_EnableIRQ(INT_CBUS0_IRQn);
 	}
 
 	if( uPortNum == CAN_PORT1 )
@@ -334,6 +337,9 @@ CAN_HANDLE* CAN_Init( unsigned uPortNum,
 		}
 		xTaskCreate( CAN1_vHandlerTask, 0, configMINIMAL_STACK_SIZE,
 				pCanHandle, tskIDLE_PRIORITY + 2, &pCanHandle->xCanISTHandle );
+		/* The interrupt should be enable after interrupt handle is
+		 * created*/
+		NVIC_EnableIRQ(INT_CBUS1_IRQn);
 	}
 	return pCanHandle;
 }

@@ -276,7 +276,6 @@ CANmod3_Init(canmod3_instance_t* this_can,
 		gpio_set_direction_output(GPIO_RTC_2, 1);
 
 		NVIC_SetPriority(INT_CBUS0_IRQn, 0x1);
-		NVIC_EnableIRQ(INT_CBUS0_IRQn);
 
 		this_can->hw_reg = CAN0_REGISTER_ADDRESS;
 	}
@@ -288,7 +287,6 @@ CANmod3_Init(canmod3_instance_t* this_can,
 		ioc_enable_can1_mux();
 
 		NVIC_SetPriority(INT_CBUS1_IRQn, 0x1);
-		NVIC_EnableIRQ(INT_CBUS1_IRQn);
 		this_can->hw_reg = CAN1_REGISTER_ADDRESS;
 	}
 	else
