@@ -95,13 +95,10 @@ static void CAN_RxHandle(CAN_HANDLE* pCanHandle)
 	taskEXIT_CRITICAL();
 }
 
-
 static void CAN_TxHandle(CAN_HANDLE* pCanHandle)
 {
 	/* if need set event to app tell the Tx have done? */
 }
-
-
 
 static void CAN_InterruptHandle(CAN_HANDLE* pCanHandle)
 {
@@ -110,78 +107,96 @@ static void CAN_InterruptHandle(CAN_HANDLE* pCanHandle)
 	uCanIntStatus = CANmod3_GetIntStatus(pCanHandle->pmod3_can);
 
 	CANmod3_ClearIntStatus(pCanHandle->pmod3_can, uCanIntStatus);
-	DebugZone( ZONE_CAN_IST, ("CAN port %d uCanIntStatus is 0x%x!\r\n", pCanHandle->can_port_num, uCanIntStatus) );
-	if(uCanIntStatus & CANMOD3_INT_RX_MSG)
+	DebugZone( ZONE_CAN_IST, ("CAN port %d uCanIntStatus is 0x%x!\r\n",
+				pCanHandle->can_port_num, uCanIntStatus) );
+	if( uCanIntStatus & CANMOD3_INT_RX_MSG )
 	{
-		CAN_RxHandle(pCanHandle);
-		DebugZone( ZONE_CAN_IST, ("CAN(%d) rx interrupt!\r\n", pCanHandle->can_port_num) );
-	}
-
-	if(uCanIntStatus & CANMOD3_INT_TX_MSG)
-	{
-		CAN_TxHandle(pCanHandle);
-		DebugZone( ZONE_CAN_IST, ("CAN(%d) tx interrupt!\r\n", pCanHandle->can_port_num) );
-	}
-
-	if(uCanIntStatus & CANMOD3_INT_ARB_LOSS)
-	{
-		DebugZone( ZONE_CAN_ERROR, ("CAN(%d) IST - arb_loss intrerrupt!\r\n", pCanHandle->can_port_num) );
-	}
-
-	if(uCanIntStatus & CANMOD3_INT_OVR_LOAD)
-	{
-		DebugZone( ZONE_CAN_ERROR, ("CAN(%d) IST - over_load interrupt!\r\n", pCanHandle->can_port_num) );
-	}
-
-	if(uCanIntStatus & CANMOD3_INT_BIT_ERR)
-	{
-		DebugZone( ZONE_CAN_ERROR, ("CAN(%d) IST - bit error interrupt!\r\n", pCanHandle->can_port_num) );
-	}
-
-	if(uCanIntStatus & CANMOD3_INT_STUFF_ERR)
-	{
-		DebugZone( ZONE_CAN_ERROR, ("CAN(%d) IST - bit stuffing error interrupt!\r\n", pCanHandle->can_port_num) );
-	}
-
-	if(uCanIntStatus & CANMOD3_INT_ACK_ERR)
-	{
-		DebugZone( ZONE_CAN_ERROR, ("CAN(%d) IST - ack error interrupt!\r\n", pCanHandle->can_port_num) );
-	}
-
-	if(uCanIntStatus & CANMOD3_INT_FORM_ERR)
-	{
-		DebugZone( ZONE_CAN_ERROR, ("CAN(%d) IST - format error interrupt!\r\n", pCanHandle->can_port_num) );
-	}
-
-	if(uCanIntStatus & CANMOD3_INT_CRC_ERR)
-	{
-		DebugZone( ZONE_CAN_ERROR, ("CAN(%d) IST - CRC error interrupt!\r\n", pCanHandle->can_port_num) );
-	}
-
-	if(uCanIntStatus & CANMOD3_INT_BUS_OFF)
-	{
-		DebugZone( ZONE_CAN_ERROR, ("CAN(%d) IST - bus_off interrupt!\r\n", pCanHandle->can_port_num) );
-	}
-
-	if(uCanIntStatus & CANMOD3_INT_RX_MSG_LOST)
-	{
-		DebugZone( ZONE_CAN_ERROR, ("CAN(%d) IST - rx_message_lost interrupt!\r\n",
+		CAN_RxHandle( pCanHandle );
+		DebugZone( ZONE_CAN_IST, ("CAN(%d) rx interrupt!\r\n",
 					pCanHandle->can_port_num) );
 	}
 
-	if(uCanIntStatus & CANMOD3_INT_RTR_MSG)
+	if( uCanIntStatus & CANMOD3_INT_TX_MSG )
 	{
-		DebugZone( ZONE_CAN_ERROR, ("CAN(%d) IST - rtr_msg interrupt!\r\n", pCanHandle->can_port_num) );
+		CAN_TxHandle(pCanHandle);
+		DebugZone( ZONE_CAN_IST, ("CAN(%d) tx interrupt!\r\n",
+					pCanHandle->can_port_num) );
 	}
 
-	if(uCanIntStatus & CANMOD3_INT_STUCK_AT_0)
+	if( uCanIntStatus & CANMOD3_INT_RTR_MSG )
 	{
-		DebugZone( ZONE_CAN_ERROR, ("CAN(%d) IST - stuck_at_0 interrupt!\r\n", pCanHandle->can_port_num) );
+		DebugZone( ZONE_CAN_IST, ("CAN(%d) IST - rtr_msg interrupt!\r\n",
+					pCanHandle->can_port_num) );
 	}
 
-	if(uCanIntStatus & CANMOD3_INT_SST_FAILURE)
+	if( uCanIntStatus & CANMOD3_INT_ERROR_MASK )
 	{
-		DebugZone( ZONE_CAN_ERROR, ("CAN(%d) IST - sst_failure interrupt!\r\n", pCanHandle->can_port_num) );
+
+		if( uCanIntStatus & CANMOD3_INT_ARB_LOSS )
+		{
+			DebugZone( ZONE_CAN_ERROR, ("CAN(%d) IST - arb_loss intrerrupt!\r\n",
+						pCanHandle->can_port_num) );
+		}
+
+		if( uCanIntStatus & CANMOD3_INT_OVR_LOAD )
+		{
+			DebugZone( ZONE_CAN_ERROR, ("CAN(%d) IST - over_load interrupt!\r\n",
+						pCanHandle->can_port_num) );
+		}
+
+		if( uCanIntStatus & CANMOD3_INT_BIT_ERR )
+		{
+			DebugZone( ZONE_CAN_ERROR, ("CAN(%d) IST - bit error interrupt!\r\n",
+						pCanHandle->can_port_num) );
+		}
+
+		if( uCanIntStatus & CANMOD3_INT_STUFF_ERR )
+		{
+			DebugZone( ZONE_CAN_ERROR, ("CAN(%d) IST - bit stuffing error interrupt!\r\n",
+						pCanHandle->can_port_num) );
+		}
+
+		if( uCanIntStatus & CANMOD3_INT_ACK_ERR )
+		{
+			DebugZone( ZONE_CAN_ERROR, ("CAN(%d) IST - ack error interrupt!\r\n",
+						pCanHandle->can_port_num) );
+		}
+
+		if( uCanIntStatus & CANMOD3_INT_FORM_ERR )
+		{
+			DebugZone( ZONE_CAN_ERROR, ("CAN(%d) IST - format error interrupt!\r\n",
+						pCanHandle->can_port_num) );
+		}
+
+		if( uCanIntStatus & CANMOD3_INT_CRC_ERR )
+		{
+			DebugZone( ZONE_CAN_ERROR, ("CAN(%d) IST - CRC error interrupt!\r\n",
+						pCanHandle->can_port_num) );
+		}
+
+		if( uCanIntStatus & CANMOD3_INT_BUS_OFF )
+		{
+			DebugZone( ZONE_CAN_ERROR, ("CAN(%d) IST - bus_off interrupt!\r\n",
+						pCanHandle->can_port_num) );
+		}
+
+		if( uCanIntStatus & CANMOD3_INT_RX_MSG_LOST )
+		{
+			DebugZone( ZONE_CAN_ERROR, ("CAN(%d) IST - rx_message_lost interrupt!\r\n",
+						pCanHandle->can_port_num) );
+		}
+
+		if( uCanIntStatus & CANMOD3_INT_STUCK_AT_0 )
+		{
+			DebugZone( ZONE_CAN_ERROR, ("CAN(%d) IST - stuck_at_0 interrupt!\r\n",
+						pCanHandle->can_port_num) );
+		}
+
+		if( uCanIntStatus & CANMOD3_INT_SST_FAILURE )
+		{
+			DebugZone( ZONE_CAN_ERROR, ("CAN(%d) IST - sst_failure interrupt!\r\n",
+						pCanHandle->can_port_num) );
+		}
 	}
 }
 

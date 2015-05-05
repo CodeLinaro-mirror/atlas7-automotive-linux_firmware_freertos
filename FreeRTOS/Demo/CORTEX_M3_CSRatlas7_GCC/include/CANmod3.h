@@ -83,6 +83,7 @@
 #define CANMOD3_INT_RTR_MSG		1<<13   ///< RTR message interrupt
 #define CANMOD3_INT_STUCK_AT_0		1<<14   ///< Stuck-at-0 error interrupt
 #define CANMOD3_INT_SST_FAILURE		1<<15   ///< Single-shot transmission error interrupt
+#define CANMOD3_INT_ERROR_MASK		0xc7fc	///< all error interrupt
 #define CANMOD3_INT_MASK		0xfffc	///< all interrupt expect global interrupt
 
 
