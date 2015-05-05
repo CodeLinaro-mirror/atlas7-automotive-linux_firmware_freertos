@@ -79,7 +79,8 @@ static void CAN_RxHandle(CAN_HANDLE* pCanHandle)
 				Msg.dataLow  = Mod3Msg.dataLow;
 
 				ASSERT( pCanHandle->RxChannels[uNum] !=0);
-				xQueueSend( pCanHandle->RxChannels[uNum], &Msg, 0);
+				if( errQUEUE_FULL == xQueueSend( pCanHandle->RxChannels[uNum], &Msg, 0 ) )
+					DebugZone( ZONE_CAN_ERROR, ("ERR: rx queue is full in CAN_RxHandle!\r\n") );
 			}
 			else
 			{
