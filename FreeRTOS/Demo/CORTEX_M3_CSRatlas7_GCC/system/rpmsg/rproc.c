@@ -322,8 +322,6 @@ void rproc_virtio_set(struct virtio_device *vdev, unsigned offset,
 	}
 
 	memcpy(cfg + offset, buf, len);
-	rproc_virtio_kick(rproc,
-		MK_DEV_NOTIFYID(rvdev->notifyid, offset));
 }
 
 static int rproc_vq_interrupt(struct rproc *rproc, int notifyid)
