@@ -495,8 +495,7 @@ void __on_retain qspi_enable_xip_from_wakeup(void)
 	SOC_REG(A7DA_QSPI_XOTF_EN) &= ~QSPI_XOTF_ACTIVATED;
 	SOC_REG(A7DA_QSPI_XOTF_EN) |= QSPI_XOTF_DEACTIVATED;
 
-	us_wait(10);
-
+	/* Restore QSPI configuration registers */
 	SOC_REG(A7DA_QSPI_CTRL) = MEM(PM_ARG_QSPI_REG_CTRL);
 	SOC_REG(A7DA_QSPI_RDC) = MEM(PM_ARG_QSPI_REG_RDC);
 	SOC_REG(A7DA_QSPI_DEFMEM) = MEM(PM_ARG_QSPI_REG_DEFMEM);
@@ -536,29 +535,27 @@ void __on_spram qspi_boost(void)
 	to_us = os_get_current_tick() + 2;
 	while (os_get_current_tick() < to_us);
 
+	/* Configure QSPI Registers, save for Power Management Wake up */
 	/* set Control Register, clock_div =0, 160/2=80MHz*/
-	SOC_REG(A7DA_QSPI_CTRL) = QSPI_CLK_DIV(0) | QSPI_TX_FIFO_THD(0x10) |
+	MEM(PM_ARG_QSPI_REG_CTRL) = QSPI_CLK_DIV(0) | QSPI_TX_FIFO_THD(0x10) |
 				QSPI_RX_FIFO_THD(0x10) | QSPI_CLK_DELAY(0x12);
-
+	SOC_REG(A7DA_QSPI_CTRL) = MEM(PM_ARG_QSPI_REG_CTRL);
 
 	/* set rx_delay*/
-	SOC_REG(A7DA_QSPI_RDC) = QSPI_RX_DELAY(0x1) |
+	MEM(PM_ARG_QSPI_REG_RDC) = QSPI_RX_DELAY(0x1) |
 				QSPI_RDC_READ4IO(info->dummy_4b) |
 				QSPI_RDC_READ2IO(info->dummy_2b);
+	SOC_REG(A7DA_QSPI_RDC) = MEM(PM_ARG_QSPI_REG_RDC);
 
 	/* enable 4 bit mode */
-	SOC_REG(A7DA_QSPI_DEFMEM) = QSPI_DEF_MEM_READ_OPCODE(QSPI_READ4IO);
+	MEM(PM_ARG_QSPI_REG_DEFMEM) = QSPI_DEF_MEM_READ_OPCODE(QSPI_READ4IO);
+	SOC_REG(A7DA_QSPI_DEFMEM) = MEM(PM_ARG_QSPI_REG_DEFMEM);
 
-	SOC_REG(A7DA_QSPI_DELAY_LINE) = 0;
+	MEM(PM_ARG_QSPI_REG_DELAY_LINE) = 0;
+	SOC_REG(A7DA_QSPI_DELAY_LINE) = MEM(PM_ARG_QSPI_REG_DELAY_LINE);
 
 	if(0 != info->quad_enable)
 		info->quad_enable();
-
-	/* Save QSPI Register for Power Management Wake up */
-	MEM(PM_ARG_QSPI_REG_CTRL) = SOC_REG(A7DA_QSPI_CTRL);
-	MEM(PM_ARG_QSPI_REG_RDC) = SOC_REG(A7DA_QSPI_RDC);
-	MEM(PM_ARG_QSPI_REG_DEFMEM) = SOC_REG(A7DA_QSPI_DEFMEM);
-	MEM(PM_ARG_QSPI_REG_DELAY_LINE) = SOC_REG(A7DA_QSPI_DELAY_LINE);
 
 	/* Check for ready */
 	qspi_ready_wait();
