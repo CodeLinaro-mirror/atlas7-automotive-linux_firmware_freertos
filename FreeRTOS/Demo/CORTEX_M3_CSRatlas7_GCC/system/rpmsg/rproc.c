@@ -611,7 +611,7 @@ static void prvRemoteprocTask( void *pvParameters )
 	fifo = &rproc->r_fifo;
 	for( ;; ) {
 		/* wait isr to release semaphore */
-		if (xSemaphoreTakeFromISR(rproc->xSemaphore, NULL) == pdFALSE)
+		if (xSemaphoreTake(rproc->xSemaphore, portMAX_DELAY) == pdFALSE)
 			continue;
 
 		/* clear interrupt */
