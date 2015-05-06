@@ -19,6 +19,7 @@ enum {
 	PM_WAKE_WDOG,
 };
 
+#define PM_IPC_CODE_MASK	0xFF
 enum {
 	PM_HIBERNATION = 0,
 	PM_DEEP_SLEEP,

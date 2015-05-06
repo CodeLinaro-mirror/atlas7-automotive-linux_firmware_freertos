@@ -339,7 +339,7 @@ void INT_IPC_TRGT2_INIT0_INTR2_Handler(void)
 
 	/* read power management operation code */
 	reg = SOC_REG(PWRC_PM_IPC_OPCODE);
-	switch(reg) {
+	switch(reg & PM_IPC_CODE_MASK) {
 	case PM_HIBERNATION:
 		DebugMsg("Going to hibernation...\n");
 		goto_power_saving_mode(PM_HIBERNATION);
