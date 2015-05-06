@@ -49,6 +49,7 @@ void INT_CBUS1_Handler(void)
 	xSemaphoreGiveFromISR( g_SemaphoreIntrHandle1, &xHigherPriorityTaskWoken );
 }
 
+extern int virtio_can_send_frame(u32 chn, void *data, bool wait);
 static void CAN_RxHandle(CAN_HANDLE* pCanHandle)
 {
 	UINT32 uCanRxStatus;
@@ -77,6 +78,8 @@ static void CAN_RxHandle(CAN_HANDLE* pCanHandle)
 				Msg.id  = CANmod3_GetID(&Mod3Msg);
 				Msg.dataHigh = Mod3Msg.dataHigh;
 				Msg.dataLow  = Mod3Msg.dataLow;
+
+				virtio_can_send_frame(uNum, &Msg, true);
 
 				ASSERT( pCanHandle->RxChannels[uNum] !=0);
 				if( errQUEUE_FULL == xQueueSend( pCanHandle->RxChannels[uNum], &Msg, 0 ) )

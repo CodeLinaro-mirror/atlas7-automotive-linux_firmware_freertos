@@ -592,10 +592,11 @@ static void *rproc_alloc(void *addr, u32 rsc_sz, u32 fifo_sz,
 }
 
 extern int virtio_rpmsg_bus_init(struct rproc *rproc);
-
+extern int virtio_can_init(struct rproc *rproc);
 static void __rproc_init_virtio_devices(struct rproc *rproc)
 {
 	virtio_rpmsg_bus_init(rproc);
+	virtio_can_init(rproc);
 };
 
 static void prvRemoteprocTask( void *pvParameters )

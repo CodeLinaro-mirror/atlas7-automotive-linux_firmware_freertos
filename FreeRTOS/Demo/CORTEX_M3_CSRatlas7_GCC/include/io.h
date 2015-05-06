@@ -75,6 +75,8 @@ static inline int __test_bit(int nr, const volatile ulong *addr)
 #define SHIFT_L(v, s)	((v) << (s))
 #define SHIFT_R(v, s)	((v) >> (s))
 
+#define ALIGN(x, a)	(((x) + (a) - 1) & ~((a) - 1))
+
 /* definitions for page operation */
 #define PAGE_SIZE 4096
 #define PAGE_MASK (PAGE_SIZE - 1)

@@ -12,3 +12,4 @@ VPATH += ${DIR_PROJECT}/system/rpmsg
 OBJS += ${COMPILER}/vring.o
 OBJS += ${COMPILER}/rproc.o
 OBJS += ${COMPILER}/rpmsg.o
+OBJS += ${COMPILER}/virtio_can.o
