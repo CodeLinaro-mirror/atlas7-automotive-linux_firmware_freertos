@@ -23,6 +23,10 @@ OBJS += ${COMPILER}/rtc_test.o
 CFLAGS+=-D CONFIG_ENABLE_IPC_TEST
 OBJS += ${COMPILER}/ipc_test.o
 
+# Objects for virtio CAN test
+CFLAGS+=-D CONFIG_ENABLE_VCAN_TEST
+OBJS += ${COMPILER}/virtio_can_test.o
+
 # Objects for pwrc test
 CFLAGS+=-D CONFIG_ENABLE_PWRC_TEST
 OBJS += ${COMPILER}/pwrc_test.o
