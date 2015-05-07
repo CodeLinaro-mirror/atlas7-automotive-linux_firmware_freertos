@@ -114,6 +114,10 @@
 
 #define CANBUS_ID_WAKEUP_M3		(0x1)
 #define CANBUS_ID_WAKEUP_A7		(0x2)
+#define CANBUS_ID_REARVIEW_START	(0x4)
+#define CANBUS_ID_REARVIEW_STOP		(0x5)
+
+#define CANBUS_TRIGGER_REARVIEW_MAGIC	(0x1314169)
 
 typedef struct _CAN_msgobject
 {

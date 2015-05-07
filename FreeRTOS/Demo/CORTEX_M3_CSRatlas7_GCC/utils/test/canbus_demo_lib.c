@@ -14,6 +14,10 @@
 #include "ctypes.h"
 #include "debug.h"
 #include "misclib.h"
+#include "soc_pwrc_retain.h"
+#include "soc_ipc.h"
+#include "io.h"
+#include "pm.h"
 
 #include "canbus.h"
 #include "canbus_test_lib.h"
@@ -24,6 +28,18 @@ extern CAN_HANDLE*  pCan0Handle;
 extern CAN_HANDLE*  pCan1Handle;
 
 /*-----------------------------------------------------------*/
+static void canbus_trigger_rearview( bool en )
+{
+	u32 reg;
+
+	/* Trigger interrupt to remote side */
+	reg = SOC_REG(PWRC_PM_IPC_OPCODE);
+	reg &= 0x7fffffff;
+	SOC_REG(PWRC_PM_IPC_OPCODE) = reg | ( en << 31 );
+	DebugMsg( "pm ipc is 0x%x.\r\n", SOC_REG(PWRC_PM_IPC_OPCODE) );
+	/* Trigger interrupt to remote side */
+	SOC_REG(A7DA_IPC_TRGT1_INIT2_2) = 0x01;
+}
 static void receive_function( void* pvParameters )
 {
 	CAN_MSGOBJECT rx_packet;
@@ -51,6 +67,11 @@ static void receive_function( void* pvParameters )
 		rx_packet.dataHigh = 0;
 		rx_packet.dataLow = 0;
 		xQueueReceive(queue, &rx_packet, portMAX_DELAY);
+		if( CANBUS_ID_REARVIEW_START == rx_packet.id )
+			canbus_trigger_rearview(1);
+		else if ( CANBUS_ID_REARVIEW_STOP == rx_packet.id )
+			canbus_trigger_rearview(0);
+
 		DebugMsg( "can(%d) receive id(0x%x), dlc(%d),data is 0x%x, 0x%x\r\n", pCanHandle->can_port_num,
 			rx_packet.id, rx_packet.dlc, rx_packet.dataHigh, rx_packet.dataLow );
 	}
@@ -63,6 +84,12 @@ void canbus_demo_start( int can0_clk, int can1_clk )
 	CAN_Start( pCan0Handle, CANOP_MODE_NORMAL );
 
 	CAN_Start( pCan1Handle, CANOP_MODE_NORMAL );
+
+	if( CANBUS_TRIGGER_REARVIEW_MAGIC == MEM( PM_ARG_CAN_TRIGGER_REARVIEW ) )
+	{
+		DebugMsg( "CANbus triger rearview\r\n" );
+		canbus_trigger_rearview( 1 );
+	}
 
 	if( !xCan0ReceiveTask )
 		xTaskCreate( receive_function, 0, configMINIMAL_STACK_SIZE,

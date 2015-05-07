@@ -239,6 +239,7 @@ void __on_retain wake_up_entry(void)
 		}
 		/* Need A7 to support */
 		else if (cret == PM_WAKEUP_CANBUS_MODE_WAKEUP_A7 ||
+			cret == PM_WAKEUP_CANBUS_MODE_TRIGGER_REARVIEW ||
 			(cret == PM_WAKEUP_CANBUS_MODE_WAKEUP_M3 &&
 			boot_mode == PM_BOOT_DEPENDENT))
 			m3_wakeup_a7();
