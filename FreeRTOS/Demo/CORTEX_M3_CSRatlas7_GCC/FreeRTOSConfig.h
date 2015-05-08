@@ -88,7 +88,7 @@
 #define configSOC_IO_CLK		(26 * 1000 * 1000)
 
 #ifdef __M3_INDEPENDENT__		/* Heap is on SPRAM */
-#define configTOTAL_HEAP_SIZE		( ( size_t ) ( 8192 ) )
+#define configTOTAL_HEAP_SIZE		( ( size_t ) ( 16384 ) )
 #else /* __M3_DEPENDENT__ */		/* Heap is on DRAM */
 #define configTOTAL_HEAP_SIZE		( ( size_t ) ( 65536 ) )
 #endif

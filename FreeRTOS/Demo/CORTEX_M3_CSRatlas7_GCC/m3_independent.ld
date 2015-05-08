@@ -50,7 +50,7 @@ _m3_retain_start_addr = ORIGIN(RETAIN);
 _m3_retain_size = LENGTH(RETAIN);
 
 /* Place data & bss on SPRAM */
-_m3_databss_max_size = 0x4000;	/* 16K for data and bss area */
+_m3_databss_max_size = 0x6000;	/* 24K for data and bss area */
 _m3_databss_start_addr = _m3_spram_start_addr;
 _m3_spram_section_addr = _m3_spram_start_addr + _m3_databss_max_size;
 
