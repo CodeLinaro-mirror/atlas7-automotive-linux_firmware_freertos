@@ -45,7 +45,7 @@
 #define CAN_MMIO_CTRL_MODE	4
 #define CAN_MMIO_ECHO_SKB_MAX	8
 #define CAN_MMIO_MAX_FRAME_SIZE	12
-#define CAN_MMIO_IDE_ENABLE	16
+#define CAN_MMIO_BIT_RATE	16
 
 /* controller area network (CAN) definitions */
 /* special address description flags for the CAN_ID */
@@ -172,6 +172,7 @@ static int __virtio_can_recv_single(struct virtio_can *vcan,
 		Msg.rtr = false;
 
 	memcpy((void *)Msg.data, (void *)cf_msg->data, CAN_MAX_DLEN);
+
 	return 0;
 }
 
@@ -329,7 +330,8 @@ int virtio_can_init(struct rproc *rproc)
 	s_vcan.vdev = vdev;
 	s_vcan.max_frame = ALIGN(sizeof(struct vcan_frame), 8);
 
-	virtio_cwrite32(vdev, CAN_MMIO_CLOCK_RATE, 128000);
+	virtio_cwrite32(vdev, CAN_MMIO_CLOCK_RATE, 0);
+	virtio_cwrite32(vdev, CAN_MMIO_BIT_RATE, 1024 * 1024);
 	virtio_cwrite32(vdev, CAN_MMIO_CTRL_MODE, 0);
 	virtio_cwrite32(vdev, CAN_MMIO_ECHO_SKB_MAX, 64);
 	virtio_cwrite32(vdev, CAN_MMIO_MAX_FRAME_SIZE, s_vcan.max_frame);
