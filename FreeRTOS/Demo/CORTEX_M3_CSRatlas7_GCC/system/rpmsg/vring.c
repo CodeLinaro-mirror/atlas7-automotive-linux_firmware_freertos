@@ -80,6 +80,15 @@ bool virtqueue_kick(struct virtqueue *_vq)
 	if (vq->broken)
 		return false;
 
+	/* Check If remote side disable callback for this vq */
+	if (vq->vring.avail->flags & VRING_AVAIL_F_NO_INTERRUPT)
+		return false;
+
+	/* Check If local side disable event for this vq */
+	if (vq->vring.used->flags & VRING_USED_F_NO_NOTIFY)
+		return false;
+
+
 	if (!vq->notify(_vq)) {
 		vq->broken = true;
 		return false;
