@@ -85,7 +85,7 @@
 #define configTICK_RATE_HZ		( ( TickType_t ) 100 )
 #define configMINIMAL_STACK_SIZE	( ( unsigned short ) 64 )
 #define configCLI_BAUD_RATE		115200
-#define configSOC_IO_CLK		(26 * 1000 * 1000)
+#define configSOC_IO_CLK		(150 * 1000 * 1000)
 
 #ifdef __M3_INDEPENDENT__		/* Heap is on SPRAM */
 #define configTOTAL_HEAP_SIZE		( ( size_t ) ( 16384 ) )
