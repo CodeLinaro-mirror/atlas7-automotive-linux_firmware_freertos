@@ -61,7 +61,7 @@ _m3_retain_start_addr = ORIGIN(RETAIN);
 _m3_retain_size = LENGTH(RETAIN);
 
 _m3_stack_size = 0x1000;	/* 4K for stack size */
-_m3_databss_max_size = 0x2000;	/* 8K for data and bss area */
+_m3_databss_max_size = 0x20000;	/* 128K for data and bss area */
 
 /* Place data & bss on DRAM */
 _m3_databss_start_addr = _m3_ddr_start_addr;
