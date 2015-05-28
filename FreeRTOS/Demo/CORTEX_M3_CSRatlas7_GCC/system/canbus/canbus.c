@@ -65,7 +65,6 @@ void INT_CBUS1_Handler(void)
 	vCanbusISR(CAN_PORT1);
 }
 
-static UINT32 uxRxFrameCount;
 extern int virtio_can_send_frame(u32 chn, void *data, bool wait);
 static void CAN_RxHandle(PCAN_HANDLE pxCanHandle)
 {
@@ -93,10 +92,6 @@ static void CAN_RxHandle(PCAN_HANDLE pxCanHandle)
 				xMsg.id  = CANmod3_GetID( &pxCanHandle->CanMod3Msg );
 				xMsg.dataHigh = pxCanHandle->CanMod3Msg.dataHigh;
 				xMsg.dataLow  = pxCanHandle->CanMod3Msg.dataLow;
-
-				if ( !( uxRxFrameCount & 0x3FF ) )
-					DebugMsg("%d\n", uxRxFrameCount);
-				uxRxFrameCount++;
 
 				virtio_can_send_frame(ucNum, &xMsg, true);
 				if( pxCanHandle->xRxChannels[ucNum] != NULL )
