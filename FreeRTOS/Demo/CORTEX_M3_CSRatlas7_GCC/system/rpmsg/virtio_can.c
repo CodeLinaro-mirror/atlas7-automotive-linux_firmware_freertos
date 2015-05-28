@@ -129,12 +129,11 @@ struct virtio_can {
 	int status;
 	struct virtio_device *vdev;
 	struct virtqueue *rvq, *svq;
-
+	bool connected;
 	/* To protect the vq operations for the control channel */
 	SemaphoreHandle_t rvq_lock;
 	SemaphoreHandle_t tvq_lock;
 	SemaphoreHandle_t sendq;
-
 	u32 max_frame;
 	u32 rx_packets, tx_packets;
 };
@@ -172,7 +171,7 @@ static int __virtio_can_recv_single(struct virtio_can *vcan,
 		Msg.rtr = false;
 
 	memcpy((void *)Msg.data, (void *)cf_msg->data, CAN_MAX_DLEN);
-
+	/* TODO: Call CANBUS TX API */
 	return 0;
 }
 
@@ -237,6 +236,9 @@ int virtio_can_send_frame(u32 chn, void *data, bool wait)
 	struct vcan_frame *vframe;
 	unsigned int buf_idx, buf_len;
 
+	if (vcan->connected == false)
+		return -ENODEV;
+
 	/* grab a buffer */
 	vframe = __virtio_can_get_xmit_buffer(vcan, &buf_idx, &buf_len);
 	if (!vframe && !wait)
@@ -293,6 +295,7 @@ static int __virtio_can_online(struct virtio_device *vdev,
 
 	vcan->svq = vqs[0];
 	vcan->rvq = vqs[1];
+	vcan->connected = true;
 
 	DebugMsg("virtio can is online\n");
 
@@ -326,7 +329,7 @@ int virtio_can_init(struct rproc *rproc)
 	}
 
 	DebugMsg("start probe virtio canbus backend\n");
-
+	s_vcan.connected = false;
 	s_vcan.vdev = vdev;
 	s_vcan.max_frame = ALIGN(sizeof(struct vcan_frame), 8);
 
