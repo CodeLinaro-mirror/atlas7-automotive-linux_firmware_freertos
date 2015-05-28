@@ -79,8 +79,6 @@
  *----------------------------------------------------------*/
 
 #define configUSE_PREEMPTION		1
-#define configUSE_IDLE_HOOK		1
-#define configUSE_TICK_HOOK		0
 #define configCPU_CLOCK_HZ		( ( unsigned long ) 160000000 )
 #define configTICK_RATE_HZ		( ( TickType_t ) 100 )
 #define configMINIMAL_STACK_SIZE	( ( unsigned short ) 64 )
@@ -98,6 +96,12 @@
 /* Co-routine definitions. */
 #define configUSE_CO_ROUTINES		( 0 )
 #define configMAX_CO_ROUTINE_PRIORITIES	( 2 )
+
+/* Hook function related definitions. */
+#define configUSE_IDLE_HOOK		1
+#define configUSE_TICK_HOOK		0
+#define configUSE_MALLOC_FAILED_HOOK	1
+#define configCHECK_FOR_STACK_OVERFLOW	2
 
 /* Set the following definitions to 1 to include the API function, or zero
 to exclude the API function. */
