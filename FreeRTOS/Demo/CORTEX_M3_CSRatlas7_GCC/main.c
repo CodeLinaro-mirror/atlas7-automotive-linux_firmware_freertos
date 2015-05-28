@@ -123,7 +123,7 @@ void prvSetupHardware( void )
 	NVIC_SetPriorityGrouping(0x0);
 
 	/* Enable IPC interrupt for PM */
-	NVIC_SetPriority(INT_IPC_TRGT2_INIT0_INTR2_IRQn, 0x1);
+	NVIC_SetPriority(INT_IPC_TRGT2_INIT0_INTR2_IRQn, API_SAFE_INTR_PRIO_0);
 	NVIC_EnableIRQ(INT_IPC_TRGT2_INIT0_INTR2_IRQn);
 
 	/* tell A7, M3 is ready */

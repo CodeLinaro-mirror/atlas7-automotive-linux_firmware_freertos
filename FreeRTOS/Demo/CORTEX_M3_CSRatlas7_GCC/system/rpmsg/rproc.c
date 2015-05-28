@@ -660,7 +660,7 @@ int vTaskRemoteprocCreate(void)
 		goto failed;
 	}
 
-	NVIC_SetPriority(INT_IPC_TRGT2_INIT1_INTR1_IRQn, 0x1);
+	NVIC_SetPriority(INT_IPC_TRGT2_INIT1_INTR1_IRQn, API_SAFE_INTR_PRIO_0);
 	NVIC_EnableIRQ(INT_IPC_TRGT2_INIT1_INTR1_IRQn);
 
 	ret = xTaskCreate(prvRemoteprocTask, "rproc", M3_RPROC_STACK_SIZE,

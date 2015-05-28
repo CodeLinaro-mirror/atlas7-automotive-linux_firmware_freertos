@@ -51,7 +51,7 @@ void atlas7_m3_rtc_config(void)
 
 	/* enable interrupt */
 	NVIC_EnableIRQ(INT_SYSRTC_ALARM1_IRQn);
-	NVIC_SetPriority(INT_SYSRTC_ALARM1_IRQn, 1);
+	NVIC_SetPriority(INT_SYSRTC_ALARM1_IRQn, API_SAFE_INTR_PRIO_0);
 
 	/* configure the clock switch registers to 0x3 */
 	iobridge_register_write(A7DA_SYSRTC_CLK_SWITCH, 0x3);

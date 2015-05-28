@@ -37,7 +37,7 @@ static portBASE_TYPE wdgcmd( char *pcWriteBuffer, size_t xWriteBufferLen, const 
 
 	/* enable watchdog interrupt */
 	NVIC_EnableIRQ(INT_WATCHDOG_IRQn);
-	NVIC_SetPriority(INT_WATCHDOG_IRQn, 1);
+	NVIC_SetPriority(INT_WATCHDOG_IRQn, API_SAFE_INTR_PRIO_0);
 
 	/* clear control register */
 	SOC_REG(A7DA_WATCHDOG_CTRL) = 0;
