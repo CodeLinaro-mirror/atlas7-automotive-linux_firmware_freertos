@@ -123,4 +123,16 @@ each implementation - which would waste RAM.  In this case, there is only one
 command interpreter running. */
 #define configCOMMAND_INT_MAX_OUTPUT_SIZE ( 512 )
 
+#define _ENABLE_DEBUG
+/* Assert call defined for debug builds. */
+#ifdef _ENABLE_DEBUG
+	extern void _DebugMsg (char *sz, ...);
+	#define configASSERT( x ) if( ( x ) == 0 ) { \
+	_DebugMsg( "%s %d\n", __FILE__, __LINE__ ); \
+	taskDISABLE_INTERRUPTS(); \
+	for( ;; ) { }; \
+	}
+
+#endif /* _ENABLE_DEBUG */
+
 #endif /* FREERTOS_CONFIG_H */
