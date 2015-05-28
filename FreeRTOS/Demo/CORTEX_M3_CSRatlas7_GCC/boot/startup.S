@@ -18,14 +18,27 @@
 Reset_Handler:
 	.global Reset_Handler
 
-	#set SP
+.extern memset
+	#Use a temp SP to clear real stack
+	ldr r0, =_stack_top_addr
+	add r0, r0, #32
+	ldr sp, [r0]
+
+	#Set parameters for memset, stack grows from high to low
+	ldr r0, =_stack_top_addr
+	ldr r1, =_m3_stack_size
+	sub r0, r0, r1
+	ldr r1, =0x0
+	ldr r2, =_m3_stack_size
+	blx memset
+
+	#Set real stack pointer
 	ldr sp, =_stack_top_addr
 
 .extern enable_icache
 	blx enable_icache
 
 .extern memcpy
-.extern memset
 	ldr r0, =_data
 	ldr r1, =0x0
 	ldr r2, =_data_bss_size
