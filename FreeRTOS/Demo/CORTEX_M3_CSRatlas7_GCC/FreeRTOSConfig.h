@@ -111,10 +111,23 @@ to exclude the API function. */
 #define INCLUDE_vTaskDelayUntil			1
 #define INCLUDE_vTaskDelay			1
 
-#define configKERNEL_INTERRUPT_PRIORITY 		255
-/* !!!! configMAX_SYSCALL_INTERRUPT_PRIORITY must not be set to zero !!!!
-See http://www.FreeRTOS.org/RTOS-Cortex-M3-M4.html. */
-#define configMAX_SYSCALL_INTERRUPT_PRIORITY 	191 /* equivalent to 0xa0, or priority 5. */
+/* Cortex-M specific definitions. */
+#ifdef __NVIC_PRIO_BITS
+	/* __BVIC_PRIO_BITS will be specified when CMSIS is being used. */
+	#define configPRIO_BITS		__NVIC_PRIO_BITS
+#else
+	#define configPRIO_BITS		( 4 )	/* 16 priority levels */
+#endif
+
+/* The Lowest interrupt priority of Atlas7 Cortex M3 */
+#define configLOWEST_INTR_PRIO		( 15 )
+/* The the max interrupt priority will be mask by basepri */
+#define configBASEPRI_INTR_PRIO		( 5 )
+
+/* The lowest interrupt priority for KERNEL API. */
+#define configKERNEL_INTERRUPT_PRIORITY		( ( configLOWEST_INTR_PRIO ) << configPRIO_BITS )
+/* The interrupt priorities 5 to 15 are save for syscall KERNEL API. */
+#define configMAX_SYSCALL_INTERRUPT_PRIORITY	( ( configBASEPRI_INTR_PRIO ) << configPRIO_BITS )
 
 /* The size of the global output buffer that is available for use when there
 are multiple command interpreters running at once (for example, one on a UART
