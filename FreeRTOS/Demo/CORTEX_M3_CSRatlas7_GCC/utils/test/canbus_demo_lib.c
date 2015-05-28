@@ -72,7 +72,7 @@ static void receive_function( void* pvParameters )
 		else if ( CANBUS_ID_REARVIEW_STOP == rx_packet.id )
 			canbus_trigger_rearview(0);
 
-		DebugMsg( "can(%d) receive id(0x%x), dlc(%d),data is 0x%x, 0x%x\r\n", pCanHandle->can_port_num,
+		DebugMsg( "can(%d) receive id(0x%x), dlc(%d),data is 0x%x, 0x%x\r\n", pCanHandle->ucCanPortNum,
 			rx_packet.id, rx_packet.dlc, rx_packet.dataHigh, rx_packet.dataLow );
 	}
 }

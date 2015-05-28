@@ -84,8 +84,8 @@ static bool canbus_link_buffer_test(CAN_HANDLE *pRxHandle, CAN_HANDLE *pTxHandle
 	Filter.acr.l = 0;
 	Filter.amcr_d.mask = 0xffff;
 	Filter.amcr_d.code = 0;
-	num = 32 - pRxHandle->pmod3_can->basic_can_rx_mb;
-	queue = CAN_ReceiveQueueCreate( pRxHandle, &Filter, num, pRxHandle->pmod3_can->basic_can_rx_mb );
+	num = 32 - pRxHandle->CanMod3Instance.basic_can_rx_mb;
+	queue = CAN_ReceiveQueueCreate( pRxHandle, &Filter, num, pRxHandle->CanMod3Instance.basic_can_rx_mb );
 
 	DebugMsg( "buffer number is %d\r\n", num);
 	if( NULL == queue )

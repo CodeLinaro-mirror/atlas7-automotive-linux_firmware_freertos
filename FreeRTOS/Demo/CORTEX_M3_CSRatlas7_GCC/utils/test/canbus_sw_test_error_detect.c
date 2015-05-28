@@ -287,7 +287,7 @@ static void canbus_sw_test_overload_detect_rx( void* pvParameters )
 	for( ;; )
 	{
 		xQueueReceive(queue, &rx_packet, portMAX_DELAY);
-		DebugMsg( "can(%d) receive id is 0x%x, data is 0x%x, 0x%x\r\n", pCanHandle->can_port_num,
+		DebugMsg( "can(%d) receive id is 0x%x, data is 0x%x, 0x%x\r\n", pCanHandle->ucCanPortNum,
 			rx_packet.id, rx_packet.dataHigh, rx_packet.dataLow );
 		vTaskDelayUntil( &xLastWakeTime, 200 );
 	}
@@ -355,7 +355,7 @@ static void receive_function( void* pvParameters )
 	{
 		xQueueReceive(queue, &rx_packet, portMAX_DELAY);
 		DebugMsg( "can(%d) receive id is 0x%x, dlc is %d, data is 0x%x, 0x%x\r\n",
-		pCanHandle->can_port_num, rx_packet.id, rx_packet.dlc,
+		pCanHandle->ucCanPortNum, rx_packet.id, rx_packet.dlc,
 		rx_packet.dataHigh, rx_packet.dataLow );
 	}
 }

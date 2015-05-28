@@ -246,7 +246,7 @@ static void robust_receive_function( void* pvParameters )
 	{
 		xQueueReceive(queue, &rx_packet, portMAX_DELAY);
 		DebugMsg( "robus test can(%d) receive id(0x%x), dlc(%d), data is 0x%x, 0x%x\r\n",
-			pCanHandle->can_port_num,
+			pCanHandle->ucCanPortNum,
 			rx_packet.id, rx_packet.dlc, rx_packet.dataHigh, rx_packet.dataLow );
 
 		if( rx_packet.dataHigh > g_robus_tmp_packet.dataHigh )
@@ -342,7 +342,7 @@ static void retrans_receiver_function( void* pvParameters )
 	{
 		xQueueReceive(queue, &rx_packet, portMAX_DELAY);
 		DebugMsg("retrans test can(%d) receive id(0x%x), dlc(%d), data is 0x%x, 0x%x\r\n",
-			pCanHandle->can_port_num, rx_packet.id, rx_packet.dlc,
+			pCanHandle->ucCanPortNum, rx_packet.id, rx_packet.dlc,
 			rx_packet.dataHigh, rx_packet.dataLow);
 	}
 }
@@ -488,7 +488,7 @@ static void receive_function( void* pvParameters )
 		rx_packet.dataHigh = 0;
 		rx_packet.dataLow = 0;
 		xQueueReceive(queue, &rx_packet, portMAX_DELAY);
-		DebugMsg( "can(%d) receive id(0x%x), dlc(%d),data is 0x%x, 0x%x\r\n", pCanHandle->can_port_num,
+		DebugMsg( "can(%d) receive id(0x%x), dlc(%d),data is 0x%x, 0x%x\r\n", pCanHandle->ucCanPortNum,
 			rx_packet.id, rx_packet.dlc, rx_packet.dataHigh, rx_packet.dataLow );
 	}
  }

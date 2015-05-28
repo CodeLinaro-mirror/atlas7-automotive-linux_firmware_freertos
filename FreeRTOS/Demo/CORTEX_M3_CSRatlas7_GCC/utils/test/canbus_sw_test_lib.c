@@ -470,7 +470,7 @@ canbus_basic_data_test( CAN_HANDLE*  pRxHandle,
 			{
 				DebugMsg( "ide is  %d\r\n", ide );
 				DebugMsg( "data length is  %d\r\n", dlc );
-				if( buf_num < 32 - pRxHandle->pmod3_can->basic_can_rx_mb )
+				if( buf_num < 32 - pRxHandle->CanMod3Instance.basic_can_rx_mb )
 				{
 					tx_packet[buf_num].ide = ide;
 					tx_packet[buf_num].dlc = dlc;
@@ -497,7 +497,7 @@ canbus_basic_data_test( CAN_HANDLE*  pRxHandle,
 				else
 				{
 					CAN_Stop( pTxHandle );
-					for( j = 0; j < pRxHandle->pmod3_can->basic_can_rx_mb; j++ )
+					for( j = 0; j < pRxHandle->CanMod3Instance.basic_can_rx_mb; j++ )
 					{
 						if(0 == ide)
 							tx_packet[j].id = rand_ul()%CAN_BUS_TEST_NORMAL_ID_MAX;
@@ -513,7 +513,7 @@ canbus_basic_data_test( CAN_HANDLE*  pRxHandle,
 						//DebugMsg( "send data %d\r\n", j );
 					}
 					CAN_Start( pTxHandle, CANOP_MODE_NORMAL );
-					if( CAN_PORT0 == pRxHandle->can_port_num)
+					if( CAN_PORT0 == pRxHandle->ucCanPortNum)
 					{
 						NVIC_DisableIRQ(INT_CBUS0_IRQn);
 						vTaskDelay(5);
@@ -526,7 +526,7 @@ canbus_basic_data_test( CAN_HANDLE*  pRxHandle,
 						NVIC_EnableIRQ(INT_CBUS1_IRQn);
 					}
 
-					for( j = 0; j < pRxHandle->pmod3_can->basic_can_rx_mb; j++ )
+					for( j = 0; j < pRxHandle->CanMod3Instance.basic_can_rx_mb; j++ )
 					{
 						rx_packet[j].dlc = 0;
 						rx_packet[j].rtr = 0;
@@ -535,7 +535,7 @@ canbus_basic_data_test( CAN_HANDLE*  pRxHandle,
 						xQueueReceive( queue, &rx_packet[j], CAN_BASIC_RECEIVE_TIMEOUT );
 						//DebugMsg( "receiver data %d\r\n", j );
 					}
-					for( j = 0; j < pRxHandle->pmod3_can->basic_can_rx_mb; j++ )
+					for( j = 0; j < pRxHandle->CanMod3Instance.basic_can_rx_mb; j++ )
 					{
 						if( false == can_data_check( &rx_packet[j], &tx_packet[j], 0, little_end ) )
 						{

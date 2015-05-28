@@ -9,6 +9,7 @@
 #include "semphr.h"
 #include "task.h"
 #include "CANmod3.h"
+
 /**
 *    debug message
 */
@@ -151,71 +152,74 @@ typedef canmod3_instance_t	can_handle;
 typedef struct _CAN_HANDLE
 {
 	// indicate which port it is.
-	UINT8 			can_port_num;
-
-	xSemaphoreHandle	RxChannelSemaphore;
-	volatile xQueueHandle	RxChannels[CANmod3_RX_MAILBOX];
-	xTaskHandle		xCanISTHandle;
-
-	canmod3_instance_t 	*pmod3_can;
-}CAN_HANDLE, *PCAN_HANDLE;
+	UINT8			ucCanPortNum;
+	UINT8			ucCanIntrNum;
+	SemaphoreHandle_t 	xIntrSemaphore;
+	SemaphoreHandle_t       xMutex;
+	QueueHandle_t		xRxChannels[CANmod3_RX_MAILBOX];
+	TaskHandle_t		xCanISTHandle;
+	CANmod3_MSGOBJECT	CanMod3Msg;
+	canmod3_instance_t 	CanMod3Instance;
+} CAN_HANDLE, *PCAN_HANDLE;
 
 
 // Implementations (API)
-CAN_HANDLE* CAN_Init(unsigned uPortNum,
-				UINT32 bitRate,
-				PCAN_CONFIG_REG pcan_config,
-				UINT8 basic_can_rx_mb,
-				UINT8 basic_can_tx_mb);
+CAN_HANDLE* CAN_Init(UINT8 ucPortNum, UINT32 uxBitRate,
+			PCAN_CONFIG_REG pxCanConfig,
+			UINT8 uxBasicCanRxMb,
+			UINT8 uxBasicCanTxMb);
 
-portCHAR CAN_Deinit( CAN_HANDLE* pCanHandle );
+portCHAR CAN_Deinit( CAN_HANDLE* pxCanHandle );
 
-portCHAR CAN_Start(CAN_HANDLE* pCanHandle,UINT32 WorkMode);
+portCHAR CAN_Start(CAN_HANDLE* pxCanHandle, UINT32 uxWorkMode);
 
-portCHAR CAN_Stop(CAN_HANDLE* pCanHandle);
+portCHAR CAN_Stop(CAN_HANDLE* pxCanHandle);
 
-portCHAR CAN_ReConfigCoreInRunning(CAN_HANDLE* pCanHandle, UINT32 cfg);
+portCHAR CAN_ReConfigCoreInRunning(CAN_HANDLE* pxCanHandle, UINT32 uxCfg);
 
-xQueueHandle CAN_ReceiveQueueCreate( CAN_HANDLE* pCanHandle,
-				PCAN_FILTEROBJECT pFilter,
-				UINT8 n,
+xQueueHandle CAN_ReceiveQueueCreate( CAN_HANDLE* pxCanHandle,
+				PCAN_FILTEROBJECT pxFilter,
+				UINT8 ucN,
 				portBASE_TYPE uxQueueLength);
 
-portCHAR CAN_ReceiveQueueReConfig(CAN_HANDLE* pCanHandle,
-				PCAN_FILTEROBJECT pFilter,
-				UINT8 n);
+portCHAR CAN_ReceiveQueueReConfig(CAN_HANDLE* pxCanHandle,
+				PCAN_FILTEROBJECT pxFilter,
+				UINT8 ucN);
 
-portCHAR CAN_StopReceiveQueue(CAN_HANDLE* pCanHandle, UINT8 n);
+portCHAR CAN_StopReceiveQueue(CAN_HANDLE* pxCanHandle, UINT8 ucN);
 
-portCHAR CAN_DeleteReceiveQueue(CAN_HANDLE* pCanHandle, UINT8 n);
+portCHAR CAN_DeleteReceiveQueue(CAN_HANDLE* pxCanHandle, UINT8 ucN);
 
-portCHAR CAN_Send(CAN_HANDLE* pCanHandle,
-				PCAN_MSGOBJECT pMsg,
-				UINT8 n,
-				UINT32 bSst);
+portCHAR CAN_Send(CAN_HANDLE* pxCanHandle,
+				PCAN_MSGOBJECT pxMsg,
+				UINT8 ucN,
+				UINT32 uxBsst);
 
-portCHAR CAN_AbortTxBufferN(CAN_HANDLE* pCanHandle, UINT8 n);
+portCHAR CAN_AbortTxBufferN(CAN_HANDLE* pxCanHandle, UINT8 ucN);
 
-portCHAR CAN_RTRMessageNCreate(CAN_HANDLE* pCanHandle,
-				PCAN_MSGOBJECT pMsg,
-				PCAN_FILTEROBJECT pFilter,
-				UINT8 n);
+portCHAR CAN_RTRMessageNCreate(CAN_HANDLE* pxCanHandle,
+				PCAN_MSGOBJECT pxMsg,
+				PCAN_FILTEROBJECT pxFilter,
+				UINT8 ucN);
 
-portCHAR CAN_SetRTRMessageN(CAN_HANDLE* pCanHandle,
-				PCAN_MSGOBJECT pMsg,
-				UINT8 n);
+portCHAR CAN_SetRTRMessageN(CAN_HANDLE* pxCanHandle,
+				PCAN_MSGOBJECT pxMsg,
+				UINT8 ucN);
 
-portCHAR CAN_RTRMessageAbortN(CAN_HANDLE* pCanHandle, UINT8 n);
+portCHAR CAN_RTRMessageAbortN(CAN_HANDLE* pxCanHandle, UINT8 ucN);
 
-portCHAR CAN_RTRMessageNDelete(CAN_HANDLE* pCanHandle, UINT8 n);
+portCHAR CAN_RTRMessageNDelete(CAN_HANDLE* pxCanHandle, UINT8 ucN);
 
-portCHAR CAN_ArbTestFunction(CAN_HANDLE* pCanHandle0, PCAN_MSGOBJECT pMsg0,
-				CAN_HANDLE* pCanHandle1, PCAN_MSGOBJECT pMsg1,
-				UINT32 n, UINT32 bSst);
+portCHAR CAN_ArbTestFunction(CAN_HANDLE* pxCanHandle0, PCAN_MSGOBJECT pxMsg0,
+				CAN_HANDLE* pxCanHandle1, PCAN_MSGOBJECT pxMsg1,
+				UINT32 ucN, UINT32 uxBsst);
 
-portCHAR CAN_Suspend( CAN_HANDLE* pCanHandle, PCAN_FILTEROBJECT pFilter, UINT8 n );
+portCHAR CAN_Suspend( CAN_HANDLE* pxCanHandle, PCAN_FILTEROBJECT pxFilter, UINT8 ucN );
+
+void vCanbusInitialize( UINT8 ucPort, UINT32 uxCanClk );
 
 void __on_retain retain_can_send(int data);
 
 portCHAR __on_retain CAN_Resume(void);
+
 #endif
