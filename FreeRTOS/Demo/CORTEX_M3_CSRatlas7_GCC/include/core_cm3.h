@@ -60,6 +60,24 @@
 
 #define __CORTEX_M                (0x03)                                   /*!< Cortex-M Core                    */
 
+/*
+ * ==========================================================================
+ * ----------- Processor and Core Peripheral Section ------------------------
+ * ==========================================================================
+ */
+
+/* Configuration of the Cortex-M# Processor and Core Peripherals */
+/* ToDo: set the defines according your Device                   */
+/* ToDo: define the correct core revision
+         __CM0_REV if your device is a CORTEX-M0 device
+         __CM3_REV if your device is a CORTEX-M3 device
+         __CM4_REV if your device is a CORTEX-M4 device          */
+#define __CM3_REV		0x0201	/*!< Core Revision r2p1                               */
+#define __NVIC_PRIO_BITS	4	/*!< Number of Bits used for Priority Levels          */
+#define __Vendor_SysTickConfig	0	/*!< Set to 1 if different SysTick Config is used     */
+#define __MPU_PRESENT		0	/*!< MPU present or not                               */
+/* ToDo: define __FPU_PRESENT if your devise is a CORTEX-M4                                   */
+#define __FPU_PRESENT		0	/*!< FPU present or not                               */
 
 #if   defined ( __CC_ARM )
   #define __ASM            __asm                                      /*!< asm keyword for ARM Compiler          */

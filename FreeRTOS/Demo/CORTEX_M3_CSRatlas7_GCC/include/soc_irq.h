@@ -150,25 +150,26 @@ typedef enum IRQn
 	INT_IPC_TRGT2_INIT3_INTR2_IRQn = 127
 } IRQn_Type;
 
+/* The lowest interrupt priority for API safe CALL */
+#define API_SAFE_LOWEST_INTR_PRIO	( configLOWEST_INTR_PRIO )
+#define API_SAFE_INTR_PRIO_0		( API_SAFE_LOWEST_INTR_PRIO )
+#define API_SAFE_INTR_PRIO_1		( API_SAFE_LOWEST_INTR_PRIO - 1 )
+#define API_SAFE_INTR_PRIO_2		( API_SAFE_LOWEST_INTR_PRIO - 2 )
+#define API_SAFE_INTR_PRIO_3		( API_SAFE_LOWEST_INTR_PRIO - 3 )
+#define API_SAFE_INTR_PRIO_4		( API_SAFE_LOWEST_INTR_PRIO - 4 )
+#define API_SAFE_INTR_PRIO_5		( API_SAFE_LOWEST_INTR_PRIO - 5 )
+#define API_SAFE_INTR_PRIO_6		( API_SAFE_LOWEST_INTR_PRIO - 6 )
+#define API_SAFE_INTR_PRIO_7		( API_SAFE_LOWEST_INTR_PRIO - 7 )
+#define API_SAFE_INTR_PRIO_8		( API_SAFE_LOWEST_INTR_PRIO - 8 )
+#define API_SAFE_INTR_PRIO_9		( API_SAFE_LOWEST_INTR_PRIO - 9 )
+#define API_SAFE_INTR_PRIO_10		( API_SAFE_LOWEST_INTR_PRIO - 10 )
 
-/*
- * ==========================================================================
- * ----------- Processor and Core Peripheral Section ------------------------
- * ==========================================================================
- */
-
-/* Configuration of the Cortex-M# Processor and Core Peripherals */
-/* ToDo: set the defines according your Device                   */
-/* ToDo: define the correct core revision
-         __CM0_REV if your device is a CORTEX-M0 device
-         __CM3_REV if your device is a CORTEX-M3 device
-         __CM4_REV if your device is a CORTEX-M4 device          */
-#define __CM3_REV		0x0201	/*!< Core Revision r2p1                               */
-#define __NVIC_PRIO_BITS	4	/*!< Number of Bits used for Priority Levels          */
-#define __Vendor_SysTickConfig	0	/*!< Set to 1 if different SysTick Config is used     */
-#define __MPU_PRESENT		0	/*!< MPU present or not                               */
-/* ToDo: define __FPU_PRESENT if your devise is a CORTEX-M4                                   */
-#define __FPU_PRESENT		0	/*!< FPU present or not                               */
-
+/* The lowest interrupt priority for API unsafe CALL */
+#define API_UNSAFE_LOWEST_INTR_PRIO	( configBASEPRI_INTR_PRIO - 1 )
+#define API_UNSAFE_INTR_PRIO_0		( API_UNSAFE_LOWEST_INTR_PRIO )
+#define API_UNSAFE_INTR_PRIO_1		( API_UNSAFE_LOWEST_INTR_PRIO - 1 )
+#define API_UNSAFE_INTR_PRIO_2		( API_UNSAFE_LOWEST_INTR_PRIO - 2 )
+#define API_UNSAFE_INTR_PRIO_3		( API_UNSAFE_LOWEST_INTR_PRIO - 3 )
+#define API_UNSAFE_INTR_PRIO_4		( API_UNSAFE_LOWEST_INTR_PRIO - 4 )
 
 #endif /* __ATLAS7_INTERRUPT_H__ */
