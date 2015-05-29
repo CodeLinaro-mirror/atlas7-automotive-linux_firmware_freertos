@@ -78,7 +78,7 @@
  * See http://www.freertos.org/a00110.html.
  *----------------------------------------------------------*/
 #define configUSE_PREEMPTION		1
-#define configCPU_CLOCK_HZ		( ( unsigned long ) 160 * 1000 * 1000 )
+#define configCPU_CLOCK_HZ		( ( unsigned long ) 192 * 1000 * 1000 )
 #define configTICK_RATE_HZ		( ( TickType_t ) 100 )
 #define configSOC_IO_CLK		( 150 * 1000 * 1000 )
 #define configCLI_BAUD_RATE		( 115200 )

@@ -26,7 +26,9 @@
 #include "soc_timer.h"
 #include "soc_uart.h"
 #include "soc_gpio.h"
+#include "soc_pwrc.h"
 #include "soc_pwrc_retain.h"
+#include "soc_iobridge.h"
 
 #include "debug.h"
 
@@ -140,7 +142,7 @@ void prvSetupHardware( void )
 	/* Enable canbus wakeup */
 	pm_enable_can_wakup( PM_CAN_WAKEUP_CONTROLLER0 );
 
-	vCanbusInitialize(CAN_PORT0, CAN_SPEED_40M_1M);
+	vCanbusInitialize(CAN_PORT0, CAN_SPEED_48M_1M);
 }
 
 void enable_icache(void)
@@ -156,12 +158,60 @@ void enable_icache(void)
 	__asm("ISB");
 }
 
+static void vChangeCpuClock192Mhz(void)
+{
+	volatile UINT32 uxRtcPllCtl, uxRtcPllCtlOld;
+
+	uxRtcPllCtlOld = iobridge_register_read( A7DA_PWRC_RTC_PLL_CTRL );
+	uxRtcPllCtl = uxRtcPllCtlOld;
+	uxRtcPllCtl &= ( ~( 0x3FFF << 1 ) );
+	uxRtcPllCtl |= ( 0x1404 << 1 ); /* 168MHZ */
+	iobridge_register_write( A7DA_PWRC_RTC_PLL_CTRL, uxRtcPllCtl );
+	uxRtcPllCtlOld = iobridge_register_read( A7DA_PWRC_RTC_PLL_CTRL );
+	if( ( ( uxRtcPllCtlOld >> 1 ) & 0x3FFF ) != 0x1404 )
+	{
+		return;
+	}
+
+	uxRtcPllCtl = uxRtcPllCtlOld;
+	uxRtcPllCtl &= ( ~( 0x3FFF << 1 ) );
+	uxRtcPllCtl |= ( 0x14FB << 1 ); /* 176MHZ */
+	iobridge_register_write( A7DA_PWRC_RTC_PLL_CTRL, uxRtcPllCtl );
+	uxRtcPllCtlOld = iobridge_register_read( A7DA_PWRC_RTC_PLL_CTRL );
+	if( ( ( uxRtcPllCtlOld >> 1 ) & 0x3FFF ) != 0x14FB )
+	{
+		return;
+	}
+
+	uxRtcPllCtl = uxRtcPllCtlOld;
+	uxRtcPllCtl &= ( ~( 0x3FFF << 1 ) );
+	uxRtcPllCtl |= ( 0x15EC << 1 ); /* 184MHZ */
+	iobridge_register_write( A7DA_PWRC_RTC_PLL_CTRL, uxRtcPllCtl );
+	uxRtcPllCtlOld = iobridge_register_read( A7DA_PWRC_RTC_PLL_CTRL );
+	if( ( ( uxRtcPllCtlOld >> 1 ) & 0x3FFF ) != 0x15EC )
+	{
+		return;
+	}
+
+	uxRtcPllCtl = uxRtcPllCtlOld;
+	uxRtcPllCtl &= ( ~( 0x3FFF << 1 ) );
+	uxRtcPllCtl |= ( 0x16E0 << 1 ); /* 192MHZ */
+	iobridge_register_write( A7DA_PWRC_RTC_PLL_CTRL, uxRtcPllCtl );
+	uxRtcPllCtlOld = iobridge_register_read( A7DA_PWRC_RTC_PLL_CTRL );
+	if( ( ( uxRtcPllCtlOld >> 1 ) & 0x3FFF ) != 0x16E0 )
+	{
+		return;
+	}
+}
+
 void Main(void)
 {
+	vChangeCpuClock192Mhz();
+
 	/* Setup the ports used by the demo and the clock. */
 	prvSetupHardware();
 
-	DebugMsg("\r\nFreeRTOS main entry\r\n");
+	DebugMsg("\nFreeRTOS main entry\n");
 
 	vTaskRemoteprocCreate();
 
