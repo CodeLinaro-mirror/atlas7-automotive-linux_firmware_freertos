@@ -281,6 +281,18 @@ char *strcat(char *dest, const char *src)
 	return tmp;
 }
 
+char *stpcpy(char *dest, const char *src)
+{
+	char *d = dest;
+	const char *s = src;
+
+	do {
+		*d++ = *s;
+	} while (*s++ != '\0');
+
+	return d - 1;
+}
+
 static long my_do_rand(unsigned long *value)
 {
 	long quotient, remainder, t;
