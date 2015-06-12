@@ -341,27 +341,27 @@ void INT_IPC_TRGT2_INIT0_INTR2_Handler(void)
 	reg = SOC_REG(PWRC_PM_IPC_OPCODE);
 	switch(reg & PM_IPC_CODE_MASK) {
 	case PM_HIBERNATION:
-		DebugMsg("Going to hibernation...\n");
+		DebugMsg("Going to hibernation...\r\n");
 		goto_power_saving_mode(PM_HIBERNATION);
 		break;
 
 	case PM_DEEP_SLEEP:
-		DebugMsg("Going to deep sleep...\n");
+		DebugMsg("Going to deep sleep...\r\n");
 		goto_power_saving_mode(PM_DEEP_SLEEP);
 		break;
 
 	case PM_RESET:
-		DebugMsg("Going to reset...\n");
+		DebugMsg("Going to reset...\r\n");
 		break;
 
 	case PM_FORCE_SHUTDOWN:
-		DebugMsg("Going to shutdown...\n");
+		DebugMsg("Going to shutdown...\r\n");
 		/* Using hibernation to simulate shutdown */
 		goto_power_saving_mode(PM_HIBERNATION);
 		break;
 
 	default:
-		DebugMsg("Unknown Power Management opcode:%d\n", reg);
+		DebugMsg("Unknown Power Management opcode:%d\r\n", reg);
 		break;
 	}
 

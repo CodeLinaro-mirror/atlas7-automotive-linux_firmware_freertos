@@ -139,9 +139,9 @@ command interpreter running. */
 #define _ENABLE_DEBUG
 /* Assert call defined for debug builds. */
 #ifdef _ENABLE_DEBUG
-	extern void _DebugMsg (char *sz, ...);
+	extern int xPrintf(const char *format, ...);
 	#define configASSERT( x ) if( ( x ) == 0 ) { \
-	_DebugMsg( "%s %d\n", __FILE__, __LINE__ ); \
+	xPrintf( "%s %d\r\n", __FILE__, __LINE__ ); \
 	taskDISABLE_INTERRUPTS(); \
 	for( ;; ) { }; \
 	}

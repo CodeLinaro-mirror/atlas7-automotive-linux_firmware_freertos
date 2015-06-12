@@ -47,7 +47,7 @@ void dump_hex(void *data, int len)
 			DebugMsg("\n%H: %B", ptr, val);
 	}
 
-	DebugMsg("\n");
+	DebugMsg("\r\n");
 }
 #endif
 
@@ -81,7 +81,7 @@ static int fifo_write(struct fifo_buffer *fifo,
 
 	err = hwspin_lock_timeout(fifo->lock, 100);
 	if (err) {
-		DebugMsg("Get hwspinlock failed!\n");
+		DebugMsg("Get hwspinlock failed!\r\n");
 		return err;
 	}
 
@@ -123,7 +123,7 @@ static int fifo_read(struct fifo_buffer *fifo,
 
 	err = hwspin_lock_timeout(fifo->lock, 100);
 	if (err) {
-		DebugMsg("Get hwspinlock failed!\n");
+		DebugMsg("Get hwspinlock failed!\r\n");
 		return err;
 	}
 
@@ -172,7 +172,7 @@ static bool rproc_virtio_kick(struct rproc *rproc, int notify_id)
 
 	ret = fifo_write(&rproc->w_fifo, &notify_id, sizeof(notify_id));
 	if (ret) {
-		LOG("fifo_write could not completed, err=%d\n", ret);
+		LOG("fifo_write could not completed, err=%d\r\n", ret);
 		b_err =  false;
 		goto err_exit;
 	}
@@ -208,7 +208,7 @@ static struct virtqueue *rp_find_vq(struct virtio_device *vdev,
 
 	rvdev = vdev_to_rvdev(vdev);
 	if (id >= rvdev->num_of_vring) {
-		LOG("rp_find_vq index[%d] out of range!\n", id);
+		LOG("rp_find_vq index[%d] out of range!\r\n", id);
 		return NULL;
 	}
 
@@ -221,7 +221,7 @@ static struct virtqueue *rp_find_vq(struct virtio_device *vdev,
 	rvring->dma = rsc->vring[id].da;
 	rvring->pa = (void *)TO_MCU_DRAM(rsc->vring[id].da);
 
-	LOG("vring%d: pa %x dma %x size %x idr %d\n", id,
+	LOG("vring%d: pa %x dma %x size %x idr %d\r\n", id,
 			rvring->pa, rvring->dma,
 			PAGE_ALIGN(vring_size(rvring->len, rvring->align)),
 			rvring->notifyid);
@@ -232,7 +232,7 @@ static struct virtqueue *rp_find_vq(struct virtio_device *vdev,
 	vq = vring_new_virtqueue(id, rvring->len, rvring->align, vdev, false,
 			rvring->pa, rproc_virtio_notify, callback, name);
 	if (!vq) {
-		LOG("vring_new_virtqueue %s failed\n", name);
+		LOG("vring_new_virtqueue %s failed\r\n", name);
 		return NULL;
 	}
 
@@ -298,7 +298,7 @@ void rproc_virtio_get(struct virtio_device *vdev, unsigned offset,
 	cfg = &rsc->vring[rsc->num_of_vrings];
 
 	if (offset + len > rsc->config_len || offset + len < len) {
-		LOG("rproc_virtio_get: access out of bounds\n");
+		LOG("rproc_virtio_get: access out of bounds\r\n");
 		return;
 	}
 
@@ -317,7 +317,7 @@ void rproc_virtio_set(struct virtio_device *vdev, unsigned offset,
 	cfg = &rsc->vring[rsc->num_of_vrings];
 
 	if (offset + len > rsc->config_len || offset + len < len) {
-		LOG("rproc_virtio_set: access out of bounds\n");
+		LOG("rproc_virtio_set: access out of bounds\r\n");
 		return;
 	}
 
@@ -331,7 +331,7 @@ static int rproc_vq_interrupt(struct rproc *rproc, int notifyid)
 	struct rproc_vring *rvring;
 
 	index = notifyid - RPROC_VRING_MIN_ID;
-	LOG("vq index[%d] %H is interrupted\n", notifyid, index);
+	LOG("vq index[%d] %H is interrupted\r\n", notifyid, index);
 
 	if (index >= rproc->vq_entries)
 		return -EINVAL;
@@ -342,7 +342,7 @@ static int rproc_vq_interrupt(struct rproc *rproc, int notifyid)
 	if (rvdev->status == RPROC_DEV_STATE_RUNNING)
 		vring_interrupt(notifyid, rvring->vq);
 	else {
-		LOG("vq hasn't been created, call device to init vq\n",
+		LOG("vq hasn't been created, call device to init vq\r\n",
 				notifyid);
 		if (rvdev && rvdev->online) {
 			int ret;
@@ -365,7 +365,7 @@ void INT_IPC_TRGT2_INIT1_INTR1_Handler(void)
 
 	NVIC_DisableIRQ(INT_IPC_TRGT2_INIT1_INTR1_IRQn);
 
-	LOG("INT_IPC_TRGT2_INIT1_INTR1_Handler!!!!\n");
+	LOG("INT_IPC_TRGT2_INIT1_INTR1_Handler!!!!\r\n");
 
 	/* Unblock the task by releasing the semaphore. */
 	xSemaphoreGiveFromISR(rproc->xSemaphore, &xHigherPriorityTaskWoken);
@@ -398,7 +398,7 @@ static int rproc_init_rsc(struct rproc *rproc)
 			rproc->fifo_sz, rproc->fifo_rlock);
 	fifo_init(&rproc->w_fifo, tx_buffer,
 			rproc->fifo_sz, rproc->fifo_wlock);
-	LOG("rx_fifo:0x%x tx_fifo:0x%x\n", rx_buffer, tx_buffer);
+	LOG("rx_fifo:0x%x tx_fifo:0x%x\r\n", rx_buffer, tx_buffer);
 	return 0;
 }
 
@@ -414,14 +414,14 @@ static struct rproc_vdev *rproc_setup_rproc_vdev(struct rproc *rproc,
 
 	index = rproc->table->num;
 	if (index >= rproc->vdev_entries) {
-		LOG("rsc entry#%d out of range!\n");
+		LOG("rsc entry#%d out of range!\r\n");
 		return NULL;
 	}
 
 	offset = rproc->table->offset[index];
 	rsc_hdr = (struct rsc_hdr *)((void *)rproc->table + offset);
 	if (rsc_hdr->type == RSC_VDEV) {
-		LOG("rsc entry#%d has been used aleady!\n");
+		LOG("rsc entry#%d has been used aleady!\r\n");
 		return NULL;
 	}
 
@@ -445,14 +445,14 @@ static struct rproc_vdev *rproc_setup_rproc_vdev(struct rproc *rproc,
 	rvdev->status = RPROC_DEV_STATE_OFFLINE;
 	rvdev->online = NULL;
 
-	LOG("VDEV#%u RSCINFO:\n"
-		"\tid        : %u\n"
-		"\tnotifier  : %u\n"
-		"\tdfeatures : 0x%x\n"
-		"\tvring_num : %u\n"
-		"\thdr_offset: 0x%x\n"
-		"\tdat_offset: 0x%x\n"
-		"\tconfig_len: %u\n", index,
+	LOG("VDEV#%u RSCINFO:\r\n"
+		"\tid        : %u\r\n"
+		"\tnotifier  : %u\r\n"
+		"\tdfeatures : 0x%x\r\n"
+		"\tvring_num : %u\r\n"
+		"\thdr_offset: 0x%x\r\n"
+		"\tdat_offset: 0x%x\r\n"
+		"\tconfig_len: %u\r\n", index,
 		rsc->id, rsc->notifyid, rsc->dfeatures, rsc->num_of_vrings,
 		offset, rvdev->rsc_offset, rsc->config_len);
 
@@ -472,11 +472,11 @@ static struct rproc_vdev *rproc_setup_rproc_vdev(struct rproc *rproc,
 
 		offset = rsc->vring[idx].notifyid - RPROC_VRING_MIN_ID;
 		rproc->vrings[offset] = &rvdev->vring[idx];
-		LOG("\n\tVRING#%u INFO:\n"
-			"\t\tnotifier : %u\n"
-			"\t\talign    : 0x%x\n"
-			"\t\tlength   : %u\n"
-			"\t\taddr     : 0x%x\n", idx,
+		LOG("\n\tVRING#%u INFO:\r\n"
+			"\t\tnotifier : %u\r\n"
+			"\t\talign    : 0x%x\r\n"
+			"\t\tlength   : %u\r\n"
+			"\t\taddr     : 0x%x\r\n", idx,
 			rsc->vring[idx].notifyid, rsc->vring[idx].align,
 			rsc->vring[idx].num, rsc->vring[idx].da);
 	}
@@ -556,7 +556,7 @@ static void *rproc_alloc(void *addr, u32 rsc_sz, u32 fifo_sz,
 			sizeof(struct rproc_vdev) * vdev_entries +
 			sizeof(void *) * vdev_entries * RVDEV_NUM_VRINGS);
 	if (!rproc) {
-		DebugMsg("allocate rproc m3 failed!\n");
+		DebugMsg("allocate rproc m3 failed!\r\n");
 		return NULL;
 	}
 
@@ -576,13 +576,13 @@ static void *rproc_alloc(void *addr, u32 rsc_sz, u32 fifo_sz,
 	rproc->vq_entries = vdev_entries * RVDEV_NUM_VRINGS;
 	rproc->vrings = (struct rproc_vring **)&rproc->rvdevs[vdev_entries];
 
-	LOG("RPROC info:\n"
-		"rsc table       : 0x%x size :%uBytes\n"
-		"fifo base       : 0x%x channel size :%uBytes\n"
-		"fifo read lock  : %u write lock :%u\n"
-		"vdev entries    : %u per entry size :%uBytes\n"
-		"vdev notify id  : %u\n"
-		"vring notify id : %u\n",
+	LOG("RPROC info:\r\n"
+		"rsc table       : 0x%x size :%uBytes\r\n"
+		"fifo base       : 0x%x channel size :%uBytes\r\n"
+		"fifo read lock  : %u write lock :%u\r\n"
+		"vdev entries    : %u per entry size :%uBytes\r\n"
+		"vdev notify id  : %u\r\n"
+		"vring notify id : %u\r\n",
 		rproc->table, rproc->table_size,
 		rproc->fifo_base, rproc->fifo_sz,
 		rproc->fifo_rlock, rproc->fifo_wlock,
@@ -644,19 +644,19 @@ int vTaskRemoteprocCreate(void)
 
 	ret = rproc_init_rsc(rproc);
 	if (ret) {
-		DebugMsg("rsc table initialized failed!\n");
+		DebugMsg("rsc table initialized failed!\r\n");
 		goto failed;
 	}
 
 	rproc->xSemaphore = xSemaphoreCreateBinary();
 	if (rproc->xSemaphore == NULL) {
-		DebugMsg("create remoteproc semaphore failed!\n");
+		DebugMsg("create remoteproc semaphore failed!\r\n");
 		goto failed;
 	}
 
 	rproc->xMutex = xSemaphoreCreateMutex();
 	if (rproc->xMutex == NULL) {
-		DebugMsg("create remoteproc mutex failed!\n");
+		DebugMsg("create remoteproc mutex failed!\r\n");
 		goto failed;
 	}
 
@@ -666,7 +666,7 @@ int vTaskRemoteprocCreate(void)
 	ret = xTaskCreate(prvRemoteprocTask, "rproc", M3_RPROC_STACK_SIZE,
 			(void *)rproc, tskIDLE_PRIORITY + 1, &rproc->xTask);
 	if (ret != pdTRUE) {
-		DebugMsg("create remoteproc task failed!ret=%d\n", ret);
+		DebugMsg("create remoteproc task failed!ret=%d\r\n", ret);
 		goto failed;
 	}
 

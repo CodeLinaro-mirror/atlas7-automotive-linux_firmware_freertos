@@ -68,6 +68,7 @@ AFLAGS=-mthumb         \
 #
 CFLAGS=-mthumb         \
        -mcpu=cortex-m3 \
+       -nostdlib       \
        -O2             \
        -MD             \
        -U__VFP_FP__    \
