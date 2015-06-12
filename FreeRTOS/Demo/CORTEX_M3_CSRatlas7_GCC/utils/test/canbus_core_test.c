@@ -1,5 +1,5 @@
 /******************************************************************************
- * canbus_sw_test.c - Util for software team (core validation) CANBUS test
+ * canbus_core_test.c - Util for CANBUS core validation test
  *
  * Copyright Cambridge Silicon Radio Limited 2015.
  *
@@ -20,13 +20,13 @@
 #include "misclib.h"
 #include "canbus.h"
 #include "canbus_test_lib.h"
-#include "canbus_sw_test_basic.h"
-#include "canbus_sw_test_link.h"
-#include "canbus_sw_test_sst.h"
-#include "canbus_sw_test_error_detect.h"
-#include "canbus_sw_test_debug_mode.h"
+#include "canbus_core_test_basic.h"
+#include "canbus_core_test_link.h"
+#include "canbus_core_test_sst.h"
+#include "canbus_core_test_error_detect.h"
+#include "canbus_core_test_debug_mode.h"
 
-static portBASE_TYPE prvCanBusSWBasicTestCommand( char *pcWriteBuffer,
+static portBASE_TYPE prvCanBusCoreBasicTestCommand( char *pcWriteBuffer,
 		size_t xWriteBufferLen, const char *pcCommandString )
 {
 	char *pcParameter1;
@@ -42,14 +42,17 @@ static portBASE_TYPE prvCanBusSWBasicTestCommand( char *pcWriteBuffer,
 
 	DebugMsg( "%s canbus basic test\r\n", ( 0 == en ? "stop" : "start" ) );
 	if( 0 == en)
-		canbus_sw_test_basic_stop();
+		canbus_core_test_basic_stop();
 	else
-		canbus_sw_test_basic_start();
+	{
+		canbus_test_init( CAN_SPEED_48M_125K, CAN_SPEED_48M_125K );
+		canbus_core_test_basic_start();
+	}
 
 	return 0;
 }
 
-static portBASE_TYPE prvCanBusSWLinkTestCommand( char *pcWriteBuffer,
+static portBASE_TYPE prvCanBusCoreLinkTestCommand( char *pcWriteBuffer,
 	size_t xWriteBufferLen, const char *pcCommandString )
 {
 	char *pcParameter1, *pcParameter2;
@@ -75,13 +78,13 @@ static portBASE_TYPE prvCanBusSWLinkTestCommand( char *pcWriteBuffer,
 	DebugMsg( "%s basic link test, basic number is %d.\r\n",
 			( 0 == en ? "stop" : "start" ), num );
 	if( 0 == en )
-		canbus_sw_test_link_stop();
+		canbus_core_test_link_stop();
 	else
-		canbus_sw_test_link_start( num );
+		canbus_core_test_link_start( num );
 	return 0;
 }
 
-static portBASE_TYPE prvCanBusSWSSTTestCommand( char *pcWriteBuffer,
+static portBASE_TYPE prvCanBusCoreSSTTestCommand( char *pcWriteBuffer,
 	size_t xWriteBufferLen, const char *pcCommandString )
 {
 	char *pcParameter1;
@@ -97,19 +100,22 @@ static portBASE_TYPE prvCanBusSWSSTTestCommand( char *pcWriteBuffer,
 
 	DebugMsg( "%s sst test\r\n", ( 0 == en ? "stop" : "start" ) );
 	if( 0 == en)
-		canbus_sw_test_sst_stop();
+		canbus_core_test_sst_stop();
 	else
-		canbus_sw_test_sst_start();
+	{
+		canbus_test_init( CAN_SPEED_48M_125K, CAN_SPEED_48M_125K );
+		canbus_core_test_sst_start();
+	}
 	return 0;
 }
 
 enum {
-	CAN_SW_ERROR_DETECT_STOP = 0,
-	CAN_SW_ERROR_DETECT_ARB,
-	CAN_SW_ERROR_DETECT_SST,
-	CAN_SW_ERROR_DETECT_RX_MESSAGE_LOST,
+	CAN_CORE_ERROR_DETECT_STOP = 0,
+	CAN_CORE_ERROR_DETECT_ARB,
+	CAN_CORE_ERROR_DETECT_SST,
+	CAN_CORE_ERROR_DETECT_RX_MESSAGE_LOST,
 };
-static portBASE_TYPE prvCanBusSWErrorDetectTestCommand( char *pcWriteBuffer,
+static portBASE_TYPE prvCanBusCoreErrorDetectTestCommand( char *pcWriteBuffer,
 	size_t xWriteBufferLen, const char *pcCommandString )
 {
 	char *pcParameter1;
@@ -126,23 +132,26 @@ static portBASE_TYPE prvCanBusSWErrorDetectTestCommand( char *pcWriteBuffer,
 	}
 
 	DebugMsg( "%s canbus error detect test, type is %d.\r\n",
-			(CAN_SW_ERROR_DETECT_STOP == type ? "stop" : "start" ), type );
+			(CAN_CORE_ERROR_DETECT_STOP == type ? "stop" : "start" ), type );
 	switch (type)
 	{
-	case CAN_SW_ERROR_DETECT_STOP:
-		canbus_sw_test_error_detect_stop();
+	case CAN_CORE_ERROR_DETECT_STOP:
+		canbus_core_test_error_detect_stop();
 		break;
-	case CAN_SW_ERROR_DETECT_ARB:
-		canbus_sw_test_error_detect_start();
-		canbus_sw_test_error_detect_arb_start();
+	case CAN_CORE_ERROR_DETECT_ARB:
+		canbus_test_init( CAN_SPEED_48M_125K, CAN_SPEED_48M_125K );
+		canbus_core_test_error_detect_start();
+		canbus_core_test_error_detect_arb_start();
 		break;
-	case CAN_SW_ERROR_DETECT_SST:
-		canbus_sw_test_error_detect_start();
-		canbus_sw_test_error_detect_sst_start();
+	case CAN_CORE_ERROR_DETECT_SST:
+		canbus_test_init( CAN_SPEED_48M_125K, CAN_SPEED_48M_125K );
+		canbus_core_test_error_detect_start();
+		canbus_core_test_error_detect_sst_start();
 		break;
-	case CAN_SW_ERROR_DETECT_RX_MESSAGE_LOST:
-		canbus_sw_test_error_detect_start();
-		canbus_sw_test_overload_detect_start();
+	case CAN_CORE_ERROR_DETECT_RX_MESSAGE_LOST:
+		canbus_test_init( CAN_SPEED_48M_125K, CAN_SPEED_48M_125K );
+		canbus_core_test_error_detect_start();
+		canbus_core_test_overload_detect_start();
 		break;
 	default:
 		DebugMsg( "cannot support such type.\r\n" );
@@ -155,7 +164,7 @@ enum {
 	CAN_CLK_125k = 0,
 	CAN_CLK_1M,
 };
-static portBASE_TYPE prvCanBusSWDebugModeTestInitCommand( char *pcWriteBuffer, size_t xWriteBufferLen, const char *pcCommandString )
+static portBASE_TYPE prvCanBusCoreDebugModeTestInitCommand( char *pcWriteBuffer, size_t xWriteBufferLen, const char *pcCommandString )
 {
 	char *pcParameter1;
 	BaseType_t xParameter1StringLength;
@@ -171,9 +180,12 @@ static portBASE_TYPE prvCanBusSWDebugModeTestInitCommand( char *pcWriteBuffer, s
 	DebugMsg( "canbus debug mode test %s\r\n", ( 0 == en ? "stop" : "start" ) );
 
 	if( 0 == en )
-		canbus_sw_test_error_detect_stop();
+		canbus_core_test_error_detect_stop();
 	else
-		canbus_debug_mode_test_start( CAN_SPEED_40M_125K, CAN_SPEED_48M_125K );
+	{
+		canbus_test_init( CAN_SPEED_48M_125K, CAN_SPEED_48M_125K );	
+		canbus_debug_mode_test_start();
+	}
 
 	return 0;
 }
@@ -184,59 +196,60 @@ enum {
 	CAN_DENUG_INTERNAL_LOOPBACK,
 	CAN_DENUG_EXTERNAL_LOOPBACK,
 };
-static portBASE_TYPE prvCanBusSWDebugmodeCommand( char *pcWriteBuffer, size_t xWriteBufferLen, const char *pcCommandString )
+static portBASE_TYPE prvCanBusCoreDebugmodeCommand( char *pcWriteBuffer, size_t xWriteBufferLen, const char *pcCommandString )
 {
 	char *pcParameter1, *pcParameter2;
 	BaseType_t xParameter1StringLength, xParameter2StringLength;
-	uint32_t port = 0;
-	uint32_t mode = 0;
-	uint32_t mode_cmd = CANOP_MODE_NORMAL;
+	uint32_t uxPort = 0;
+	uint32_t uxMode = 0;
+	uint32_t uxModeCmd = CANOP_MODE_NORMAL;
 
 	pcParameter1 = ( char * )FreeRTOS_CLIGetParameter( pcCommandString, 1, &xParameter1StringLength );
 	pcParameter2 = ( char * )FreeRTOS_CLIGetParameter( pcCommandString, 2, &xParameter2StringLength );
 	if(NULL != pcParameter1)
 	{
 		pcParameter1[ xParameter1StringLength ] = 0x00;
-		port = (uint32_t)strtoul(pcParameter1, NULL, 0);
+		uxPort = (uint32_t)strtoul(pcParameter1, NULL, 0);
 	}
 
 	if(NULL != pcParameter2)
 	{
 		pcParameter2[ xParameter2StringLength ] = 0x00;
-		mode = (uint32_t)strtoul(pcParameter2, NULL, 0);
+		uxMode = (uint32_t)strtoul(pcParameter2, NULL, 0);
 	}
-	DebugMsg( "can port is %d\r\n", port );
+	DebugMsg( "can port is %d\r\n", uxPort );
 
-	switch(mode)
+	switch( uxMode )
 	{
 	case CAN_DENUG_NORMAL:
-		mode_cmd = CANOP_MODE_NORMAL;
+		uxModeCmd = CANOP_MODE_NORMAL;
 		break;
 	case CAN_DENUG_LISTEN_ONLY:
-		mode_cmd = CANOP_MODE_LISTEN_ONLY;
+		uxModeCmd = CANOP_MODE_LISTEN_ONLY;
 		break;
 	case CAN_DENUG_INTERNAL_LOOPBACK:
-		mode_cmd = CANOP_MODE_INT_LOOPBACK;
+		uxModeCmd = CANOP_MODE_INT_LOOPBACK;
 		break;
 	case CAN_DENUG_EXTERNAL_LOOPBACK:
-		mode_cmd = CANOP_MODE_EXT_LOOPBACK;
+		uxModeCmd = CANOP_MODE_EXT_LOOPBACK;
 		break;
 	default:
 		DebugMsg( "can not support such type.\r\n" );
 	}
-	canbus_work_mode(port, mode_cmd);
+	CAN_Stop( uxPort );
+	CAN_Start( uxPort, uxModeCmd );
 
 	return 0;
 }
 
-static portBASE_TYPE prvCanBusSWDebugTranCommand( char *pcWriteBuffer, size_t xWriteBufferLen, const char *pcCommandString )
+static portBASE_TYPE prvCanBusCoreDebugTranCommand( char *pcWriteBuffer, size_t xWriteBufferLen, const char *pcCommandString )
 {
 	char *pcParameter1, *pcParameter2, *pcParameter3, *pcParameter4, *pcParameter5, *pcParameter6;
 	BaseType_t xParameter1StringLength, xParameter2StringLength, xParameter3StringLength, xParameter4StringLength, xParameter5StringLength, xParameter6StringLength;
 	uint32_t port, mesg_type, id, len;
 	int32_t data_high, data_low;
 	CAN_MSGOBJECT packet;
-	int ret;
+	int ret = CAN_OK;
 
 	port = mesg_type = id = len = data_high = data_low = 0;
 
@@ -296,52 +309,53 @@ static portBASE_TYPE prvCanBusSWDebugTranCommand( char *pcWriteBuffer, size_t xW
 	packet.dlc = len;
 	packet.dataHigh = data_high;
 	packet.dataLow = data_low;
-	if( CAN_PORT0 == port )
-		ret = canbus_send_msg(CAN_PORT0, &packet, 2);
-	else
-		ret = canbus_send_msg(CAN_PORT1, &packet, 2);
 
-	if ( CANmod3_OK != ret)
+	if( port > CAN_PORT1 )
+		port = CAN_PORT1;
+
+	ret = CAN_Send( port, &packet, 2, CAN_SEND_NORMAL );
+
+	if ( CAN_OK != ret )
 		DebugMsg("send failed, ret is 0x%x \r\n", ret);
 
 	return 0;
 }
 
-CLI_Command_Definition_t xCanbusSWBasicTestParameter =
+CLI_Command_Definition_t xCanbusCoreBasicTestParameter =
 {
 	"can_basic",
 	"\r\ncan_basic <en>\r\n \
 	en:	0 - stop \r\n \
 		1 - start \r\n",
-	prvCanBusSWBasicTestCommand,
+	prvCanBusCoreBasicTestCommand,
 	1
 };
-const CLI_Command_Definition_t *P_CANBUS_SW_BasicTest_CLI_Parameter = &xCanbusSWBasicTestParameter;
+const CLI_Command_Definition_t *P_CANBUS_CORE_BasicTest_CLI_Parameter = &xCanbusCoreBasicTestParameter;
 
-CLI_Command_Definition_t xCanbusSWLinkTestParameter =
+CLI_Command_Definition_t xCanbusCoreLinkTestParameter =
 {
 	"can_link",
 	"\r\ncan_link <en> <basic_can_num>: can basic link test\r\n \
 	en:	0 - stop \r\n \
 		1 - start \r\rn \
 	basic_can_num: 1 - 32\r\n",
-	prvCanBusSWLinkTestCommand,
+	prvCanBusCoreLinkTestCommand,
 	-1
 };
-const CLI_Command_Definition_t *P_CANBUS_SW_LinkTest_CLI_Parameter = &xCanbusSWLinkTestParameter;
+const CLI_Command_Definition_t *P_CANBUS_CORE_LinkTest_CLI_Parameter = &xCanbusCoreLinkTestParameter;
 
-CLI_Command_Definition_t xCanbusSWSSTTestParameter =
+CLI_Command_Definition_t xCanbusCoreSSTTestParameter =
 {
 	"can_sst",
 	"\r\ncan_sst: <en>\r\n \
 	en:	0 - stop \r\n \
 		1 - start \r\n",
-	prvCanBusSWSSTTestCommand,
+	prvCanBusCoreSSTTestCommand,
 	-1
 };
-const CLI_Command_Definition_t *P_CANBUS_SW_SSTTest_CLI_Parameter = &xCanbusSWSSTTestParameter;
+const CLI_Command_Definition_t *P_CANBUS_CORE_SSTTest_CLI_Parameter = &xCanbusCoreSSTTestParameter;
 
-CLI_Command_Definition_t xCanbusSWErrorDetectTestParameter =
+CLI_Command_Definition_t xCanbusCoreErrorDetectTestParameter =
 {
 	"can_error",
 	"\r\ncan_error <type>: canbus error detect\r\n \
@@ -350,25 +364,25 @@ CLI_Command_Definition_t xCanbusSWErrorDetectTestParameter =
 	1 - canbus arb error detect\r\n \
 	2 - canbus sst error detect\r\n \
 	3 - canbus rx message loss detect\r\n",
-	prvCanBusSWErrorDetectTestCommand,
+	prvCanBusCoreErrorDetectTestCommand,
 	1
 };
-const CLI_Command_Definition_t *P_CANBUS_SW_ErrorDetectTest_CLI_Parameter =
-			&xCanbusSWErrorDetectTestParameter;
+const CLI_Command_Definition_t *P_CANBUS_CORE_ErrorDetectTest_CLI_Parameter =
+			&xCanbusCoreErrorDetectTestParameter;
 
-CLI_Command_Definition_t xCanbusSWDebugModeTestInitParameter =
+CLI_Command_Definition_t xCanbusCoreDebugModeTestInitParameter =
 {
 	"can_debug",
 	"\r\ncan_debug: <en>\r\n \
 	en:	0 - stop \r\n \
 		1 - start \r\n",
-	prvCanBusSWDebugModeTestInitCommand,
+	prvCanBusCoreDebugModeTestInitCommand,
 	-1
 };
-const CLI_Command_Definition_t *P_CANBUS_SW_Debugmode_Init_CLI_Parameter =
-			&xCanbusSWDebugModeTestInitParameter;
+const CLI_Command_Definition_t *P_CANBUS_CORE_Debugmode_Init_CLI_Parameter =
+			&xCanbusCoreDebugModeTestInitParameter;
 
-CLI_Command_Definition_t xCanbusSWDebugmodeParameter =
+CLI_Command_Definition_t xCanbusCoreDebugmodeParameter =
 {
 	"can_mode",
 	"\r\ncan_mode <port_num> <mode>\r\n \
@@ -377,18 +391,18 @@ CLI_Command_Definition_t xCanbusSWDebugmodeParameter =
 		1 - listen only, \r\n \
 		2 - internel loop back, \r\n \
 		3 - external loop back.\r\n",
-	prvCanBusSWDebugmodeCommand,
+	prvCanBusCoreDebugmodeCommand,
 	-1
 };
-const CLI_Command_Definition_t *P_CANBUS_SW_Debugmode_CLI_Parameter = &xCanbusSWDebugmodeParameter;
+const CLI_Command_Definition_t *P_CANBUS_CORE_Debugmode_CLI_Parameter = &xCanbusCoreDebugmodeParameter;
 
-static const CLI_Command_Definition_t xCanbusSWDebugTranParameter =
+static const CLI_Command_Definition_t xCanbusCoreDebugTranParameter =
 {
 	"can_debug_tran",
 	"\r\ncan_debug_tran <port> <type> <ID> <length> <data1> <data2>\r\n \
 	port: 0 - can0; 1 - can1 \r\n \
 	type: 0 - data; 1 - remote\r\n",
-	prvCanBusSWDebugTranCommand,
+	prvCanBusCoreDebugTranCommand,
 	-1
 };
-const CLI_Command_Definition_t *P_CANBUS_SW_DebugTran_CLI_Parameter = &xCanbusSWDebugTranParameter;
+const CLI_Command_Definition_t *P_CANBUS_CORE_DebugTran_CLI_Parameter = &xCanbusCoreDebugTranParameter;

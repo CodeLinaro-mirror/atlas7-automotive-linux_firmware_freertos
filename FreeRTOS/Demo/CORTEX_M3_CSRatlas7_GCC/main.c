@@ -32,6 +32,10 @@
 
 #include "debug.h"
 
+#ifdef CONFIG_ENABLE_CANBUS_DEMO
+#include "utils/test/canbus_demo_lib.h"
+#endif
+
 void check_and_boost_indep_mode(void)
 {
 	u32 wake_src, boot_mode;
@@ -143,6 +147,12 @@ void prvSetupHardware( void )
 	pm_enable_can_wakup( PM_CAN_WAKEUP_CONTROLLER0 );
 
 	vCanbusInitialize(CAN_PORT0, CAN_SPEED_48M_1M);
+
+	vCanbusInitialize(CAN_PORT1, CAN_SPEED_48M_1M);
+
+#ifdef CONFIG_ENABLE_CANBUS_DEMO
+	canbus_demo_start();
+#endif
 }
 
 void enable_icache(void)

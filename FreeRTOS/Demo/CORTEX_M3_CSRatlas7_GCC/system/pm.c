@@ -31,9 +31,6 @@
 #include "pm.h"
 #include "qspi.h"
 #include "canbus.h"
-#ifdef CONFIG_ENABLE_CANBUS_DEMO
-#include "utils/test/canbus_test_lib.h"
-#endif
 
 extern unsigned long _m3_rom_start_addr;
 
@@ -290,7 +287,14 @@ void __on_spram goto_power_saving_mode(int pm_level)
 	asm volatile("ldr sp, =_stack_top_addr");
 
 #ifdef CONFIG_ENABLE_CANBUS_DEMO
-	canbus_test_sleep();
+	CAN_FILTEROBJECT Filter;
+
+	Filter.amr.l = 0xffffffff;
+	Filter.acr.l = 0;
+	Filter.amcr_d.mask = 0xffff;
+	Filter.amcr_d.code = 0;
+
+	CAN_Suspend( CAN_PORT0, &Filter, 0 );
 #endif
 	/* save context for wake up */
 	MEM(PM_ARG_BOOT_ENTRY) = (ulong)&_m3_rom_start_addr;

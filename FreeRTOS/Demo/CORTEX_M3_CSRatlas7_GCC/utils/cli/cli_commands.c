@@ -20,21 +20,23 @@ extern CLI_Command_Definition_t *P_IPCKAS_CLI_Parameter;
 extern CLI_Command_Definition_t *P_REGOPS_CLI_Parameter;
 extern CLI_Command_Definition_t *P_RTC_CLI_Parameter;
 extern CLI_Command_Definition_t *P_WATCHDOG_CLI_Parameter;
+
+extern CLI_Command_Definition_t *P_CANBUS_TranMes_CLI_Parameter;
+extern CLI_Command_Definition_t *P_CANBUS_EnablePort_CLI_Parameter;
+extern CLI_Command_Definition_t *P_CANBUS_DisablePort_CLI_Parameter;
+
 extern CLI_Command_Definition_t *P_CANBUS_DemoInit_CLI_Parameter;
 extern CLI_Command_Definition_t *P_CANBUS_HFTestInit_CLI_Parameter;
 extern CLI_Command_Definition_t *P_CANBUS_RobusTest_CLI_Parameter;
-extern CLI_Command_Definition_t *P_CANBUS_TranMesTest_CLI_Parameter;
 extern CLI_Command_Definition_t *P_CANBUS_RetanTest_CLI_Parameter;
 extern CLI_Command_Definition_t *P_CANBUS_ArbTest_CLI_Parameter;
-extern CLI_Command_Definition_t *P_CANBUS_EnablePort_CLI_Parameter;
-extern CLI_Command_Definition_t *P_CANBUS_DisablePort_CLI_Parameter;
-extern CLI_Command_Definition_t *P_CANBUS_SW_BasicTest_CLI_Parameter;
-extern CLI_Command_Definition_t *P_CANBUS_SW_LinkTest_CLI_Parameter;
-extern CLI_Command_Definition_t *P_CANBUS_SW_SSTTest_CLI_Parameter;
-extern CLI_Command_Definition_t *P_CANBUS_SW_ErrorDetectTest_CLI_Parameter;
-extern CLI_Command_Definition_t *P_CANBUS_SW_Debugmode_Init_CLI_Parameter;
-extern CLI_Command_Definition_t *P_CANBUS_SW_Debugmode_CLI_Parameter;
-extern CLI_Command_Definition_t *P_CANBUS_SW_DebugTran_CLI_Parameter;
+extern CLI_Command_Definition_t *P_CANBUS_CORE_BasicTest_CLI_Parameter;
+extern CLI_Command_Definition_t *P_CANBUS_CORE_LinkTest_CLI_Parameter;
+extern CLI_Command_Definition_t *P_CANBUS_CORE_SSTTest_CLI_Parameter;
+extern CLI_Command_Definition_t *P_CANBUS_CORE_ErrorDetectTest_CLI_Parameter;
+extern CLI_Command_Definition_t *P_CANBUS_CORE_Debugmode_Init_CLI_Parameter;
+extern CLI_Command_Definition_t *P_CANBUS_CORE_Debugmode_CLI_Parameter;
+extern CLI_Command_Definition_t *P_CANBUS_CORE_DebugTran_CLI_Parameter;
 extern CLI_Command_Definition_t *P_CLOCK_CLI_Parameter;
 extern CLI_Command_Definition_t *P_QSPI_INIT_CLI_Parameter;
 extern CLI_Command_Definition_t *P_QSPI_DpmTest_CLI_Parameter;
@@ -74,28 +76,30 @@ void vRegisterSampleCLICommands( void )
 	FreeRTOS_CLIRegisterCommand( P_WATCHDOG_CLI_Parameter );
 #endif
 
+FreeRTOS_CLIRegisterCommand( P_CANBUS_TranMes_CLI_Parameter );
+FreeRTOS_CLIRegisterCommand( P_CANBUS_EnablePort_CLI_Parameter );
+FreeRTOS_CLIRegisterCommand( P_CANBUS_DisablePort_CLI_Parameter );
+
+
 #ifdef CONFIG_ENABLE_CANBUS_DEMO
 	FreeRTOS_CLIRegisterCommand( P_CANBUS_DemoInit_CLI_Parameter );
 #endif
 
-#ifdef CONFIG_ENABLE_CANBUS_HF_TEST
+#ifdef CONFIG_ENABLE_CANBUS_INTERFACE_TEST
 	FreeRTOS_CLIRegisterCommand( P_CANBUS_HFTestInit_CLI_Parameter );
 	FreeRTOS_CLIRegisterCommand( P_CANBUS_RobusTest_CLI_Parameter );
-	FreeRTOS_CLIRegisterCommand( P_CANBUS_TranMesTest_CLI_Parameter );
 	FreeRTOS_CLIRegisterCommand( P_CANBUS_RetanTest_CLI_Parameter );
 	FreeRTOS_CLIRegisterCommand( P_CANBUS_ArbTest_CLI_Parameter );
-	FreeRTOS_CLIRegisterCommand( P_CANBUS_EnablePort_CLI_Parameter );
-	FreeRTOS_CLIRegisterCommand( P_CANBUS_DisablePort_CLI_Parameter );
 #endif
 
-#ifdef CONFIG_ENABLE_CANBUS_SW_TEST
-	FreeRTOS_CLIRegisterCommand( P_CANBUS_SW_BasicTest_CLI_Parameter );
-	FreeRTOS_CLIRegisterCommand( P_CANBUS_SW_LinkTest_CLI_Parameter );
-	FreeRTOS_CLIRegisterCommand( P_CANBUS_SW_SSTTest_CLI_Parameter );
-	FreeRTOS_CLIRegisterCommand( P_CANBUS_SW_ErrorDetectTest_CLI_Parameter );
-	FreeRTOS_CLIRegisterCommand( P_CANBUS_SW_Debugmode_Init_CLI_Parameter );
-	FreeRTOS_CLIRegisterCommand( P_CANBUS_SW_Debugmode_CLI_Parameter );
-	FreeRTOS_CLIRegisterCommand( P_CANBUS_SW_DebugTran_CLI_Parameter );
+#ifdef CONFIG_ENABLE_CANBUS_CORE_TEST
+	FreeRTOS_CLIRegisterCommand( P_CANBUS_CORE_BasicTest_CLI_Parameter );
+	FreeRTOS_CLIRegisterCommand( P_CANBUS_CORE_LinkTest_CLI_Parameter );
+	FreeRTOS_CLIRegisterCommand( P_CANBUS_CORE_SSTTest_CLI_Parameter );
+	FreeRTOS_CLIRegisterCommand( P_CANBUS_CORE_ErrorDetectTest_CLI_Parameter );
+	FreeRTOS_CLIRegisterCommand( P_CANBUS_CORE_Debugmode_Init_CLI_Parameter );
+	FreeRTOS_CLIRegisterCommand( P_CANBUS_CORE_Debugmode_CLI_Parameter );
+	FreeRTOS_CLIRegisterCommand( P_CANBUS_CORE_DebugTran_CLI_Parameter );
 #endif
 
 #ifdef CONFIG_ENABLE_CLOCK_TEST

@@ -1,5 +1,5 @@
 /******************************************************************************
- * canbus_sw_test_link.c - Util for Software team (core validation) CANBUS test
+ * canbus_core_test_link.c -  Util for CANBUS core validation test
  *
  * Copyright Cambridge Silicon Radio Limited 2015.
  *
@@ -18,20 +18,17 @@
 #include "debug.h"
 
 #include "canbus.h"
-#include "canbus_test_lib.h"
-#include "canbus_sw_test_lib.h"
-#include "canbus_sw_test_link.h"
-
-extern CAN_HANDLE*  pCan0Handle;
-extern CAN_HANDLE*  pCan1Handle;
+#include "canbus_core_test_lib.h"
+#include "canbus_core_test_link.h"
 
 static xTaskHandle xCanSWLinkTask = NULL;
+extern int g_rx_basic_can_mb;
 /*-----------------------------------------------------------*/
 
 static bool
-canbus_link_cfg_test( CAN_HANDLE*  pRxHandle,
+canbus_link_cfg_test( int rx_port,
 			xQueueHandle queue,
-			CAN_HANDLE*  pTxHandle,
+			int tx_port,
 			int buf_num )
 {
 	int i, j, cfg;
@@ -52,20 +49,20 @@ canbus_link_cfg_test( CAN_HANDLE*  pRxHandle,
 			DebugMsg( "buffer(%d) re-configure core configure:\r\n", buf_num );
 			DebugMsg( "baudrate is %s\r\n", baud[i] );
 			DebugMsg( "work mode is %s\r\n", ((0 == j)?"Big":"Little"));
-			CAN_ReConfigCoreInRunning( pCan0Handle, cfg | can0_clk[i] | CAN_AUTO_RESTART );
-			CAN_ReConfigCoreInRunning( pCan1Handle, cfg | can1_clk[i] | CAN_AUTO_RESTART );
+			CAN_ReConfigCoreInRunning( CAN_PORT0, cfg | can0_clk[i] | CAN_AUTO_RESTART );
+			CAN_ReConfigCoreInRunning( CAN_PORT1, cfg | can1_clk[i] | CAN_AUTO_RESTART );
 
-			if( false == canbus_basic_data_test( pRxHandle, queue, pTxHandle, buf_num, j ))
+			if( false == canbus_basic_data_test( rx_port, queue, tx_port, buf_num, j ))
 			{
 				DebugMsg( "data test failed\r\n");
 				return false;
 			}
-			if( false == canbus_basic_rtr_test( pRxHandle, queue, pTxHandle, buf_num ))
+			if( false == canbus_basic_rtr_test( rx_port, queue, tx_port, buf_num ))
 			{
 				DebugMsg( "rtr test failed\r\n");
 				return false;
 			}
-			if( false == canbus_basic_filter_test( pRxHandle, queue, pTxHandle, buf_num, j ))
+			if( false == canbus_basic_filter_test( rx_port, queue, tx_port, buf_num, j ))
 			{
 				DebugMsg( "filter test failed\r\n");
 				return false;
@@ -74,9 +71,9 @@ canbus_link_cfg_test( CAN_HANDLE*  pRxHandle,
 	}
 	return true;
 }
-static bool canbus_link_buffer_test(CAN_HANDLE *pRxHandle, CAN_HANDLE *pTxHandle)
+
+static bool canbus_link_buffer_test( int rx_port, int tx_port )
 {
-	int num;
 	CAN_FILTEROBJECT Filter;
 	xQueueHandle queue = NULL;
 
@@ -84,16 +81,14 @@ static bool canbus_link_buffer_test(CAN_HANDLE *pRxHandle, CAN_HANDLE *pTxHandle
 	Filter.acr.l = 0;
 	Filter.amcr_d.mask = 0xffff;
 	Filter.amcr_d.code = 0;
-	num = 32 - pRxHandle->CanMod3Instance.basic_can_rx_mb;
-	queue = CAN_ReceiveQueueCreate( pRxHandle, &Filter, num, pRxHandle->CanMod3Instance.basic_can_rx_mb );
+	queue = CAN_ReceiveQueueCreate( rx_port, &Filter, 31, 32 );
 
-	DebugMsg( "buffer number is %d\r\n", num);
 	if( NULL == queue )
 	{
 		DebugMsg( "create queue failed.\r\n");
 		return false;
 	}
-	if( false == canbus_link_cfg_test( pRxHandle, queue, pTxHandle, num ))
+	if( false == canbus_link_cfg_test( rx_port, queue, tx_port, 31 ))
 		return false;
 	return true;
 }
@@ -104,10 +99,10 @@ static void canbus_link_test( void *pvParameters )
 	for(;;)
 	{
 		DebugMsg( "can bus basic link test start, can0 is rx, can1 is tx\r\n");
-		if( false == canbus_link_buffer_test( pCan0Handle, pCan1Handle ))
+		if( false == canbus_link_buffer_test( CAN_PORT0, CAN_PORT1 ))
 			break;
 		DebugMsg( "can bus basic link test start, can1 is rx, can0 is tx\r\n");
-		if( false == canbus_link_buffer_test( pCan1Handle, pCan0Handle ))
+		if( false == canbus_link_buffer_test( CAN_PORT1, CAN_PORT0 ))
 			break;
 		DebugMsg( "can bus basic link test success.\r\n");
 		while(1);
@@ -116,24 +111,29 @@ static void canbus_link_test( void *pvParameters )
 	while(1);
 }
 
-bool canbus_sw_test_link_start( int basic_can_num )
+bool canbus_core_test_link_start( int basic_can_num )
 {
-	canbus_test_init( CAN_SPEED_40M_125K, CAN_SPEED_48M_125K,
-			basic_can_num, basic_can_num );
+	g_rx_basic_can_mb = basic_can_num;
 
-	CAN_Start(pCan0Handle, CANOP_MODE_NORMAL);
+	CAN_Init( CAN_PORT0, CAN_SPEED_48M_125K | CAN_AUTO_RESTART | CAN_BIG_ENDIAN,
+				(PCAN_CONFIG_REG)0, basic_can_num, 0 );
 
-	CAN_Start(pCan1Handle, CANOP_MODE_NORMAL);
+	CAN_Init( CAN_PORT1, CAN_SPEED_48M_125K | CAN_AUTO_RESTART | CAN_BIG_ENDIAN,
+				(PCAN_CONFIG_REG)0, basic_can_num, 0 );
+
+	CAN_Start( CAN_PORT0, CANOP_MODE_NORMAL );
+
+	CAN_Start( CAN_PORT1, CANOP_MODE_NORMAL );
 
 	if( !xCanSWLinkTask )
-		xTaskCreate( canbus_link_test, 0, configMINIMAL_STACK_SIZE + 1024,
+		xTaskCreate( canbus_link_test, 0, configMINIMAL_STACK_SIZE + 256,
 			NULL, tskIDLE_PRIORITY + 1, &xCanSWLinkTask );
 
 	return true;
 }
 
 
-void canbus_sw_test_link_stop( void )
+void canbus_core_test_link_stop( void )
 {
 	if( xCanSWLinkTask )
 	{
@@ -141,9 +141,10 @@ void canbus_sw_test_link_stop( void )
 		xCanSWLinkTask = NULL;
 	}
 
-	CAN_Stop( pCan0Handle );
+	CAN_Stop( CAN_PORT0 );
+	CAN_Stop( CAN_PORT1 );
 
-	CAN_Stop( pCan1Handle );
+	CAN_Deinit( CAN_PORT0 );
+	CAN_Deinit( CAN_PORT1 );
 
-	canbus_test_deinit();
 }

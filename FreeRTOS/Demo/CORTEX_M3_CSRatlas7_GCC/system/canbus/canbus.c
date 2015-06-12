@@ -26,13 +26,13 @@
 #include "CANmod3.h"
 #include "canbus.h"
 
-static PCAN_HANDLE s_pxCanHandle[2];
+static PCAN_HANDLE s_pxCanHandle[ 2 ];
 
 void vCanbusISR(UINT8 ucPort)
 {
 	portBASE_TYPE xRetval;
 	portBASE_TYPE xHigherPriorityTaskWoken = pdFALSE;
-	PCAN_HANDLE pxCanHandle = s_pxCanHandle[ucPort];
+	PCAN_HANDLE pxCanHandle = s_pxCanHandle[ ucPort ];
 
 	if ( !pxCanHandle )
 	{
@@ -57,16 +57,16 @@ void vCanbusISR(UINT8 ucPort)
 
 void INT_CBUS0_Handler(void)
 {
-	vCanbusISR(CAN_PORT0);
+	vCanbusISR( CAN_PORT0 );
 }
 
 void INT_CBUS1_Handler(void)
 {
-	vCanbusISR(CAN_PORT1);
+	vCanbusISR( CAN_PORT1 );
 }
 
-extern int virtio_can_send_frame(u32 chn, void *data, bool wait);
-static void CAN_RxHandle(PCAN_HANDLE pxCanHandle)
+extern int virtio_can_send_frame( u32 chn, void *data, bool wait );
+static void CAN_RxHandle( PCAN_HANDLE pxCanHandle )
 {
 	UINT32 uxCanRxStatus;
 	UINT8 ucNum;
@@ -220,7 +220,7 @@ static UINT32 CAN_InterruptHandle( PCAN_HANDLE pxCanHandle )
 	return uxCanIntStatus;
 }
 
-static void CAN_vHandlerTask(void *pvParameters)
+static void CAN_vHandlerTask( void *pvParameters )
 {
 	PCAN_HANDLE pxCanHandle = ( PCAN_HANDLE ) pvParameters;
 	UINT32 uxStatus;
@@ -279,23 +279,29 @@ is only used when bitRate == CANmod3_SPEED_MANUAL
 *
 *  @return  Returns the pointer to CAN_HANDLE.
 */
-PCAN_HANDLE CAN_Init( UINT8 ucPortNum, UINT32 uxBitRate, PCAN_CONFIG_REG pxCanConfig,
+portCHAR CAN_Init( UINT8 ucPortNum, UINT32 uxBitRate, PCAN_CONFIG_REG pxCanConfig,
 			UINT8 uxBasicCanRxMb, UINT8 uxBasicCanTxMb )
 {
-	PCAN_HANDLE pxCanHandle;
-	portCHAR cTaskName[configMAX_TASK_NAME_LEN];
+	PCAN_HANDLE pxCanHandle = NULL;
+	portCHAR cTaskName[ configMAX_TASK_NAME_LEN ];
 
 	if ( ucPortNum > CAN_PORT1 )
 	{
 		DebugZone( ZONE_CAN_ERROR, "ERR: Only support CAN0 and CAN1 ports!\r\n" );
-		return NULL;
+		return CAN_ERR;
+	}
+
+	if( NULL != s_pxCanHandle[ ucPortNum ] )
+	{
+		DebugZone( ZONE_CAN_ERROR, "ERR: CAN port %d is be using!\r\n", ucPortNum );
+		return CAN_ERR;
 	}
 
 	pxCanHandle =( PCAN_HANDLE )pvPortMalloc( sizeof( CAN_HANDLE ) );
-	if( pxCanHandle == NULL)
+	if( pxCanHandle == NULL )
 	{
 		DebugZone( ZONE_CAN_ERROR, "ERR: allocating memroy for pxCanHandle failed in CAN_Init!\r\n" );
-		return NULL;
+		return CAN_ERR;
 	}
 	memset( pxCanHandle, 0, sizeof( CAN_HANDLE ) );
 
@@ -303,12 +309,12 @@ PCAN_HANDLE CAN_Init( UINT8 ucPortNum, UINT32 uxBitRate, PCAN_CONFIG_REG pxCanCo
 	if( ucPortNum == CAN_PORT0 )
 	{
 		pxCanHandle->ucCanIntrNum = INT_CBUS0_IRQn;
-		strcpy(cTaskName, "CAN0");
+		strcpy( cTaskName, "CAN0" );
 	}
 	else
 	{
 		pxCanHandle->ucCanIntrNum = INT_CBUS1_IRQn;
-		strcpy(cTaskName, "CAN1");
+		strcpy( cTaskName, "CAN1" );
 	}
 
 
@@ -338,8 +344,9 @@ PCAN_HANDLE CAN_Init( UINT8 ucPortNum, UINT32 uxBitRate, PCAN_CONFIG_REG pxCanCo
 		goto ERR_FREE_INST_MUTEX;
 	}
 
+	s_pxCanHandle[ ucPortNum ] = pxCanHandle;
 
-	xTaskCreate( CAN_vHandlerTask, cTaskName, ( configMINIMAL_STACK_SIZE * 2 ), pxCanHandle, tskIDLE_PRIORITY + 2, &pxCanHandle->xCanISTHandle );
+	xTaskCreate( CAN_vHandlerTask, cTaskName, ( configMINIMAL_STACK_SIZE * 2 ), ( void* )pxCanHandle, tskIDLE_PRIORITY + 2, &pxCanHandle->xCanISTHandle );
 	configASSERT( pxCanHandle->xCanISTHandle );
 
 	/* The interrupt should be enable after interrupt handle is
@@ -347,7 +354,7 @@ PCAN_HANDLE CAN_Init( UINT8 ucPortNum, UINT32 uxBitRate, PCAN_CONFIG_REG pxCanCo
 	NVIC_SetPriority( pxCanHandle->ucCanIntrNum, API_SAFE_INTR_PRIO_1 );
 	NVIC_EnableIRQ( pxCanHandle->ucCanIntrNum );
 
-	return pxCanHandle;
+	return CAN_OK;;
 
 ERR_FREE_INST_MUTEX:
 	vSemaphoreDelete( pxCanHandle->xMutex );
@@ -358,12 +365,16 @@ ERR_FREE_INTR_SEMA:
 ERR_FREE_HANDLE:
 	vPortFree( pxCanHandle );
 
-	return NULL;
+	return CAN_ERR;
 }
 
-portCHAR CAN_Deinit( PCAN_HANDLE pxCanHandle )
+portCHAR CAN_Deinit( UINT8 ucPort )
 {
 	UINT8 uxN;
+	PCAN_HANDLE pxCanHandle = NULL;
+
+	configASSERT( ucPort <= CAN_PORT1 );
+	pxCanHandle = s_pxCanHandle[ ucPort ];
 
 	if( !pxCanHandle )
 	{
@@ -396,11 +407,17 @@ portCHAR CAN_Deinit( PCAN_HANDLE pxCanHandle )
 
 	vPortFree( pxCanHandle );
 
+	s_pxCanHandle[ ucPort ] = NULL;
+
 	return CAN_OK;
 }
 
-portCHAR CAN_Start( PCAN_HANDLE pxCanHandle, UINT32 uxWorkMode )
+portCHAR CAN_Start( UINT8 ucPort, UINT32 uxWorkMode )
 {
+	PCAN_HANDLE pxCanHandle = NULL;
+
+	configASSERT( ucPort <= CAN_PORT1 );
+	pxCanHandle = s_pxCanHandle[ ucPort ];
 
 	taskENTER_CRITICAL();
 
@@ -422,8 +439,13 @@ portCHAR CAN_Start( PCAN_HANDLE pxCanHandle, UINT32 uxWorkMode )
 }
 
 
-portCHAR CAN_Stop( PCAN_HANDLE pxCanHandle )
+portCHAR CAN_Stop( UINT8 ucPort )
 {
+	PCAN_HANDLE pxCanHandle = NULL;
+
+	configASSERT( ucPort <= CAN_PORT1 );
+	pxCanHandle = s_pxCanHandle[ ucPort ];
+
 	taskENTER_CRITICAL();
 
 	CANmod3_SetIntEbl( ( &pxCanHandle->CanMod3Instance ), 0 );
@@ -436,8 +458,13 @@ portCHAR CAN_Stop( PCAN_HANDLE pxCanHandle )
 }
 
 
-portCHAR CAN_ReConfigCoreInRunning( PCAN_HANDLE pxCanHandle, UINT32 uxCfg )
+portCHAR CAN_ReConfigCoreInRunning( UINT8 ucPort, UINT32 uxCfg )
 {
+	PCAN_HANDLE pxCanHandle = NULL;
+
+	configASSERT( ucPort <= CAN_PORT1 );
+	pxCanHandle = s_pxCanHandle[ ucPort ];
+
 	taskENTER_CRITICAL();
 
 	CANmod3_SetConfigReg( ( &pxCanHandle->CanMod3Instance ), uxCfg );
@@ -447,12 +474,16 @@ portCHAR CAN_ReConfigCoreInRunning( PCAN_HANDLE pxCanHandle, UINT32 uxCfg )
 	return CAN_OK;
 }
 
-QueueHandle_t CAN_ReceiveQueueCreate( PCAN_HANDLE pxCanHandle, PCAN_FILTEROBJECT pxFilter,
+QueueHandle_t CAN_ReceiveQueueCreate( UINT8 ucPort, PCAN_FILTEROBJECT pxFilter,
 			UINT8 ucN,	/* the index of message object buffers*/
 			portBASE_TYPE uxQueueLength )
 {
 	QueueHandle_t xTheQ;
 	UINT8 ucMob;
+		PCAN_HANDLE pxCanHandle = NULL;
+
+	configASSERT( ucPort <= CAN_PORT1 );
+	pxCanHandle = s_pxCanHandle[ ucPort ];
 
 	configASSERT(ucN < CANmod3_RX_MAILBOX);
 
@@ -529,10 +560,14 @@ QueueHandle_t CAN_ReceiveQueueCreate( PCAN_HANDLE pxCanHandle, PCAN_FILTEROBJECT
 }
 
 
-portCHAR CAN_ReceiveQueueReConfig( PCAN_HANDLE pxCanHandle, PCAN_FILTEROBJECT pxFilter, UINT8 ucN )
+portCHAR CAN_ReceiveQueueReConfig( UINT8 ucPort, PCAN_FILTEROBJECT pxFilter, UINT8 ucN )
 {
 	CANmod3_RXMSGOBJECT xMod3RxMsg;
 	portCHAR cRetv = CANmod3_ERR;
+	PCAN_HANDLE pxCanHandle = NULL;
+
+	configASSERT( ucPort <= CAN_PORT1 );
+	pxCanHandle = s_pxCanHandle[ ucPort ];
 
 	configASSERT( ucN < CANmod3_RX_MAILBOX );
 
@@ -569,11 +604,15 @@ portCHAR CAN_ReceiveQueueReConfig( PCAN_HANDLE pxCanHandle, PCAN_FILTEROBJECT px
 	return cRetv;
 }
 
-portCHAR CAN_StopReceiveQueue( PCAN_HANDLE pxCanHandle, UINT8 ucN )
+portCHAR CAN_StopReceiveQueue( UINT8 ucPort, UINT8 ucN )
 {
 	CANmod3_RXMSGOBJECT xMod3RxMsg;
 	CANmod3_FILTEROBJECT xMod3Filter;
 	portCHAR cRetv = CANmod3_ERR;
+	PCAN_HANDLE pxCanHandle = NULL;
+
+	configASSERT( ucPort <= CAN_PORT1 );
+	pxCanHandle = s_pxCanHandle[ ucPort ];
 
 	configASSERT( ucN < CANmod3_RX_MAILBOX );
 
@@ -601,9 +640,13 @@ portCHAR CAN_StopReceiveQueue( PCAN_HANDLE pxCanHandle, UINT8 ucN )
 	return cRetv;
 }
 
-portCHAR CAN_DeleteReceiveQueue( PCAN_HANDLE pxCanHandle, UINT8 ucN )
+portCHAR CAN_DeleteReceiveQueue( UINT8 ucPort, UINT8 ucN )
 {
 	UINT8 ucMob;
+	PCAN_HANDLE pxCanHandle = NULL;
+
+	configASSERT( ucPort <= CAN_PORT1 );
+	pxCanHandle = s_pxCanHandle[ ucPort ];
 
 	configASSERT( ucN < CANmod3_RX_MAILBOX );
 
@@ -634,10 +677,15 @@ portCHAR CAN_DeleteReceiveQueue( PCAN_HANDLE pxCanHandle, UINT8 ucN )
 	return CAN_OK;
 }
 
-portCHAR CAN_Send( PCAN_HANDLE pxCanHandle, PCAN_MSGOBJECT pxMsg, UINT8 ucN, UINT32 uxBsst) /* Single Shot Transmission */
+portCHAR CAN_Send( UINT8 ucPort, PCAN_MSGOBJECT pxMsg, UINT8 ucN, UINT32 uxBsst) /* Single Shot Transmission */
 {
 	portCHAR cRetv = CAN_OK;
 	CANmod3_MSGOBJECT xMod3Msg;
+	PCAN_HANDLE pxCanHandle = NULL;
+
+	configASSERT( ucPort <= CAN_PORT1 );
+	pxCanHandle = s_pxCanHandle[ ucPort ];
+
 
 	configASSERT( ucN < CANmod3_RX_MAILBOX );
 
@@ -674,17 +722,27 @@ portCHAR CAN_Send( PCAN_HANDLE pxCanHandle, PCAN_MSGOBJECT pxMsg, UINT8 ucN, UIN
 	return  cRetv;
 }
 
-portCHAR CAN_AbortTxBufferN( PCAN_HANDLE pxCanHandle, UINT8 ucN )
+portCHAR CAN_AbortTxBufferN( UINT8 ucPort, UINT8 ucN )
 {
+	PCAN_HANDLE pxCanHandle = NULL;
+
+	configASSERT( ucPort <= CAN_PORT1 );
+	pxCanHandle = s_pxCanHandle[ ucPort ];
+
 	return CANmod3_SendMessageAbortN( ( &pxCanHandle->CanMod3Instance ), ucN );
 }
 
 
-portCHAR CAN_RTRMessageNCreate( PCAN_HANDLE pxCanHandle, PCAN_MSGOBJECT pxMsg,
+portCHAR CAN_RTRMessageNCreate( UINT8 ucPort, PCAN_MSGOBJECT pxMsg,
 				PCAN_FILTEROBJECT pxFilter, UINT8 ucN )
 {
 	portCHAR cRetv = CANmod3_ERR;
 	CANmod3_RXMSGOBJECT xMod3RxMsg;
+	PCAN_HANDLE pxCanHandle = NULL;
+
+	configASSERT( ucPort <= CAN_PORT1 );
+	pxCanHandle = s_pxCanHandle[ ucPort ];
+
 
 	if( ucN > CANmod3_RX_MAILBOX - pxCanHandle->CanMod3Instance.basic_can_rx_mb )
 	{
@@ -733,10 +791,14 @@ portCHAR CAN_RTRMessageNCreate( PCAN_HANDLE pxCanHandle, PCAN_MSGOBJECT pxMsg,
 	return cRetv;
 }
 
-portCHAR CAN_SetRTRMessageN(PCAN_HANDLE pxCanHandle, PCAN_MSGOBJECT pxMsg, UINT8 ucN)
+portCHAR CAN_SetRTRMessageN( UINT8 ucPort, PCAN_MSGOBJECT pxMsg, UINT8 ucN)
 {
 	portCHAR cRetv = CANmod3_ERR;
 	CANmod3_MSGOBJECT xMod3Msg;
+	PCAN_HANDLE pxCanHandle = NULL;
+
+	configASSERT( ucPort <= CAN_PORT1 );
+	pxCanHandle = s_pxCanHandle[ ucPort ];
 
 	if( pxCanHandle->xRxChannels[ucN] == NULL )
 	{
@@ -763,9 +825,13 @@ portCHAR CAN_SetRTRMessageN(PCAN_HANDLE pxCanHandle, PCAN_MSGOBJECT pxMsg, UINT8
 	return cRetv;
 }
 
-portCHAR CAN_RTRMessageAbortN( PCAN_HANDLE pxCanHandle, UINT8 ucN )
+portCHAR CAN_RTRMessageAbortN( UINT8 ucPort, UINT8 ucN )
 {
 	portCHAR cRetv = CANmod3_ERR;
+	PCAN_HANDLE pxCanHandle = NULL;
+
+	configASSERT( ucPort <= CAN_PORT1 );
+	pxCanHandle = s_pxCanHandle[ ucPort ];
 
 	if( pxCanHandle->xRxChannels[ucN] == NULL )
 	{
@@ -785,10 +851,14 @@ portCHAR CAN_RTRMessageAbortN( PCAN_HANDLE pxCanHandle, UINT8 ucN )
 	return cRetv;
 }
 
-portCHAR CAN_RTRMessageNDelete( PCAN_HANDLE pxCanHandle, UINT8 ucN )
+portCHAR CAN_RTRMessageNDelete( UINT8 ucPort, UINT8 ucN )
 {
 	portCHAR cRetv = CANmod3_ERR;
 	CANmod3_RXMSGOBJECT xMod3RxMsg;
+	PCAN_HANDLE pxCanHandle = NULL;
+
+	configASSERT( ucPort <= CAN_PORT1 );
+	pxCanHandle = s_pxCanHandle[ ucPort ];
 
 	if( pxCanHandle->xRxChannels[ucN] == NULL )
 	{
@@ -813,12 +883,13 @@ portCHAR CAN_RTRMessageNDelete( PCAN_HANDLE pxCanHandle, UINT8 ucN )
 /*
 * only for arbitration test
 */
-portCHAR CAN_ArbTestFunction( PCAN_HANDLE pxCanHandle0, PCAN_MSGOBJECT pxMsg0,
-				PCAN_HANDLE pxCanHandle1, PCAN_MSGOBJECT pxMsg1,
+portCHAR CAN_ArbTestFunction( PCAN_MSGOBJECT pxMsg0, PCAN_MSGOBJECT pxMsg1,
 				UINT32 ucN, UINT32 uxBsst )
 {
 	portCHAR cRetv = CANmod3_ERR;
 	CANmod3_MSGOBJECT xMod3Msg0, xMod3Msg1;
+	PCAN_HANDLE pxCanHandle0 = s_pxCanHandle[ CAN_PORT0 ];
+	PCAN_HANDLE pxCanHandle1 = s_pxCanHandle[ CAN_PORT1 ];
 
 	if (pxMsg0->ide)
 		xMod3Msg0.id = pxMsg0->id;
@@ -872,9 +943,13 @@ portCHAR CAN_ArbTestFunction( PCAN_HANDLE pxCanHandle0, PCAN_MSGOBJECT pxMsg0,
 	return cRetv;
 }
 
-portCHAR CAN_Suspend( PCAN_HANDLE pxCanHandle, PCAN_FILTEROBJECT pxFilter, UINT8 ucN )
+portCHAR CAN_Suspend( UINT8 ucPort, PCAN_FILTEROBJECT pxFilter, UINT8 ucN )
 {
 	CANmod3_RXMSGOBJECT xMod3RxMsg;
+	PCAN_HANDLE pxCanHandle = NULL;
+
+	configASSERT( ucPort <= CAN_PORT1 );
+	pxCanHandle = s_pxCanHandle[ ucPort ];
 
 	xMod3RxMsg.id = 0;
 	xMod3RxMsg.dataLow = 0;
@@ -955,9 +1030,13 @@ portCHAR __on_retain CAN_Resume(void)
 }
 
 
-static void vCanbusConfigBuffers( PCAN_HANDLE pxCanHandle, UINT8 ucN )
+static void vCanbusConfigBuffers( UINT8 ucPort, UINT8 ucN )
 {
 	CAN_FILTEROBJECT xFilter;
+	PCAN_HANDLE pxCanHandle = NULL;
+
+	configASSERT( ucPort <= CAN_PORT1 );
+	pxCanHandle = s_pxCanHandle[ ucPort ];
 
 	xFilter.amr.l = 0xffffffff;
 	xFilter.acr.l = 0;
@@ -994,19 +1073,13 @@ static void vCanbusConfigBuffers( PCAN_HANDLE pxCanHandle, UINT8 ucN )
 
 void vCanbusInitialize( UINT8 ucPort, UINT32 uxCanClk )
 {
-	PCAN_HANDLE pxCanHandle;
-
 	configASSERT( ucPort <= CAN_PORT1 );
 
-	pxCanHandle = CAN_Init(ucPort, uxCanClk | CAN_AUTO_RESTART | CAN_BIG_ENDIAN,
-				   (PCAN_CONFIG_REG)0, 32, 32 );
-
-	if ( pxCanHandle == NULL )
+	if( CAN_OK != CAN_Init(ucPort, uxCanClk | CAN_AUTO_RESTART | CAN_BIG_ENDIAN,
+		(PCAN_CONFIG_REG)0, 0, 0 ) )
 		return;
 
-	s_pxCanHandle[ucPort] = pxCanHandle;
+	CAN_Start( ucPort, CANOP_MODE_NORMAL );
 
-	CAN_Start( pxCanHandle, CANOP_MODE_NORMAL );
-
-	vCanbusConfigBuffers( pxCanHandle, 32 );
+	vCanbusConfigBuffers( ucPort, 31 );
 }

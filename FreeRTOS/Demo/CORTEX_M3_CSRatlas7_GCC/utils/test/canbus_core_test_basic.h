@@ -1,14 +1,13 @@
 /******************************************************************************
- * canbus_sw_test_sst.h - Header for Software team (core validation)
-			CANBUS test
+ * canbus_core_test_basic.h - Header for CANBUS core validation test
  *
  * Copyright Cambridge Silicon Radio Limited 2015.
  *
  ******************************************************************************/
-#ifndef CAN_BUS_SW_SST_TEST_H
-#define CAN_BUS_SW_SST_TEST_H
+#ifndef CAN_BUS_CORE_BASIC_TEST_H
+#define CAN_BUS_CORE_BASIC_TEST_H
 
-void canbus_sw_test_sst_start( void );
-void canbus_sw_test_sst_stop( void );
+bool canbus_core_test_basic_start( void );
+void canbus_core_test_basic_stop( void );
 
 #endif

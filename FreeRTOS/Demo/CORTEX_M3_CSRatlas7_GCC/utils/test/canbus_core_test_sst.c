@@ -1,5 +1,5 @@
 /******************************************************************************
- * canbus_sw_test_sst.c - Util for Software team (core validation) CANBUS test
+ * canbus_core_test_sst.c -  Util for CANBUS core validation test
  *
  * Copyright Cambridge Silicon Radio Limited 2015.
  *
@@ -19,16 +19,12 @@
 #include "misclib.h"
 
 #include "canbus.h"
-#include "canbus_test_lib.h"
-#include "canbus_sw_test_lib.h"
-#include "canbus_sw_test_sst.h"
-
-extern CAN_HANDLE*  pCan0Handle;
-extern CAN_HANDLE*  pCan1Handle;
+#include "canbus_core_test_lib.h"
+#include "canbus_core_test_sst.h"
 
 static xTaskHandle xCanSSTTask = NULL;
 
-static bool canbus_sst_buffer_test( CAN_HANDLE *pCanHandle )
+static bool canbus_sst_buffer_test( int port )
 {
 	portTickType xLastWakeTime = xTaskGetTickCount();
 	CAN_MSGOBJECT  tx_packet;
@@ -49,7 +45,7 @@ static bool canbus_sst_buffer_test( CAN_HANDLE *pCanHandle )
 			if( tx_packet.id > CAN_BUS_TEST_NORMAL_ID_MAX )
 				tx_packet.id = 1;
 
-			ret = CAN_Send( pCanHandle, &tx_packet, buf_num, CAN_SEND_SST );
+			ret = CAN_Send( port, &tx_packet, buf_num, CAN_SEND_SST );
 			if ( CANmod3_OK != ret)
 			{
 				DebugMsg("send failed, ret is 0x%x \r\n", ret);
@@ -67,10 +63,10 @@ static void canbus_sst_test( void *pvParameters )
 	for(;;)
 	{
 		DebugMsg( "can bus 0 single shot test start.\r\n" );
-		if( false == canbus_sst_buffer_test( pCan0Handle ))
+		if( false == canbus_sst_buffer_test( CAN_PORT0 ))
 			break;
 		DebugMsg( "can bus 1 single shot test start.\r\n" );
-		if( false == canbus_sst_buffer_test( pCan1Handle ))
+		if( false == canbus_sst_buffer_test( CAN_PORT1 ))
 			break;
 		DebugMsg( "can bus single shot test success.\r\n" );
 		while(1);
@@ -79,21 +75,15 @@ static void canbus_sst_test( void *pvParameters )
 	while(1);
 }
 
-void canbus_sw_test_sst_start( void )
+void canbus_core_test_sst_start( void )
 {
-	canbus_test_init( CAN_SPEED_40M_125K, CAN_SPEED_48M_125K, 0, 0 );
-
-	CAN_Start( pCan0Handle, CANOP_MODE_NORMAL );
-
-	CAN_Start( pCan1Handle, CANOP_MODE_NORMAL );
-
 	if( !xCanSSTTask )
 		xTaskCreate( canbus_sst_test, 0, configMINIMAL_STACK_SIZE + 100,
 			0, tskIDLE_PRIORITY + 1, &xCanSSTTask );
 
 }
 
-void canbus_sw_test_sst_stop( void )
+void canbus_core_test_sst_stop( void )
 {
 	if( xCanSSTTask )
 	{
@@ -101,9 +91,10 @@ void canbus_sw_test_sst_stop( void )
 		xCanSSTTask = NULL;
 	}
 
-	CAN_Stop( pCan0Handle );
+	CAN_Stop( CAN_PORT0 );
+	CAN_Stop( CAN_PORT1 );
 
-	CAN_Stop( pCan1Handle );
+	CAN_Deinit( CAN_PORT0 );
+	CAN_Deinit( CAN_PORT1 );
 
-	canbus_test_deinit();
 }

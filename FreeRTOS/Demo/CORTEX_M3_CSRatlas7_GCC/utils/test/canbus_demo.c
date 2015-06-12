@@ -1,5 +1,5 @@
 /******************************************************************************
- * canbus_hf_test.c - Util for HaiFa team (interface validation) CANBUS test
+ * canbus_demo.c - Util for CANBUS demo
  *
  * Copyright Cambridge Silicon Radio Limited 2015.
  *
@@ -24,6 +24,8 @@
 #include "canbus.h"
 
 #include "misclib.h"
+
+#include "canbus_test_lib.h"
 #include "canbus_demo_lib.h"
 
 enum {
@@ -32,54 +34,65 @@ enum {
 };
 static portBASE_TYPE prvCanBusDemoInitCommand( char *pcWriteBuffer, size_t xWriteBufferLen, const char *pcCommandString )
 {
-	char *pcParameter1, *pcParameter2;
-	BaseType_t xParameter1StringLength, xParameter2StringLength;
+	char *pcParameter1, *pcParameter2, *pcParameter3;
+	BaseType_t xParameter1StringLength, xParameter2StringLength, xParameter3StringLength;
 	uint32_t en = 0;
-	uint32_t clk = 0;
+	uint32_t can0_clk = 0;
+	uint32_t can1_clk = 0;
 
 	pcParameter1 = ( char * )FreeRTOS_CLIGetParameter( pcCommandString, 1, &xParameter1StringLength );
 	pcParameter2 = ( char * )FreeRTOS_CLIGetParameter( pcCommandString, 2, &xParameter2StringLength );
-	if(NULL != pcParameter1)
+	pcParameter3 = ( char * )FreeRTOS_CLIGetParameter( pcCommandString, 3, &xParameter3StringLength );
+	if( NULL != pcParameter1 )
 	{
 		pcParameter1[ xParameter1StringLength ] = 0x00;
-		en = (uint32_t)strtoul(pcParameter1, NULL, 0);
+		en = (uint32_t)strtoul( pcParameter1, NULL, 0 );
 	}
 
-	if(NULL != pcParameter2)
+	if( NULL != pcParameter2 )
 	{
 		pcParameter2[ xParameter2StringLength ] = 0x00;
-		clk = (uint32_t)strtoul(pcParameter2, NULL, 0);
+		can0_clk = (uint32_t)strtoul( pcParameter2, NULL, 0 );
 	}
 
-	DebugMsg( "can %s, clock is %s\r\n",
-			( 0 == en? "deinit" : "init" ),
-			( 0 == clk? "125K" : "1M" ) );
+	if( NULL != pcParameter3 )
+	{
+		pcParameter3[ xParameter3StringLength ] = 0x00;
+		can1_clk = (uint32_t)strtoul( pcParameter3, NULL, 0 );
+	}
+
 	if( 1 == en )
 	{
-		switch (clk)
-		{
-		case CAN_CLK_125k:
-			canbus_demo_start( CAN_SPEED_40M_125K, CAN_SPEED_48M_125K );
-			break;
-		case CAN_CLK_1M:
-			canbus_demo_start( CAN_SPEED_40M_1M, CAN_SPEED_48M_1M );
-			break;
-		default:
-			break;
-		}
+		DebugMsg( "can init, can0 clock is %s, can1 clock is %s\r\n",
+				( CAN_CLK_125k == can0_clk? "125K" : "1M" ),
+				( CAN_CLK_125k == can1_clk? "125K" : "1M" ) );
+
+		canbus_test_init( ( CAN_CLK_125k == can0_clk ? CAN_SPEED_48M_125K : CAN_SPEED_48M_1M ),
+					( CAN_CLK_125k == can1_clk ? CAN_SPEED_48M_125K : CAN_SPEED_48M_1M ) );
+
+		canbus_demo_start();
 	}
 	else
+	{
+		DebugMsg( "can deinit.\r\n" );
 		canbus_demo_stop();
+	}
+
 	return 0;
 }
 
 CLI_Command_Definition_t xCanbusDemoInitParameter =
 {
 	"can_demo",
-	"\r\ncan_demo <EN> <clk>\r\n \
-	EN:	0 - stop \r\n \
+	"\r\ncan_demo <EN> <can0 clk> <can1 clk>\r\n \
+	EN: \r\n \
+		0 - stop \r\n \
 		1 - start \r\n \
-	clk:	0 - 125K\r\n \
+	can0 clk: \r\n \
+		0 - 125K\r\n \
+		1 - 1M \r\n \
+	can1 clk: \r\n \
+		0 - 125K\r\n \
 		1 - 1M \r\n",
 	prvCanBusDemoInitCommand,
 	-1

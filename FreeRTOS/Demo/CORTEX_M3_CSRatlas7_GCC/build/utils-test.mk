@@ -39,25 +39,28 @@ OBJS += ${COMPILER}/watchdog_test.o
 CFLAGS+=-D CONFIG_ENABLE_CANBUS_TEST
 OBJS += ${COMPILER}/canbus_test_lib.o
 
-# Objects for canbus HF test
+# Objects for canbus basic cli interface
+OBJS += ${COMPILER}/canbus_basic_cli.o
+
+# Objects for canbus demo
 CFLAGS+=-D CONFIG_ENABLE_CANBUS_DEMO
 OBJS += ${COMPILER}/canbus_demo_lib.o
 OBJS += ${COMPILER}/canbus_demo.o
 
-# Objects for canbus HF test
-CFLAGS+=-D CONFIG_ENABLE_CANBUS_HF_TEST
-OBJS += ${COMPILER}/canbus_hf_test_lib.o
-OBJS += ${COMPILER}/canbus_hf_test.o
+# Objects for canbus interface test
+CFLAGS+=-D CONFIG_ENABLE_CANBUS_INTERFACE_TEST
+OBJS += ${COMPILER}/canbus_interface_test_lib.o
+OBJS += ${COMPILER}/canbus_interface_test.o
 
 # Objects for canbus SW test
-CFLAGS+=-D CONFIG_ENABLE_CANBUS_SW_TEST
-OBJS += ${COMPILER}/canbus_sw_test_lib.o
-OBJS += ${COMPILER}/canbus_sw_test_basic.o
-OBJS += ${COMPILER}/canbus_sw_test_link.o
-OBJS += ${COMPILER}/canbus_sw_test_sst.o
-OBJS += ${COMPILER}/canbus_sw_test_error_detect.o
-OBJS += ${COMPILER}/canbus_sw_test_debug_mode.o
-OBJS += ${COMPILER}/canbus_sw_test.o
+CFLAGS+=-D CONFIG_ENABLE_CANBUS_CORE_TEST
+OBJS += ${COMPILER}/canbus_core_test_lib.o
+OBJS += ${COMPILER}/canbus_core_test_basic.o
+OBJS += ${COMPILER}/canbus_core_test_link.o
+OBJS += ${COMPILER}/canbus_core_test_sst.o
+OBJS += ${COMPILER}/canbus_core_test_error_detect.o
+OBJS += ${COMPILER}/canbus_core_test_debug_mode.o
+OBJS += ${COMPILER}/canbus_core_test.o
 
 # Objects for QSPI test
 CFLAGS+=-D CONFIG_ENABLE_QSPI_TEST

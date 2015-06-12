@@ -1,5 +1,5 @@
 /******************************************************************************
- * canbus_test_lib.c - Library for HaiFa team (interface validation) CANBUS test
+ * canbus_demo_lib.c - Library for CANBUS demo
  *
  * Copyright Cambridge Silicon Radio Limited 2015.
  *
@@ -21,11 +21,11 @@
 
 #include "canbus.h"
 #include "canbus_test_lib.h"
+#include "canbus_demo_lib.h"
+
 
 static xTaskHandle xCan0ReceiveTask = NULL;
 static xTaskHandle xCan1ReceiveTask = NULL;
-extern CAN_HANDLE*  pCan0Handle;
-extern CAN_HANDLE*  pCan1Handle;
 
 /*-----------------------------------------------------------*/
 static void canbus_trigger_rearview( bool en )
@@ -40,51 +40,9 @@ static void canbus_trigger_rearview( bool en )
 	/* Trigger interrupt to remote side */
 	SOC_REG(A7DA_IPC_TRGT1_INIT2_2) = 0x01;
 }
-static void receive_function( void* pvParameters )
+
+void canbus_demo_start( void )
 {
-	CAN_MSGOBJECT rx_packet;
-	CAN_FILTEROBJECT Filter;
-	CAN_HANDLE *pCanHandle;
-
-	pCanHandle = (CAN_HANDLE *)pvParameters;
-	Filter.amr.l = 0xffffffff;
-	Filter.acr.l = 0;
-	Filter.amcr_d.mask = 0xffff;
-	Filter.amcr_d.code = 0;
-
-	xQueueHandle queue = CAN_ReceiveQueueCreate(pCanHandle, &Filter, 20, 4);
-	if(queue == NULL)
-	{
-		DebugMsg( "receive function create queue failed.\r\n" );
-		while(1);
-	}
-
-	for( ;; )
-	{
-		rx_packet.id = 0;
-		rx_packet.ide = 0;
-		rx_packet.dlc = 0;
-		rx_packet.dataHigh = 0;
-		rx_packet.dataLow = 0;
-		xQueueReceive(queue, &rx_packet, portMAX_DELAY);
-		if( CANBUS_ID_REARVIEW_START == rx_packet.id )
-			canbus_trigger_rearview(1);
-		else if ( CANBUS_ID_REARVIEW_STOP == rx_packet.id )
-			canbus_trigger_rearview(0);
-
-		DebugMsg( "can(%d) receive id(0x%x), dlc(%d),data is 0x%x, 0x%x\r\n", pCanHandle->ucCanPortNum,
-			rx_packet.id, rx_packet.dlc, rx_packet.dataHigh, rx_packet.dataLow );
-	}
-}
-
-void canbus_demo_start( int can0_clk, int can1_clk )
-{
-	canbus_test_init( can0_clk, can1_clk, 20, 20 );
-
-	CAN_Start( pCan0Handle, CANOP_MODE_NORMAL );
-
-	CAN_Start( pCan1Handle, CANOP_MODE_NORMAL );
-
 	if( CANBUS_TRIGGER_REARVIEW_MAGIC == MEM( PM_ARG_CAN_TRIGGER_REARVIEW ) )
 	{
 		DebugMsg( "CANbus triger rearview\r\n" );
@@ -92,19 +50,19 @@ void canbus_demo_start( int can0_clk, int can1_clk )
 	}
 
 	if( !xCan0ReceiveTask )
-		xTaskCreate( receive_function, 0, configMINIMAL_STACK_SIZE,
-			( void * )pCan0Handle, tskIDLE_PRIORITY + 1, &xCan0ReceiveTask );
+		xTaskCreate( receive_function, 0, configMINIMAL_STACK_SIZE + 128,
+			( void* )CAN_PORT0, tskIDLE_PRIORITY + 1, &xCan0ReceiveTask );
 	else
 		DebugMsg( "CAN 0 receiver task handle is not NULL\r\n" );
 
 	if( !xCan1ReceiveTask )
-		xTaskCreate( receive_function, 0, configMINIMAL_STACK_SIZE,
-			( void * )pCan1Handle, tskIDLE_PRIORITY + 1, &xCan1ReceiveTask );
+		xTaskCreate( receive_function, 0, configMINIMAL_STACK_SIZE + 128,
+			( void* )CAN_PORT1, tskIDLE_PRIORITY + 1, &xCan1ReceiveTask );
 	else
 		DebugMsg( "CAN 1 receiver task handle is not NULL\r\n" );
 }
 
-void canbus_demo_stop()
+void canbus_demo_stop( void )
 {
 	if( xCan0ReceiveTask )
 	{
@@ -118,8 +76,9 @@ void canbus_demo_stop()
 		xCan1ReceiveTask = NULL;
 	}
 
-	CAN_Stop( pCan0Handle );
-	CAN_Stop( pCan1Handle );
+	CAN_Stop( CAN_PORT0 );
+	CAN_Stop( CAN_PORT1 );
 
-	canbus_test_deinit();
+	CAN_Deinit( CAN_PORT0 );
+	CAN_Deinit( CAN_PORT1 );
 }

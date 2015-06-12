@@ -1,5 +1,5 @@
 /******************************************************************************
- * canbus_sw_test_lib.c - Util for Software team (core validation) CANBUS test
+ * canbus_core_test_lib.c -  Util for CANBUS core validation test
  *
  * Copyright Cambridge Silicon Radio Limited 2015.
  *
@@ -21,11 +21,14 @@
 #include "core_cm3.h"
 
 #include "canbus.h"
-#include "canbus_sw_test_lib.h"
+#include "canbus_core_test_lib.h"
 
 
 #define CAN_BUS_TEST_NORMAL_ID_MAX	0x800
 #define CAN_BUS_TEST_EXT_ID_MAX		0x20000000
+
+int g_rx_basic_can_mb = 0;
+
 /*-----------------------------------------------------------*/
 
 static int
@@ -74,9 +77,9 @@ err:
 }
 
 int
-canbus_basic_rtr_test( CAN_HANDLE*  pRxHandle,
+canbus_basic_rtr_test( int rx_port,
 			xQueueHandle queue,
-			CAN_HANDLE*  pTxHandle,
+			int tx_port,
 			int buf_num )
 {
 	int i;
@@ -88,7 +91,7 @@ canbus_basic_rtr_test( CAN_HANDLE*  pRxHandle,
 	Filter.amcr_d.mask = 0xffff;
 	Filter.amcr_d.code = 0;
 
-	CAN_ReceiveQueueReConfig( pRxHandle, &Filter, buf_num );
+	CAN_ReceiveQueueReConfig( rx_port, &Filter, buf_num );
 
 	DebugMsg( "start rtr test>>>>>>>>\r\n" );
 	for( i = 0; i < CAN_BASIC_TEST_NUM; i++ )
@@ -103,7 +106,7 @@ canbus_basic_rtr_test( CAN_HANDLE*  pRxHandle,
 			tx_packet.rtr = 1;
 			tx_packet.dlc = rand_ul()%9;
 			tx_packet.dataHigh = tx_packet.dataLow = 0;
-			CAN_Send(pTxHandle, &tx_packet, buf_num, CAN_SEND_NORMAL);
+			CAN_Send( tx_port, &tx_packet, buf_num, CAN_SEND_NORMAL );
 
 			rx_packet.dlc = 0;
 			rx_packet.rtr = 0;
@@ -122,9 +125,9 @@ canbus_basic_rtr_test( CAN_HANDLE*  pRxHandle,
 }
 
 int
-canbus_basic_filter_ide_test( CAN_HANDLE*  pRxHandle,
+canbus_basic_filter_ide_test( int rx_port,
 			xQueueHandle queue,
-			CAN_HANDLE*  pTxHandle,
+			int tx_port,
 			int buf_num, int little_end )
 {
 	CAN_MSGOBJECT rx_packet, tx_packet;
@@ -143,7 +146,7 @@ canbus_basic_filter_ide_test( CAN_HANDLE*  pRxHandle,
 	for( f_ide = 0; f_ide < 2; f_ide++ )
 	{
 		Filter.acr.ide = f_ide;
-		CAN_ReceiveQueueReConfig( pRxHandle, &Filter, buf_num );
+		CAN_ReceiveQueueReConfig( rx_port, &Filter, buf_num );
 
 		for( tx_ide = 0; tx_ide < 2; tx_ide++ )
 		{
@@ -160,7 +163,7 @@ canbus_basic_filter_ide_test( CAN_HANDLE*  pRxHandle,
 				tx_packet.rtr = 0;
 				tx_packet.dataHigh = rand_ul();
 				tx_packet.dataLow = rand_ul();
-				CAN_Send(pTxHandle, &tx_packet, buf_num, CAN_SEND_SST);
+				CAN_Send( tx_port, &tx_packet, buf_num, CAN_SEND_SST);
 
 				rx_packet.dlc = 0;
 				rx_packet.rtr = 0;
@@ -193,9 +196,9 @@ canbus_basic_filter_ide_test( CAN_HANDLE*  pRxHandle,
 }
 
 int
-canbus_basic_filter_rtr_test( CAN_HANDLE*  pRxHandle,
+canbus_basic_filter_rtr_test( int rx_port,
 			xQueueHandle queue,
-			CAN_HANDLE*  pTxHandle,
+			int tx_port,
 			int buf_num, int little_end  )
 {
 	CAN_MSGOBJECT rx_packet, tx_packet;
@@ -214,7 +217,7 @@ canbus_basic_filter_rtr_test( CAN_HANDLE*  pRxHandle,
 	for( f_rtr = 0; f_rtr < 2; f_rtr++ )
 	{
 		Filter.acr.rtr = f_rtr;
-		CAN_ReceiveQueueReConfig( pRxHandle, &Filter, buf_num );
+		CAN_ReceiveQueueReConfig( rx_port, &Filter, buf_num );
 
 		for( tx_rtr = 0; tx_rtr < 2; tx_rtr++ )
 		{
@@ -230,7 +233,7 @@ canbus_basic_filter_rtr_test( CAN_HANDLE*  pRxHandle,
 				if( tx_packet.id > CAN_BUS_TEST_NORMAL_ID_MAX )
 					tx_packet.ide = 1;
 
-				CAN_Send(pTxHandle, &tx_packet, buf_num, CAN_SEND_SST);
+				CAN_Send( tx_port, &tx_packet, buf_num, CAN_SEND_SST);
 
 				rx_packet.dlc = 0;
 				rx_packet.rtr = 0;
@@ -270,9 +273,9 @@ canbus_basic_filter_rtr_test( CAN_HANDLE*  pRxHandle,
 }
 
 int
-canbus_basic_filter_id_test( CAN_HANDLE*  pRxHandle,
+canbus_basic_filter_id_test( int rx_port,
 			xQueueHandle queue,
-			CAN_HANDLE*  pTxHandle,
+			int tx_port,
 			int buf_num, int little_end )
 {
 	CAN_MSGOBJECT rx_packet, tx_packet;
@@ -300,7 +303,7 @@ canbus_basic_filter_id_test( CAN_HANDLE*  pRxHandle,
 		else
 			Filter.acr.normal_id = id;
 
-		CAN_ReceiveQueueReConfig( pRxHandle, &Filter, buf_num );
+		CAN_ReceiveQueueReConfig( rx_port, &Filter, buf_num );
 
 		for( j = 0; j < 10; j++)
 		{
@@ -315,7 +318,7 @@ canbus_basic_filter_id_test( CAN_HANDLE*  pRxHandle,
 
 			if( tx_packet.id > 0x7ff )
 				tx_packet.ide = 1;
-			CAN_Send(pTxHandle, &tx_packet, buf_num, CAN_SEND_SST);
+			CAN_Send( tx_port, &tx_packet, buf_num, CAN_SEND_SST);
 
 			rx_packet.dlc = 0;
 			rx_packet.rtr = 0;
@@ -345,9 +348,9 @@ canbus_basic_filter_id_test( CAN_HANDLE*  pRxHandle,
 }
 
 int
-canbus_basic_filter_data_test( CAN_HANDLE*  pRxHandle,
+canbus_basic_filter_data_test( int rx_port,
 			xQueueHandle queue,
-			CAN_HANDLE*  pTxHandle,
+			int tx_port,
 			int buf_num, int little_end )
 {
 	CAN_MSGOBJECT rx_packet, tx_packet;
@@ -364,7 +367,7 @@ canbus_basic_filter_data_test( CAN_HANDLE*  pRxHandle,
 	{
 		Filter.amcr_d.code = rand_ul()%0x10000;
 
-		CAN_ReceiveQueueReConfig( pRxHandle, &Filter, buf_num );
+		CAN_ReceiveQueueReConfig( rx_port, &Filter, buf_num );
 
 		for( j = 0; j < 10; j++)
 		{
@@ -384,7 +387,7 @@ canbus_basic_filter_data_test( CAN_HANDLE*  pRxHandle,
 				tx_packet.dataHigh = (Filter.amcr_d.code<<16) | (rand_ul() & 0x0000ffff);
 			if( 0 != j % 2)
 				tx_packet.dataHigh = ~tx_packet.dataHigh;
-			CAN_Send(pTxHandle, &tx_packet, buf_num, CAN_SEND_SST);
+			CAN_Send( tx_port, &tx_packet, buf_num, CAN_SEND_SST);
 
 			rx_packet.dlc = 0;
 			rx_packet.rtr = 0;
@@ -414,28 +417,28 @@ canbus_basic_filter_data_test( CAN_HANDLE*  pRxHandle,
 }
 
 int
-canbus_basic_filter_test( CAN_HANDLE*  pRxHandle,
+canbus_basic_filter_test( int rx_port,
 			xQueueHandle queue,
-			CAN_HANDLE*  pTxHandle,
+			int tx_port,
 			int buf_num, int little_end )
 {
 	DebugMsg( "start filter test\r\n");
-	if( false == canbus_basic_filter_ide_test( pRxHandle, queue, pTxHandle, buf_num, little_end ))
+	if( false == canbus_basic_filter_ide_test( rx_port, queue, tx_port, buf_num, little_end ))
 	{
 		DebugMsg( "filter ide failed\r\n");
 		return false;
 	}
-	if( false == canbus_basic_filter_rtr_test( pRxHandle, queue, pTxHandle, buf_num, little_end ))
+	if( false == canbus_basic_filter_rtr_test( rx_port, queue, tx_port, buf_num, little_end ))
 	{
 		DebugMsg( "filter rtr failed\r\n");
 		return false;
 	}
-	if( false == canbus_basic_filter_id_test( pRxHandle, queue, pTxHandle, buf_num, little_end ))
+	if( false == canbus_basic_filter_id_test( rx_port, queue, tx_port, buf_num, little_end ))
 	{
 		DebugMsg( "filter id test failed\r\n");
 		return false;
 	}
-	if( false == canbus_basic_filter_data_test( pRxHandle, queue, pTxHandle, buf_num, little_end ))
+	if( false == canbus_basic_filter_data_test( rx_port, queue, tx_port, buf_num, little_end ))
 	{
 		DebugMsg( "filter data test failed\r\n");
 		return false;
@@ -444,9 +447,9 @@ canbus_basic_filter_test( CAN_HANDLE*  pRxHandle,
 }
 
 int
-canbus_basic_data_test( CAN_HANDLE*  pRxHandle,
+canbus_basic_data_test( int rx_port,
 			xQueueHandle queue,
-			CAN_HANDLE*  pTxHandle,
+			int tx_port,
 			int buf_num, int little_end )
 {
 	int i, j;
@@ -459,7 +462,7 @@ canbus_basic_data_test( CAN_HANDLE*  pRxHandle,
 	Filter.amcr_d.mask = 0xffff;
 	Filter.amcr_d.code = 0;
 
-	CAN_ReceiveQueueReConfig( pRxHandle, &Filter, buf_num );
+	CAN_ReceiveQueueReConfig( rx_port, &Filter, buf_num );
 
 	DebugMsg( "start data test >>>>>>>\r\n");
 	for( i = 0; i < CAN_BASIC_TEST_NUM; i++)
@@ -470,7 +473,7 @@ canbus_basic_data_test( CAN_HANDLE*  pRxHandle,
 			{
 				DebugMsg( "ide is  %d\r\n", ide );
 				DebugMsg( "data length is  %d\r\n", dlc );
-				if( buf_num < 32 - pRxHandle->CanMod3Instance.basic_can_rx_mb )
+				if( buf_num < 32 - g_rx_basic_can_mb )
 				{
 					tx_packet[buf_num].ide = ide;
 					tx_packet[buf_num].dlc = dlc;
@@ -481,7 +484,7 @@ canbus_basic_data_test( CAN_HANDLE*  pRxHandle,
 					tx_packet[buf_num].dataHigh = rand_ul();
 					tx_packet[buf_num].dataLow = rand_ul();
 					tx_packet[buf_num].rtr = 0;
-					CAN_Send(pTxHandle, &tx_packet[buf_num], buf_num, CAN_SEND_NORMAL);
+					CAN_Send( tx_port, &tx_packet[buf_num], buf_num, CAN_SEND_NORMAL);
 
 					rx_packet[buf_num].dlc = 0;
 					rx_packet[buf_num].rtr = 0;
@@ -496,8 +499,8 @@ canbus_basic_data_test( CAN_HANDLE*  pRxHandle,
 				}
 				else
 				{
-					CAN_Stop( pTxHandle );
-					for( j = 0; j < pRxHandle->CanMod3Instance.basic_can_rx_mb; j++ )
+					CAN_Stop( tx_port );
+					for( j = 0; j < g_rx_basic_can_mb; j++ )
 					{
 						if(0 == ide)
 							tx_packet[j].id = rand_ul()%CAN_BUS_TEST_NORMAL_ID_MAX;
@@ -509,11 +512,11 @@ canbus_basic_data_test( CAN_HANDLE*  pRxHandle,
 						tx_packet[j].dataHigh = rand_ul();
 						tx_packet[j].dataLow = rand_ul();
 						tx_packet[j].rtr = 0;
-						CAN_Send(pTxHandle, &tx_packet[j], buf_num, CAN_SEND_NORMAL);
+						CAN_Send( tx_port, &tx_packet[j], buf_num, CAN_SEND_NORMAL);
 						//DebugMsg( "send data %d\r\n", j );
 					}
-					CAN_Start( pTxHandle, CANOP_MODE_NORMAL );
-					if( CAN_PORT0 == pRxHandle->ucCanPortNum)
+					CAN_Start( tx_port, CANOP_MODE_NORMAL );
+					if( CAN_PORT0 == rx_port )
 					{
 						NVIC_DisableIRQ(INT_CBUS0_IRQn);
 						vTaskDelay(5);
@@ -526,7 +529,7 @@ canbus_basic_data_test( CAN_HANDLE*  pRxHandle,
 						NVIC_EnableIRQ(INT_CBUS1_IRQn);
 					}
 
-					for( j = 0; j < pRxHandle->CanMod3Instance.basic_can_rx_mb; j++ )
+					for( j = 0; j < g_rx_basic_can_mb; j++ )
 					{
 						rx_packet[j].dlc = 0;
 						rx_packet[j].rtr = 0;
@@ -535,7 +538,7 @@ canbus_basic_data_test( CAN_HANDLE*  pRxHandle,
 						xQueueReceive( queue, &rx_packet[j], CAN_BASIC_RECEIVE_TIMEOUT );
 						//DebugMsg( "receiver data %d\r\n", j );
 					}
-					for( j = 0; j < pRxHandle->CanMod3Instance.basic_can_rx_mb; j++ )
+					for( j = 0; j < g_rx_basic_can_mb; j++ )
 					{
 						if( false == can_data_check( &rx_packet[j], &tx_packet[j], 0, little_end ) )
 						{

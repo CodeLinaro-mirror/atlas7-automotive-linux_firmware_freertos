@@ -1,11 +1,11 @@
 /******************************************************************************
- * canbus_sw_test_lib.h - Header for Software team (core validation) CANBUS test
+ * canbus_core_test_lib.h - Header for CANBUS core validation test
  *
  * Copyright Cambridge Silicon Radio Limited 2015.
  *
  ******************************************************************************/
-#ifndef CAN_BUS_SW_LIB_TEST_H
-#define CAN_BUS_SW_LIB_TEST_H
+#ifndef CAN_BUS_CORE_LIB_TEST_H
+#define CAN_BUS_CORE_LIB_TEST_H
 #include "canbus.h"
 
 /* can basic test */
@@ -36,33 +36,33 @@
 #define CAN_BUS_TEST_EXT_ID_MAX         0x20000000
 
 
-int canbus_basic_rtr_test( CAN_HANDLE*  pRxHandle,
+int canbus_basic_rtr_test( int rx_port,
 			xQueueHandle queue,
-			CAN_HANDLE*  pTxHandle,
+			int tx_port,
 			int buf_num );
-int canbus_basic_filter_ide_test( CAN_HANDLE*  pRxHandle,
+int canbus_basic_filter_ide_test( int rx_port,
 			xQueueHandle queue,
-			CAN_HANDLE*  pTxHandle,
+			int tx_port,
 			int buf_num, int little_end );
-int canbus_basic_filter_rtr_test( CAN_HANDLE*  pRxHandle,
+int canbus_basic_filter_rtr_test( int rx_port,
 			xQueueHandle queue,
-			CAN_HANDLE*  pTxHandle,
+			int tx_port,
 			int buf_num, int little_end );
-int canbus_basic_filter_id_test( CAN_HANDLE*  pRxHandle,
+int canbus_basic_filter_id_test( int rx_port,
 			xQueueHandle queue,
-			CAN_HANDLE*  pTxHandle,
+			int tx_port,
 			int buf_num, int little_end );
-int canbus_basic_filter_data_test( CAN_HANDLE*  pRxHandle,
+int canbus_basic_filter_data_test( int rx_port,
 			xQueueHandle queue,
-			CAN_HANDLE*  pTxHandle,
+			int tx_port,
 			int buf_num, int little_end );
-int canbus_basic_filter_test( CAN_HANDLE*  pRxHandle,
+int canbus_basic_filter_test( int rx_port,
 			xQueueHandle queue,
-			CAN_HANDLE*  pTxHandle,
+			int tx_port,
 			int buf_num, int little_end );
-int canbus_basic_data_test( CAN_HANDLE*  pRxHandle,
+int canbus_basic_data_test( int rx_port,
 			xQueueHandle queue,
-			CAN_HANDLE*  pTxHandle,
+			int tx_port,
 			int buf_num, int little_end );
 
 #endif
