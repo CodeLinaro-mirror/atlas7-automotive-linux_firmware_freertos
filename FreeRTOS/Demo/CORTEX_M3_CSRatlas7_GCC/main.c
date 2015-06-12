@@ -68,7 +68,7 @@ void vApplicationStackOverflowHook( xTaskHandle pxTask, char *pcTaskName )
 	configCHECK_FOR_STACK_OVERFLOW is defined to 1 or 2.  This hook
 	function is called if a stack overflow is detected. */
 	taskDISABLE_INTERRUPTS();
-	DebugMsg("StackOverflow Taskname:%s\r\n", pcTaskName);
+	DebugMsg("StackOverflow Taskname:%s\n", pcTaskName);
 	for( ;; );
 }
 
@@ -88,7 +88,7 @@ void vApplicationMallocFailedHook( void )
 	(although it does not provide information on how the remaining heap might
 	be fragmented). */
 	taskDISABLE_INTERRUPTS();
-	DebugMsg("MallocFailed\r\n");
+	DebugMsg("MallocFailed\n");
 	for( ;; );
 }
 
@@ -211,8 +211,7 @@ void Main(void)
 	/* Setup the ports used by the demo and the clock. */
 	prvSetupHardware();
 
-	DebugMsg("FreeRTOS main entry\r\n");
-
+	DebugMsg("\nFreeRTOS main entry\n");
 
 	vTaskRemoteprocCreate();
 

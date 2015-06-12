@@ -142,7 +142,7 @@ static struct virtio_can s_vcan;
 
 void virtio_can_show_statistic(void)
 {
-	DebugMsg("VIRTIO CAN RX:<%d> TX:<%d>\r\n",
+	DebugMsg("VIRTIO CAN RX:<%d> TX:<%d>\n",
 			s_vcan.rx_packets, s_vcan.tx_packets);
 }
 
@@ -150,8 +150,8 @@ static int __virtio_can_recv_single(struct virtio_can *vcan,
 			     struct can_frame *cf_msg, u32 len)
 {
 	CAN_MSGOBJECT Msg;
-	DebugMsg("RECV CAN_FRAME: id<%x> dlc<%d>\r\n"
-		"data <%02x> <%02x> <%02x> <%02x> <%02x> <%02x> <%02x> <%02x>\r\n",
+	DebugMsg("RECV CAN_FRAME: id<%X> dlc<%d>\n"
+		"data <%B> <%B> <%B> <%B> <%B> <%B> <%B> <%B>\n",
 		cf_msg->can_id, cf_msg->can_dlc, cf_msg->data[0],
 		cf_msg->data[1], cf_msg->data[2], cf_msg->data[3],
 		cf_msg->data[4], cf_msg->data[5], cf_msg->data[6],
@@ -185,7 +185,7 @@ static void virtio_can_recv_done(struct virtqueue *rvq)
 
 	cf_msg = virtqueue_get_avail_buf(rvq, &idx, &len);
 	if (!cf_msg) {
-		LOG("uhm, incoming signal, but no used buffer ?\r\n");
+		LOG("uhm, incoming signal, but no used buffer ?\n");
 		return;
 	}
 
@@ -297,7 +297,7 @@ static int __virtio_can_online(struct virtio_device *vdev,
 	vcan->rvq = vqs[1];
 	vcan->connected = true;
 
-	DebugMsg("virtio can is online\r\n");
+	DebugMsg("virtio can is online\n");
 
 	return 0;
 }
@@ -310,7 +310,7 @@ static int virtio_can_online(struct virtio_device *vdev, u32 offset)
 	/* Turn rpmsg online */
 	ret = __virtio_can_online(vdev, vcan);
 	if (ret) {
-		LOG("turn virtio can failed!err:%d\r\n", ret);
+		LOG("turn virtio can failed!err:%d\n", ret);
 		return ret;
 	}
 
@@ -324,11 +324,11 @@ int virtio_can_init(struct rproc *rproc)
 	vdev = rproc_add_virtio_device(rproc, VIRTIO_ID_CAN,
 				2, 256, 0);
 	if (!vdev) {
-		LOG("vdev#%d initialized failed!\r\n");
+		LOG("vdev#%d initialized failed!\n");
 		return -EINVAL;
 	}
 
-	DebugMsg("start probe virtio canbus backend\r\n");
+	DebugMsg("start probe virtio canbus backend\n");
 	s_vcan.connected = false;
 	s_vcan.vdev = vdev;
 	s_vcan.max_frame = ALIGN(sizeof(struct vcan_frame), 8);
@@ -339,24 +339,24 @@ int virtio_can_init(struct rproc *rproc)
 	virtio_cwrite32(vdev, CAN_MMIO_ECHO_SKB_MAX, 64);
 	virtio_cwrite32(vdev, CAN_MMIO_MAX_FRAME_SIZE, s_vcan.max_frame);
 
-	LOG("OUT QUEUE slot:256 persz:%d(%d)\r\n",
+	LOG("OUT QUEUE slot:256 persz:%d(%d)\n",
 			s_vcan.max_frame, sizeof(struct vcan_frame));
 
 	s_vcan.sendq = xSemaphoreCreateBinary();
 	if (s_vcan.sendq == NULL) {
-		LOG("create rpmsg bus sendq failed!\r\n");
+		LOG("create rpmsg bus sendq failed!\n");
 		return -EINVAL;
 	}
 
 	s_vcan.rvq_lock = xSemaphoreCreateMutex();
 	if (s_vcan.rvq_lock == NULL) {
-		LOG("create rpmsg bus tx_lock failed!\r\n");
+		LOG("create rpmsg bus tx_lock failed!\n");
 		return -EINVAL;
 	}
 
 	s_vcan.tvq_lock = xSemaphoreCreateMutex();
 	if (s_vcan.tvq_lock == NULL) {
-		LOG("create rpmsg bus endpoints_lock failed!\r\n");
+		LOG("create rpmsg bus endpoints_lock failed!\n");
 		return -EINVAL;
 	}
 

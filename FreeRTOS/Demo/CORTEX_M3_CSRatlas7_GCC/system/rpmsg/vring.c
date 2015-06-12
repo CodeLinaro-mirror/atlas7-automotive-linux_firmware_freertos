@@ -104,7 +104,7 @@ void* virtqueue_get_avail_buf(struct virtqueue *_vq,
 	u16 head;
 	struct vring_virtqueue *vq = to_vvq(_vq);
 
-	LOG("getAvailBuf vq: %X %d %d %d %X %X\r\n",
+	LOG("getAvailBuf vq: %X %d %d %d %X %X\n",
 		vq, vq->last_avail_idx, vq->vring.avail->idx, vq->vring.num,
 		&vq->vring.avail, vq->vring.avail);
 
@@ -124,7 +124,7 @@ void* virtqueue_get_avail_buf(struct virtqueue *_vq,
 	*len = vq->vring.desc[head].len;
 	*idx = head;
 
-	LOG("VQ#%d Get Avail:%d %d %X\r\n", _vq->index, *idx, *len, buf);
+	LOG("VQ#%d Get Avail:%d %d %X\n", _vq->index, *idx, *len, buf);
 	return buf;
 }
 
@@ -190,7 +190,7 @@ struct virtqueue *vring_new_virtqueue(unsigned int index,
 
 	/* We assume num is a power of 2. */
 	if (num & (num - 1)) {
-		LOG("Bad virtqueue length %u\r\n", num);
+		LOG("Bad virtqueue length %u\n", num);
 		return NULL;
 	}
 

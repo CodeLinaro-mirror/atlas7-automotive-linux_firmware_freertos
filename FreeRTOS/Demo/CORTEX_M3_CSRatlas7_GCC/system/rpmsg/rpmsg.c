@@ -95,7 +95,7 @@ rpmsg_device *__rpmsg_create_device(struct virtio_rpmsg_bus *vrbus,
 	}
 
 	if (vrbus->endpoint_ids >= RPMSG_MAX_ENDPOINTS) {
-		LOG("failed to request a new ept\r\n");
+		LOG("failed to request a new ept\n");
 		ept = NULL;
 		goto failed;
 	}
@@ -133,7 +133,7 @@ int rpmsg_create_device(const char *name, rpmsg_rx_cb_t cb,
 
 	err = rpmsg_sendto(ept, &nsm, sizeof(nsm), RPMSG_NS_ADDR);
 	if (err)
-		LOG("failed to announce service %d\r\n", err);
+		LOG("failed to announce service %d\n", err);
 
 	return err;
 }
@@ -163,7 +163,7 @@ int rpmsg_send_offchannel_raw(struct rpmsg_device *rpdev, u32 src, u32 dst,
 
 	/* bcasting isn't allowed */
 	if (src == RPMSG_ADDR_ANY || dst == RPMSG_ADDR_ANY) {
-		LOG("invalid addr (src 0x%x, dst 0x%x)\r\n", src, dst);
+		LOG("invalid addr (src 0x%x, dst 0x%x)\n", src, dst);
 		return -EINVAL;
 	}
 
@@ -177,7 +177,7 @@ int rpmsg_send_offchannel_raw(struct rpmsg_device *rpdev, u32 src, u32 dst,
 	 * variable-length buffer sizes.
 	 */
 	if (len > RPMSG_BUF_SIZE - sizeof(struct rpmsg_hdr)) {
-		LOG("message is too big (%d)\r\n", len);
+		LOG("message is too big (%d)\n", len);
 		return -EFBIG;
 	}
 
@@ -198,7 +198,7 @@ int rpmsg_send_offchannel_raw(struct rpmsg_device *rpdev, u32 src, u32 dst,
 	msg->reserved = 0;
 	memcpy(msg->data, data, len);
 
-	LOG("TX From 0x%x, To 0x%x, Len %d, Flags %d, Reserved %d\r\n",
+	LOG("TX From 0x%x, To 0x%x, Len %d, Flags %d, Reserved %d\n",
 				msg->src, msg->dst, msg->len,
 				msg->flags, msg->reserved);
 
@@ -208,7 +208,7 @@ int rpmsg_send_offchannel_raw(struct rpmsg_device *rpdev, u32 src, u32 dst,
 
 	/* tell the remote processor it has a pending message to read */
 	virtqueue_kick(vrbus->svq);
-	LOG("ADDR:%X <<%s\r\n", msg, data);
+	LOG("ADDR:%X <<%s\n", msg, data);
 
 	xSemaphoreGive(vrbus->tx_lock);
 	return 0;
@@ -235,7 +235,7 @@ static int rpmsg_recv_single(struct virtio_rpmsg_bus *vrbus,
 {
 	struct rpmsg_device *ept;
 
-	LOG("From: 0x%x, To: 0x%x, Len: %d, Flags: %d, Reserved: %d\r\n",
+	LOG("From: 0x%x, To: 0x%x, Len: %d, Flags: %d, Reserved: %d\n",
 					msg->src, msg->dst, msg->len,
 					msg->flags, msg->reserved);
 	/*
@@ -244,7 +244,7 @@ static int rpmsg_recv_single(struct virtio_rpmsg_bus *vrbus,
 	 */
 	if (len > RPMSG_BUF_SIZE ||
 		msg->len > (len - sizeof(struct rpmsg_hdr))) {
-		LOG("inbound msg too big: (%d, %d)\r\n", len, msg->len);
+		LOG("inbound msg too big: (%d, %d)\n", len, msg->len);
 		return -EINVAL;
 	}
 
@@ -256,7 +256,7 @@ static int rpmsg_recv_single(struct virtio_rpmsg_bus *vrbus,
 	if (ept && ept->cb)
 		ept->cb(ept, msg->data, msg->len, msg->src);
 	else
-		LOG("msg received with no recipient\r\n");
+		LOG("msg received with no recipient\n");
 
 	return 0;
 }
@@ -271,7 +271,7 @@ static void rpmsg_recv_done(struct virtqueue *rvq)
 
 	msg = virtqueue_get_avail_buf(rvq, &idx, &len);
 	if (!msg) {
-		LOG("uhm, incoming signal, but no used buffer ?\r\n");
+		LOG("uhm, incoming signal, but no used buffer ?\n");
 		return;
 	}
 
@@ -311,7 +311,7 @@ static void rpmsg_xmit_done(struct virtqueue *svq)
 static void rpmsg_ns_cb(struct rpmsg_device *rpdev,
 			void *data, int len, u32 src)
 {
-	LOG("###RPMSG Name Service Device Callback###\r\n");
+	LOG("###RPMSG Name Service Device Callback###\n");
 }
 
 static int __rpmsg_turn_online(struct virtio_device *vdev,
@@ -339,7 +339,7 @@ static int __rpmsg_turn_online(struct virtio_device *vdev,
 	/* Get frontend prepared RPMSG Memory Pool address */
 	vrbus->bufs_dma = virtqueue_get_data_address(vrbus->svq, 0);
 	bufs_va = (void *)TO_MCU_DRAM(vrbus->bufs_dma);
-	DebugMsg("buffers: va 0x%08x, dma 0x%x\r\n", (UINT32)bufs_va, (UINT32)vrbus->bufs_dma);
+	DebugMsg("buffers: va %x, dma 0x%x\n", bufs_va, vrbus->bufs_dma);
 
 	/* half of the buffers is dedicated for TX */
 	vrbus->sbufs = bufs_va;
@@ -351,11 +351,11 @@ static int __rpmsg_turn_online(struct virtio_device *vdev,
 	ns_ept = __rpmsg_create_device(vrbus, NULL, rpmsg_ns_cb,
 					RPMSG_NS_ADDR, RPMSG_NS_ADDR);
 	if (!ns_ept) {
-		LOG("failed to create the ns device\r\n");
+		LOG("failed to create the ns device\n");
 		return -ENOSPC;
 	}
 
-	DebugMsg("rpmsg host is online\r\n");
+	DebugMsg("rpmsg host is online\n");
 
 	return 0;
 }
@@ -366,12 +366,12 @@ static void __rpmsg_client_sample_cb(struct rpmsg_device *rpdev,
 	int ret;
 	char *str = data;
 
-	LOG("###__rpmsg_client_sample_cb src:%X data:%s\r\n",
+	LOG("###__rpmsg_client_sample_cb src:%X data:%s\n",
 			src, data);
 	str[0] = str[1] = 'B';
 	ret = rpmsg_sendto(rpdev, data, len, src);
 	if (ret)
-		DebugMsg("Send back to front sample failed!err=%d\r\n", ret);
+		DebugMsg("Send back to front sample failed!err=%d\n", ret);
 }
 
 static int rpmsg_create_predefined_channels(struct virtio_rpmsg_bus *vrbus)
@@ -390,7 +390,7 @@ static int rpmsg_online(struct virtio_device *vdev, u32 offset)
 	/* Turn rpmsg online */
 	ret = __rpmsg_turn_online(vdev, vrbus);
 	if (ret) {
-		LOG("turn rpmsg bus failed!err:%d\r\n", ret);
+		LOG("turn rpmsg bus failed!err:%d\n", ret);
 		return ret;
 	}
 
@@ -407,28 +407,28 @@ int virtio_rpmsg_bus_init(struct rproc *rproc)
 	vdev = rproc_add_virtio_device(rproc, VIRTIO_ID_RPMSG, 2, 256,
 				1 << VIRTIO_RPMSG_F_NS);
 	if (!vdev) {
-		LOG("vdev#%d initialized failed!\r\n");
+		LOG("vdev#%d initialized failed!\n");
 		return -EINVAL;
 	}
 
 	rpmsg_bus.vdev = vdev;
-	DebugMsg("start probe virtio rpmsg backend bus\r\n");
+	DebugMsg("start probe virtio rpmsg backend bus\n");
 
 	rpmsg_bus.sendq = xSemaphoreCreateBinary();
 	if (rpmsg_bus.sendq == NULL) {
-		LOG("create rpmsg bus sendq failed!\r\n");
+		LOG("create rpmsg bus sendq failed!\n");
 		return -EINVAL;
 	}
 
 	rpmsg_bus.tx_lock = xSemaphoreCreateMutex();
 	if (rpmsg_bus.tx_lock == NULL) {
-		LOG("create rpmsg bus tx_lock failed!\r\n");
+		LOG("create rpmsg bus tx_lock failed!\n");
 		return -EINVAL;
 	}
 
 	rpmsg_bus.endpoints_lock = xSemaphoreCreateMutex();
 	if (rpmsg_bus.endpoints_lock == NULL) {
-		LOG("create rpmsg bus endpoints_lock failed!\r\n");
+		LOG("create rpmsg bus endpoints_lock failed!\n");
 		return -EINVAL;
 	}
 

@@ -88,7 +88,7 @@ int atlas7_gpio_rtcm_init(void)
 {
 	s_gpio_mutex = xSemaphoreCreateMutex();
 	if (s_gpio_mutex == NULL) {
-		LOG("create remoteproc mutex failed!\r\n");
+		LOG("create remoteproc mutex failed!\n");
 		return -EINVAL;
 	}
 

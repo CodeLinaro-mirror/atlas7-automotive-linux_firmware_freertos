@@ -27,7 +27,7 @@ export BOARD ?= atlas7cb
 #
 # Should we link to GCC libraries?
 #
-export LIBC_USED ?= NO
+export LIBC_USED = NO
 
 #
 # initialize variables for compiler

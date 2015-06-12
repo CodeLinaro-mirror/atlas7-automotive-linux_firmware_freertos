@@ -36,7 +36,7 @@ void vCanbusISR(UINT8 ucPort)
 
 	if ( !pxCanHandle )
 	{
-		DebugMsg( "CAN%d hadn't been intialized!\r\n", ucPort );
+		DebugMsg( "CAN%d hadn't been intialized!\n", ucPort );
 		return;
 	}
 
@@ -46,7 +46,7 @@ void vCanbusISR(UINT8 ucPort)
 	xRetval = xSemaphoreGiveFromISR( pxCanHandle->xIntrSemaphore, &xHigherPriorityTaskWoken );
 	if ( xRetval != pdTRUE )
 	{
-		DebugMsg( "CAN%d xSemaphoreGiveFromISR FAILED, %s %d, ERR = %d\r\n", ucPort, __FILE__, __LINE__, (UINT32)xRetval );
+		DebugMsg( "CAN%d xSemaphoreGiveFromISR FAILED, %s %d, ERR = %d\n", ucPort, __FILE__, __LINE__, xRetval );
 		configASSERT( xRetval );
 	}
 	else if( xHigherPriorityTaskWoken != pdFALSE )
@@ -72,7 +72,7 @@ static void CAN_RxHandle(PCAN_HANDLE pxCanHandle)
 	UINT8 ucNum;
 
 	uxCanRxStatus = CANmod3_GetRxBufferStatus( ( &pxCanHandle->CanMod3Instance ) );
-	DebugZone( ZONE_CAN_DEBUG, "CAN rx uxCanRxStatus is 0x%x!\r\n", uxCanRxStatus );
+	DebugZone( ZONE_CAN_DEBUG, ("CAN rx uxCanRxStatus is 0x%x!\r\n", uxCanRxStatus) );
 
 	for( ucNum = 0; ucNum < CANmod3_RX_MAILBOX; ucNum++ )
 	{
@@ -97,12 +97,12 @@ static void CAN_RxHandle(PCAN_HANDLE pxCanHandle)
 				if( pxCanHandle->xRxChannels[ucNum] != NULL )
 				{
 					if( errQUEUE_FULL == xQueueSend( pxCanHandle->xRxChannels[ucNum], &xMsg, 0 ) )
-						DebugZone( ZONE_CAN_ERROR, "ERR: rx queue is full in CAN_RxHandle!\r\n" );
+						DebugZone( ZONE_CAN_ERROR, ("ERR: rx queue is full in CAN_RxHandle!\r\n") );
 				}
 			}
 			else
 			{
-				DebugZone( ZONE_CAN_ERROR, "ERR: CANmod3_GetMessageN failed in CAN_RxHandle!\r\n" );
+				DebugZone( ZONE_CAN_ERROR, ("ERR: CANmod3_GetMessageN failed in CAN_RxHandle!\r\n") );
 				break;
 			}
 
@@ -125,95 +125,95 @@ static UINT32 CAN_InterruptHandle( PCAN_HANDLE pxCanHandle )
 
 	uxCanIntStatus = CANmod3_GetIntStatus( ( &pxCanHandle->CanMod3Instance ) );
 	CANmod3_ClearIntStatus( ( &pxCanHandle->CanMod3Instance ), uxCanIntStatus );
-	DebugZone( ZONE_CAN_IST, "CAN port %d uxCanIntStatus is 0x%x!\r\n",
-				pxCanHandle->ucCanPortNum, uxCanIntStatus );
+	DebugZone( ZONE_CAN_IST, ( "CAN port %d uxCanIntStatus is 0x%x!\r\n",
+				pxCanHandle->ucCanPortNum, uxCanIntStatus ) );
 
 	if( uxCanIntStatus & CANMOD3_INT_RX_MSG )
 	{
 		CAN_RxHandle( pxCanHandle );
-		DebugZone( ZONE_CAN_IST, "CAN(%d) rx interrupt!\r\n",
-					pxCanHandle->ucCanPortNum );
+		DebugZone( ZONE_CAN_IST, ( "CAN(%d) rx interrupt!\r\n",
+					pxCanHandle->ucCanPortNum ) );
 	}
 
 	if( uxCanIntStatus & CANMOD3_INT_TX_MSG )
 	{
 		CAN_TxHandle(pxCanHandle);
-		DebugZone( ZONE_CAN_IST, "CAN(%d) tx interrupt!\r\n",
-					pxCanHandle->ucCanPortNum );
+		DebugZone( ZONE_CAN_IST, ( "CAN(%d) tx interrupt!\r\n",
+					pxCanHandle->ucCanPortNum ) );
 	}
 
 	if( uxCanIntStatus & CANMOD3_INT_RTR_MSG )
 	{
-		DebugZone( ZONE_CAN_IST, "CAN(%d) IST - rtr_msg interrupt!\r\n",
-					pxCanHandle->ucCanPortNum );
+		DebugZone( ZONE_CAN_IST, ( "CAN(%d) IST - rtr_msg interrupt!\r\n",
+					pxCanHandle->ucCanPortNum ) );
 	}
 
 	if( uxCanIntStatus & CANMOD3_INT_ERROR_MASK )
 	{
 		if( uxCanIntStatus & CANMOD3_INT_ARB_LOSS )
 		{
-			DebugZone( ZONE_CAN_ERROR, "CAN(%d) IST - arb_loss intrerrupt!\r\n",
-						pxCanHandle->ucCanPortNum );
+			DebugZone( ZONE_CAN_ERROR, ( "CAN(%d) IST - arb_loss intrerrupt!\r\n",
+						pxCanHandle->ucCanPortNum ) );
 		}
 
 		if( uxCanIntStatus & CANMOD3_INT_OVR_LOAD )
 		{
-			DebugZone( ZONE_CAN_ERROR, "CAN(%d) IST - over_load interrupt!\r\n",
-						pxCanHandle->ucCanPortNum );
+			DebugZone( ZONE_CAN_ERROR, ( "CAN(%d) IST - over_load interrupt!\r\n",
+						pxCanHandle->ucCanPortNum ) );
 		}
 
 		if( uxCanIntStatus & CANMOD3_INT_BIT_ERR )
 		{
-			DebugZone( ZONE_CAN_ERROR, "CAN(%d) IST - bit error interrupt!\r\n",
-						pxCanHandle->ucCanPortNum );
+			DebugZone( ZONE_CAN_ERROR, ( "CAN(%d) IST - bit error interrupt!\r\n",
+						pxCanHandle->ucCanPortNum ) );
 		}
 
 		if( uxCanIntStatus & CANMOD3_INT_STUFF_ERR )
 		{
-			DebugZone( ZONE_CAN_ERROR, "CAN(%d) IST - bit stuffing error interrupt!\r\n",
-						pxCanHandle->ucCanPortNum );
+			DebugZone( ZONE_CAN_ERROR, ("CAN(%d) IST - bit stuffing error interrupt!\r\n",
+						pxCanHandle->ucCanPortNum) );
 		}
 
 		if( uxCanIntStatus & CANMOD3_INT_ACK_ERR )
 		{
-			DebugZone( ZONE_CAN_ERROR, "CAN(%d) IST - ack error interrupt!\r\n",
-						pxCanHandle->ucCanPortNum );
+			DebugZone( ZONE_CAN_ERROR, ( "CAN(%d) IST - ack error interrupt!\r\n",
+						pxCanHandle->ucCanPortNum ) );
 		}
 
 		if( uxCanIntStatus & CANMOD3_INT_FORM_ERR )
 		{
-			DebugZone( ZONE_CAN_ERROR, "CAN(%d) IST - format error interrupt!\r\n",
-						pxCanHandle->ucCanPortNum );
+			DebugZone( ZONE_CAN_ERROR, ( "CAN(%d) IST - format error interrupt!\r\n",
+						pxCanHandle->ucCanPortNum ) );
 		}
 
 		if( uxCanIntStatus & CANMOD3_INT_CRC_ERR )
 		{
-			DebugZone( ZONE_CAN_ERROR, "CAN(%d) IST - CRC error interrupt!\r\n",
-						pxCanHandle->ucCanPortNum );
+			DebugZone( ZONE_CAN_ERROR, ( "CAN(%d) IST - CRC error interrupt!\r\n",
+						pxCanHandle->ucCanPortNum ) );
 		}
 
 		if( uxCanIntStatus & CANMOD3_INT_BUS_OFF )
 		{
-			DebugZone( ZONE_CAN_ERROR, "CAN(%d) IST - bus_off interrupt!\r\n",
-						pxCanHandle->ucCanPortNum );
+			DebugZone( ZONE_CAN_ERROR, ( "CAN(%d) IST - bus_off interrupt!\r\n",
+						pxCanHandle->ucCanPortNum ) );
 		}
 
 		if( uxCanIntStatus & CANMOD3_INT_RX_MSG_LOST )
 		{
-			DebugZone( ZONE_CAN_ERROR, "CAN(%d) IST - rx_message_lost interrupt!\r\n",
-						pxCanHandle->ucCanPortNum );
+			DebugZone( ZONE_CAN_ERROR, ( "CAN(%d) IST - rx_message_lost interrupt!\r\n",
+						pxCanHandle->ucCanPortNum ) );
 		}
 
 		if( uxCanIntStatus & CANMOD3_INT_STUCK_AT_0 )
 		{
-			DebugZone( ZONE_CAN_ERROR, "CAN(%d) IST - stuck_at_0 interrupt!\r\n",
-						pxCanHandle->ucCanPortNum );
+			DebugZone( ZONE_CAN_ERROR, ( "CAN(%d) IST - stuck_at_0 interrupt!\r\n",
+						pxCanHandle->ucCanPortNum ) );
 		}
 
 		if( uxCanIntStatus & CANMOD3_INT_SST_FAILURE )
 		{
-			DebugZone( ZONE_CAN_ERROR, "CAN(%d) IST - sst_failure interrupt!\r\n",
-						pxCanHandle->ucCanPortNum );
+			DebugZone( ZONE_CAN_ERROR, ("CAN(%d) IST - sst_failure interrupt!\r\n",
+						pxCanHandle->ucCanPortNum) );
 		}
 	}
 
@@ -287,14 +287,16 @@ PCAN_HANDLE CAN_Init( UINT8 ucPortNum, UINT32 uxBitRate, PCAN_CONFIG_REG pxCanCo
 
 	if ( ucPortNum > CAN_PORT1 )
 	{
-		DebugZone( ZONE_CAN_ERROR, "ERR: Only support CAN0 and CAN1 ports!\r\n" );
+		DebugZone( ZONE_CAN_ERROR,
+			( "ERR: Only support CAN0 and CAN1 ports!\r\n" ) );
 		return NULL;
 	}
 
 	pxCanHandle =( PCAN_HANDLE )pvPortMalloc( sizeof( CAN_HANDLE ) );
 	if( pxCanHandle == NULL)
 	{
-		DebugZone( ZONE_CAN_ERROR, "ERR: allocating memroy for pxCanHandle failed in CAN_Init!\r\n" );
+		DebugZone( ZONE_CAN_ERROR,
+			( "ERR: allocating memroy for pxCanHandle failed in CAN_Init!\r\n" ) );
 		return NULL;
 	}
 	memset( pxCanHandle, 0, sizeof( CAN_HANDLE ) );
@@ -315,14 +317,16 @@ PCAN_HANDLE CAN_Init( UINT8 ucPortNum, UINT32 uxBitRate, PCAN_CONFIG_REG pxCanCo
 	pxCanHandle->xIntrSemaphore = xSemaphoreCreateBinary();
 	if( pxCanHandle->xIntrSemaphore == NULL)
 	{
-		DebugZone( ZONE_CAN_ERROR, "ERR: xSemaphoreCreateBinary failed in CAN_Init!\r\n" );
+		DebugZone( ZONE_CAN_ERROR,
+				("ERR: xSemaphoreCreateBinary failed in CAN_Init!\r\n" ) );
 		goto ERR_FREE_HANDLE;
 	}
 
 	pxCanHandle->xMutex = xSemaphoreCreateMutex();
 	if( pxCanHandle->xMutex == NULL )
 	{
-		DebugZone( ZONE_CAN_ERROR, "ERR: xMutex failed in CAN_Init!\r\n" );
+		DebugZone( ZONE_CAN_ERROR,
+			( "ERR: xMutex failed in CAN_Init!\r\n" ) );
 		goto ERR_FREE_INTR_SEMA;
 	}
 
@@ -334,7 +338,8 @@ PCAN_HANDLE CAN_Init( UINT8 ucPortNum, UINT32 uxBitRate, PCAN_CONFIG_REG pxCanCo
 					uxBasicCanTxMb	/* Number of Basid CAN tx mailboxes */
 					) )
 	{
-		DebugZone( ZONE_CAN_ERROR, "ERR: CANmod3_Init failed in CAN_Init!\r\n" );
+		DebugZone( ZONE_CAN_ERROR,
+				( "ERR: CANmod3_Init failed in CAN_Init!\r\n" ) );
 		goto ERR_FREE_INST_MUTEX;
 	}
 
@@ -368,7 +373,8 @@ portCHAR CAN_Deinit( PCAN_HANDLE pxCanHandle )
 	if( !pxCanHandle )
 	{
 		/* Can't do much without this */
-		DebugZone( ZONE_CAN_ERROR, "ERR: CAN_Deinit can't find pxCanHandle!\r\n" );
+		DebugZone( ZONE_CAN_ERROR,
+			( "ERR: CAN_Deinit can't find pxCanHandle!\r\n" ) );
 		return CAN_ERR;
 	}
 
@@ -461,7 +467,7 @@ QueueHandle_t CAN_ReceiveQueueCreate( PCAN_HANDLE pxCanHandle, PCAN_FILTEROBJECT
 	if( pxCanHandle->xRxChannels[ucN] != NULL )
 	{
 		xSemaphoreGive( pxCanHandle->xMutex );
-		DebugZone( ZONE_CAN_ERROR, "ERR: This buffer have been used!\r\n" );
+		DebugZone( ZONE_CAN_ERROR, ("ERR: This buffer have been used!\r\n") );
 		return NULL;
 	}
 
@@ -502,7 +508,7 @@ QueueHandle_t CAN_ReceiveQueueCreate( PCAN_HANDLE pxCanHandle, PCAN_FILTEROBJECT
 
 		if( CANmod3_OK != CANmod3_ConfigBufferN( ( &pxCanHandle->CanMod3Instance ), ucN, &xMod3RxMsg ) )
 		{
-			DebugZone( ZONE_CAN_ERROR, "ERR: CANmod3_ConfigBufferN() failed in CAN_ReceiveQueueCreate()!\r\n" );
+			DebugZone( ZONE_CAN_ERROR, ("ERR: CANmod3_ConfigBufferN() failed in CAN_ReceiveQueueCreate()!\r\n") );
 			vQueueDelete( pxCanHandle->xRxChannels[ucN] );
 			pxCanHandle->xRxChannels[ucN] = NULL;
 			xTheQ = NULL;
@@ -512,7 +518,7 @@ QueueHandle_t CAN_ReceiveQueueCreate( PCAN_HANDLE pxCanHandle, PCAN_FILTEROBJECT
 	{	/* basic can */
 		if( CANmod3_OK != CANmod3_ConfigBuffer( ( &pxCanHandle->CanMod3Instance ), pxFilter, CANMOD3_RX_BUFFER_EBL | CANMOD3_RX_INT_EBL ) )
 		{
-			DebugZone( ZONE_CAN_ERROR, "ERR: CANmod3_ConfigBuffer() failed in CAN_ReceiveQueueCreate()!\r\n" );
+			DebugZone( ZONE_CAN_ERROR, ("ERR: CANmod3_ConfigBuffer() failed in CAN_ReceiveQueueCreate()!\r\n") );
 
 			for ( ucMob = CANmod3_RX_MAILBOX -  pxCanHandle->CanMod3Instance.basic_can_rx_mb; ucMob < CANmod3_RX_MAILBOX; ucMob++ )
 			{
@@ -538,7 +544,7 @@ portCHAR CAN_ReceiveQueueReConfig( PCAN_HANDLE pxCanHandle, PCAN_FILTEROBJECT px
 
 	if( pxCanHandle->xRxChannels[ucN] == NULL )
 	{
-		DebugZone( ZONE_CAN_ERROR, "ERR: This buffer have not beed used!\r\n" );
+		DebugZone( ZONE_CAN_ERROR, ("ERR: This buffer have not beed used!\r\n") );
 		return cRetv;
 	}
 
@@ -579,7 +585,7 @@ portCHAR CAN_StopReceiveQueue( PCAN_HANDLE pxCanHandle, UINT8 ucN )
 
 	if( pxCanHandle->xRxChannels[ucN] == NULL )
 	{
-		DebugZone( ZONE_CAN_ERROR, "ERR: This buffer have not beed used!\r\n" );
+		DebugZone( ZONE_CAN_ERROR, ("ERR: This buffer have not beed used!\r\n") );
 		return cRetv;
 	}
 
@@ -688,7 +694,7 @@ portCHAR CAN_RTRMessageNCreate( PCAN_HANDLE pxCanHandle, PCAN_MSGOBJECT pxMsg,
 
 	if( ucN > CANmod3_RX_MAILBOX - pxCanHandle->CanMod3Instance.basic_can_rx_mb )
 	{
-		DebugZone( ZONE_CAN_ERROR, "ERR: This buffer is not full can buffer!\r\n" );
+		DebugZone( ZONE_CAN_ERROR, ("ERR: This buffer is not full can buffer!\r\n") );
 		return cRetv;
 	}
 
@@ -696,7 +702,7 @@ portCHAR CAN_RTRMessageNCreate( PCAN_HANDLE pxCanHandle, PCAN_MSGOBJECT pxMsg,
 	if( pxCanHandle->xRxChannels[ucN] != NULL )
 	{
 		xSemaphoreGive( pxCanHandle->xMutex );
-		DebugZone( ZONE_CAN_ERROR, "ERR: This buffer is being used!\r\n" );
+		DebugZone( ZONE_CAN_ERROR, ("ERR: This buffer is being used!\r\n") );
 		return cRetv;
 	}
 
@@ -740,7 +746,7 @@ portCHAR CAN_SetRTRMessageN(PCAN_HANDLE pxCanHandle, PCAN_MSGOBJECT pxMsg, UINT8
 
 	if( pxCanHandle->xRxChannels[ucN] == NULL )
 	{
-		DebugZone( ZONE_CAN_ERROR, "ERR: This buffer is not be used!\r\n" );
+		DebugZone( ZONE_CAN_ERROR, ("ERR: This buffer is not be used!\r\n") );
 		return cRetv;
 	}
 
@@ -756,7 +762,7 @@ portCHAR CAN_SetRTRMessageN(PCAN_HANDLE pxCanHandle, PCAN_MSGOBJECT pxMsg, UINT8
 	taskENTER_CRITICAL();
 	if( CANmod3_OK != ( cRetv = CANmod3_SetRTRMessageN( ( &pxCanHandle->CanMod3Instance ), ucN, &xMod3Msg ) ) )
 	{
-		DebugZone( ZONE_CAN_ERROR, "ERR: Set RTR Message failed!\r\n" );
+		DebugZone( ZONE_CAN_ERROR, ("ERR: Set RTR Message failed!\r\n") );
 	}
 	taskEXIT_CRITICAL();
 
@@ -769,7 +775,7 @@ portCHAR CAN_RTRMessageAbortN( PCAN_HANDLE pxCanHandle, UINT8 ucN )
 
 	if( pxCanHandle->xRxChannels[ucN] == NULL )
 	{
-		DebugZone( ZONE_CAN_ERROR, "ERR: This buffer is not be used!\r\n" );
+		DebugZone( ZONE_CAN_ERROR, ("ERR: This buffer is not be used!\r\n") );
 		return cRetv;
 	}
 
@@ -777,7 +783,7 @@ portCHAR CAN_RTRMessageAbortN( PCAN_HANDLE pxCanHandle, UINT8 ucN )
 
 	if(CANmod3_OK != ( cRetv = CANmod3_RTRMessageAbortN( ( &pxCanHandle->CanMod3Instance ), ucN ) ) )
 	{
-		DebugZone( ZONE_CAN_ERROR, "ERR: RTR Message abort failed!\r\n" );
+		DebugZone( ZONE_CAN_ERROR, ("ERR: RTR Message abort failed!\r\n") );
 	}
 
 	taskEXIT_CRITICAL();
@@ -792,7 +798,7 @@ portCHAR CAN_RTRMessageNDelete( PCAN_HANDLE pxCanHandle, UINT8 ucN )
 
 	if( pxCanHandle->xRxChannels[ucN] == NULL )
 	{
-		DebugZone( ZONE_CAN_ERROR, "ERR: This buffer is not be used!\r\n" );
+		DebugZone( ZONE_CAN_ERROR, ("ERR: This buffer is not be used!\r\n") );
 		return cRetv;
 	}
 

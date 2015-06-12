@@ -220,7 +220,7 @@ void __RUN_SECTION qspi_nor_macronix_quad_enable()
 	qspi_custom_in(SPINOR_OP_RDSR, &val, 1);
 #ifndef __M3_INDEPENDENT__
 	if (!(val > 0 && (val & QSPI_MACRONIX_QUAD_EN_BIT)))
-		DebugMsg("Macronix Quad bit not set\r\n");
+		DebugMsg("Macronix Quad bit not set\n");
 #endif
 }
 
@@ -251,7 +251,7 @@ struct nor_flash_info * __RUN_SECTION qspi_nor_jedec_probe(void)
 	ext_jedec = id[3] << 8  | id[4];
 
 #ifndef __M3_INDEPENDENT__
-	DebugMsg("JEDEC =  0x%x [%x %x %x %x %x]\r\n",
+	DebugMsg("JEDEC =  0x%x [%x %x %x %x %x]\n",
 		jedec, id[0], id[1], id[2], id[3], id[4]);
 #endif
 	for (info = flash_types; info->name; info++) {
@@ -262,7 +262,7 @@ struct nor_flash_info * __RUN_SECTION qspi_nor_jedec_probe(void)
 		}
 	}
 #ifndef __M3_INDEPENDENT__
-	DebugMsg("Unrecognized JEDEC id %06x\r\n", jedec);
+	DebugMsg("Unrecognized JEDEC id %06x\n", jedec);
 #endif
 	return NULL;
 }
@@ -286,7 +286,7 @@ void qspi_set_clock(int clk)
 	regval |= clk_delay;
 	SOC_REG(A7DA_QSPI_CTRL) = regval;
 	/*
-	DebugMsg("qspi controll register is 0x%x\r\n", (UINT32)SOC_REG(A7DA_QSPI_CTRL));
+	DebugMsg("qspi controll register is 0x%x\r\n", SOC_REG(A7DA_QSPI_CTRL));
 	*/
 }
 
@@ -297,7 +297,7 @@ void qspi_set_mode(int mode)
 	regval &= 0xf5ffffff;
 	regval |= mode << 25;
 	SOC_REG(A7DA_QSPI_CTRL) = regval;
-	/*DebugMsg("qspi controll register is 0x%x\r\n", (UINT32)SOC_REG(A7DA_QSPI_CTRL));*/
+	/*DebugMsg("qspi controll register is 0x%x\r\n", SOC_REG(A7DA_QSPI_CTRL));*/
 }
 
 void qspi_set_clk_delay(int clk_delay)
@@ -307,7 +307,7 @@ void qspi_set_clk_delay(int clk_delay)
 	regval &= 0xffffff00;
 	regval |= (clk_delay & 0xff);
 	SOC_REG(A7DA_QSPI_CTRL) = regval;
-	/*DebugMsg("qspi controll register is 0x%x\r\n", (UINT32)SOC_REG(A7DA_QSPI_CTRL));*/
+	/*DebugMsg("qspi controll register is 0x%x\r\n", SOC_REG(A7DA_QSPI_CTRL));*/
 }
 
 void qspi_set_work_mode(int rd_op, int wrt_op, int ext_addr)
@@ -323,7 +323,7 @@ void qspi_set_dummy(int r2io, int r4io)
 	regval &= 0x700;
 	regval |= (r2io & 0xf) | (r4io & 0xf) << 4;
 	SOC_REG(A7DA_QSPI_RDC) = regval;
-	/*DebugMsg("qspi dummy register is 0x%x\r\n", (UINT32)SOC_REG(A7DA_QSPI_RDC));*/
+	/*DebugMsg("qspi dummy register is 0x%x\r\n", SOC_REG(A7DA_QSPI_RDC));*/
 }
 
 void qspi_set_rx_delay(int rx_delay)
@@ -333,7 +333,7 @@ void qspi_set_rx_delay(int rx_delay)
 	regval &= 0xff;
 	regval |= (rx_delay & 0x7) << 8;
 	SOC_REG(A7DA_QSPI_RDC) = regval;
-	/*DebugMsg("qspi dummy register is 0x%x\r\n", (UINT32)SOC_REG(A7DA_QSPI_RDC));*/
+	/*DebugMsg("qspi dummy register is 0x%x\r\n", SOC_REG(A7DA_QSPI_RDC));*/
 }
 
 void qspi_enter_dpm(void)
@@ -344,10 +344,10 @@ void qspi_enter_dpm(void)
 
 	regval |= QSPI_ENTER_DPM;
 	qspi_ready_wait();
-	DebugMsg("qspi ctl register is 0x%x\r\n", (UINT32)SOC_REG(A7DA_QSPI_CTRL));
-	DebugMsg("qspi ddpm register is 0x%x\r\n", (UINT32)SOC_REG(A7DA_QSPI_DDPM));
+	DebugMsg("qspi ctl register is 0x%x\r\n", SOC_REG(A7DA_QSPI_CTRL));
+	DebugMsg("qspi ddpm register is 0x%x\r\n", SOC_REG(A7DA_QSPI_DDPM));
 	SOC_REG(A7DA_QSPI_CTRL) = regval;
-	DebugMsg("qspi ctl register is 0x%x\r\n", (UINT32)SOC_REG(A7DA_QSPI_CTRL));
+	DebugMsg("qspi ctl register is 0x%x\r\n", SOC_REG(A7DA_QSPI_CTRL));
 }
 
 void qspi_leave_dpm(void)
@@ -356,7 +356,7 @@ void qspi_leave_dpm(void)
 
 	regval &= ~QSPI_ENTER_DPM;
 	SOC_REG(A7DA_QSPI_CTRL) = regval;
-	DebugMsg("qspi ctl register is 0x%x\r\n", (UINT32)SOC_REG(A7DA_QSPI_CTRL));
+	DebugMsg("qspi ctl register is 0x%x\r\n", SOC_REG(A7DA_QSPI_CTRL));
 }
 
 void qspi_enter_32addr(void)

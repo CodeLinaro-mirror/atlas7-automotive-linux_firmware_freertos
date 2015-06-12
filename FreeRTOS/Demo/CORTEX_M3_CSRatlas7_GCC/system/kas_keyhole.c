@@ -119,7 +119,7 @@ static void firmware_run_pm(u32 start_addr)
 	SOC_REG(A7DA_KAS_CPU_KEYHOLE_ADDR) = KAS_REGFILE_PC << 2 | 0x2 << 30;
 
 	start_addr = SOC_REG(A7DA_KAS_CPU_KEYHOLE_DATA);
-	DebugMsg("Kalimba application is running at:%X\r\n", start_addr);
+	DebugMsg("Kalimba application is running at:%X\n", start_addr);
 }
 
 void firmware_stop_pm(void)
@@ -167,9 +167,9 @@ static void firmware_download_pm(struct firmware_code *code)
 	SOC_REG(A7DA_KAS_CPU_KEYHOLE_DATA) = KAS_DEBUG_STOP;
 
 	/* The KAS's DMA must transfer multiples-of-12 bytes */
-	DebugMsg("PM BLOCK:START DOWNLOADING...\r\n");
+	DebugMsg("PM BLOCK:START DOWNLOADING...\n");
 	for (i = 0; i < block_num; i++) {
-		LOG("PM Block start_addr:%X (%X) size:%X\r\n",
+		LOG("PM Block start_addr:%X (%X) size:%X\n",
 				pm_block_ptr->start_addr,
 				pm_block_ptr->start_addr | 0x3 << 30,
 				pm_block_ptr->size * 4);
@@ -186,9 +186,9 @@ static void firmware_download_dm(struct firmware_code *code,
 	u32 block_num = ((u32 *)dm_image)[0];
 	struct firmware_pm_dm_block *dm_block_ptr = dm_image + sizeof(u32);
 
-	DebugMsg("DM BLOCK:START DOWNLOADING...\r\n");
+	DebugMsg("DM BLOCK:START DOWNLOADING...\n");
 	for (i = 0; i < block_num; i++) {
-		LOG("DM Block start_addr:%X (%X) size:%X\r\n",
+		LOG("DM Block start_addr:%X (%X) size:%X\n",
 				dm_block_ptr->start_addr,
 				dm_block_ptr->start_addr << 2 | 0x2 << 30,
 				dm_block_ptr->size * 4);
@@ -219,20 +219,20 @@ void prvSetupKas( void )
 	}
 
 	if (i >= 16) {
-		LOG("Could not find KAS image\r\n");
+		LOG("Could not find KAS image\n");
 		return;
 	}
 
 	header = (void *)(ptmp + i);
 
-	LOG("header = %X\r\n", header);
-	LOG("magic = %X\r\n", header->magic);
-	LOG("pm_img_ofs = %X\r\n", header->pm_img_ofs);
-	LOG("pm_img_len = %d\r\n", header->pm_img_len);
-	LOG("dm1_img_ofs = %X\r\n", header->dm1_img_ofs);
-	LOG("dm1_img_len = %d\r\n", header->dm1_img_len);
-	LOG("dm2_img_ofs = %X\r\n", header->dm2_img_ofs);
-	LOG("dm2_img_len = %d\r\n", header->dm2_img_len);
+	LOG("header = %X\n", header);
+	LOG("magic = %X\n", header->magic);
+	LOG("pm_img_ofs = %X\n", header->pm_img_ofs);
+	LOG("pm_img_len = %d\n", header->pm_img_len);
+	LOG("dm1_img_ofs = %X\n", header->dm1_img_ofs);
+	LOG("dm1_img_len = %d\n", header->dm1_img_len);
+	LOG("dm2_img_ofs = %X\n", header->dm2_img_ofs);
+	LOG("dm2_img_len = %d\n", header->dm2_img_len);
 
 	code = &kas_code;
 	code->code = header;

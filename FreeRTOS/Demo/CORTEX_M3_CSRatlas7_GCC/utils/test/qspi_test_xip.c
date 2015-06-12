@@ -30,8 +30,7 @@ static int compare_regions_by_dword(ulv *bufa, ulv *bufb, size_t count)
 
 	for (i = 0; i < count; i++, p1++, p2++) {
 		if (*p1 != *p2) {
-			printf("dowrd FAILURE: addrss, 0x%08x, 0x%08x;value, 0x%x != 0x%x\r\n",
-						(UINT32)p1, (UINT32)p2, (UINT32)( *p1 ), (UINT32)( *p2 ) );
+			fprintf("dowrd FAILURE: addrss, 0x%x, 0x%x;value, 0x%x != 0x%x\r\n", p1, p2, *p1, *p2);
 			r = -1;
 		}
 	}
@@ -47,7 +46,7 @@ static int compare_regions_by_word(ulv *bufa, ulv *bufb, size_t count)
 
 	for (i = 0; i < count * 2; i++) {
 		if (*p1 != *p2) {
-			printf( "Word FAILURE: addrss, 0x%08x, 0x%08x;value, 0x%x != 0x%x\r\n", (UINT32)p1, (UINT32)p2, *p1, *p2 );
+			fprintf("Word FAILURE: addrss, 0x%x, 0x%x;value, 0x%x != 0x%x\r\n", p1, p2, *p1, *p2);
 			r = -1;
 		}
 		p1 += 1;
@@ -65,7 +64,7 @@ static int compare_regions_by_byte(ulv *bufa, ulv *bufb, size_t count)
 
 	for (i = 0; i < count * 4; i++) {
 		if (*p1 != *p2) {
-			printf( "Byte FAILURE: addrss, 0x%08x, 0x%08x;value, 0x%x != 0x%x\r\n", (UINT32)p1, (UINT32)p2, *p1, *p2 );
+			fprintf("Byte FAILURE: addrss, 0x%x, 0x%x;value, 0x%x != 0x%x\r\n", p1, p2, *p1, *p2);
 			/* printf("Skipping to next test..."); */
 			r = -1;
 		}
@@ -88,7 +87,7 @@ static int random_compare_regions_by_dword(ulv *bufa, ulv *bufb, size_t count)
 		p1 = bufa + i;
 		p2 = bufb + i;
 		if (*p1 != *p2) {
-			printf("Radom Dowrd FAILURE: addrss, 0x%08x, 0x%08x;value, 0x%x != 0x%x\r\n", (UINT32)p1, (UINT32)p2, (UINT32)( *p1 ), (UINT32)( *p2 ) );
+			fprintf("Radom Dowrd FAILURE: addrss, 0x%x, 0x%x;value, 0x%x != 0x%x\r\n", p1, p2, *p1, *p2);
 			r = -1;
 		}
 	}while(j++ < count);
@@ -109,7 +108,7 @@ static int random_compare_regions_by_word(ulv *bufa, ulv *bufb, size_t count)
 		p1 = (u16v*)bufa + i;
 		p2 = (u16v*)bufb + i;
 		if (*p1 != *p2) {
-			printf("Random word FAILURE: addrss, 0x%08x, 0x%08x;value, 0x%x != 0x%x\r\n", (UINT32)p1, (UINT32)p2, *p1, *p2);
+			fprintf("Random word FAILURE: addrss, 0x%x, 0x%x;value, 0x%x != 0x%x\r\n", p1, p2, *p1, *p2);
 			r = -1;
 		}
 	}while(j++ < count * 2);
@@ -130,7 +129,7 @@ static int random_compare_regions_by_byte(ulv *bufa, ulv *bufb, size_t count)
 		p1 = (u8v*)bufa + i;
 		p2 = (u8v*)bufb + i;
 		if (*p1 != *p2) {
-			printf("Random Byte FAILURE: addrss, 0x%08x, 0x%08x;value, 0x%x != 0x%x\r\n", (UINT32)p1, (UINT32)p2, *p1, *p2);
+			fprintf("Random Byte FAILURE: addrss, 0x%x, 0x%x;value, 0x%x != 0x%x\r\n", p1, p2, *p1, *p2);
 			r = -1;
 		}
 	}while(j++ < count * 4);
@@ -141,22 +140,22 @@ static int qspi_compare_regions(ulv *bufa, ulv *bufb, size_t count)
 {
 	if (compare_regions_by_dword(bufa, bufb, count))
 		return -1;
-	printf("dword test success.\n");
+	fprintf("dword test success.\n");
 	if (compare_regions_by_word(bufa, bufb, count))
 		return -1;
-	printf("word test success.\n");
+	fprintf("word test success.\n");
 	if (compare_regions_by_byte(bufa, bufb, count))
 		return -1;
-	printf("byte test success.\n");
+	fprintf("byte test success.\n");
 	if (random_compare_regions_by_dword(bufa, bufb, count))
 		return -1;
-	printf("random dword test success.\n");
+	fprintf("random dword test success.\n");
 	if (random_compare_regions_by_word(bufa, bufb, count))
 		return -1;
-	printf("random word test success.\n");
+	fprintf("random word test success.\n");
 	if (random_compare_regions_by_byte(bufa, bufb, count))
 		return -1;
-	printf("random byte test success.\n");
+	fprintf("random byte test success.\n");
 	return 0;
 
 }
@@ -186,9 +185,9 @@ int qspi_test_stuck_address(ulv *bufa, size_t count, size_t xip_base)
 		for (i = 0; i < count; i++, p1++) {
 			if (*p1 != (((j + i) % 2) == 0 ?
 				(ul) p1 : ~((ul) p1))) {
-				printf("xip address(0x%08x) data(0x%x) -- (0x%x).\n", (UINT32)p1, (UINT32)( *p1 ),
-					((j + i) % 2) == 0 ? (UINT32)p1 : ~((UINT32)p1));
-				printf("FAILURE: possible bad address line at physical address 0x%08x.\n", (UINT32)p1);
+				fprintf("xip address(0x%x) data(0x%x) -- (0x%x).\n", p1, *p1,
+					((j + i) % 2) == 0 ? (ul) p1 : ~((ul) p1));
+				fprintf("FAILURE: possible bad address line at physical address 0x%x.\n", p1);
 				return -1;
 			}
 		}

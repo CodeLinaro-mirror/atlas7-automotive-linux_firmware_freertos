@@ -43,25 +43,25 @@ void INT_IPC_TRGT2_INIT1_INTR2_Handler(void)
 	/* read register to clear the interrupt */
 	reg = SOC_REG(A7DA_IPC_TRGT2_INIT1_2);
 	reg = reg; /* remove complier warning */
-	LOG("INT_IPC_TRGT2_INIT1_INTR2_Handler Unhandled!\r\n");
+	LOG("INT_IPC_TRGT2_INIT1_INTR2_Handler Unhandled!\n");
 }
 
 void INT_IPC_TRGT2_INIT3_INTR1_Handler(void)
 {
 	u32 reg;
 
-	DebugMsg("INT_IPC_TRGT2_INIT3_INTR1_Handler\r\n");
+	DebugMsg("INT_IPC_TRGT2_INIT3_INTR1_Handler\n");
 
 	/* read register to clear the interrupt */
 	reg = SOC_REG(A7DA_IPC_TRGT2_INIT3_1);
 	reg = reg; /* remove complier warning */
 	if (!kas_ipc_test_state) {
-		DebugMsg("START KAS IPC TESTING...\r\n");
+		DebugMsg("START KAS IPC TESTING...\n");
 		SOC_REG(A7DA_IPC_TRGT3_INIT2_1) = 0x1;
 		SOC_REG(A7DA_IPC_TRGT3_INIT2_2) = 0x1;
 		kas_ipc_test_state++;
 	} else {
-		DebugMsg("KAS IPC TEST PASSED 1!\r\n");
+		DebugMsg("KAS IPC TEST PASSED 1!\n");
 	}
 }
 
@@ -69,13 +69,13 @@ void INT_IPC_TRGT2_INIT3_INTR2_Handler(void)
 {
 	volatile u32 reg;
 
-	DebugMsg("INT_IPC_TRGT2_INIT3_INTR2_Handler\r\n");
+	DebugMsg("INT_IPC_TRGT2_INIT3_INTR2_Handler\n");
 
 	/* read register to clear the interrupt */
 	reg = SOC_REG(A7DA_IPC_TRGT2_INIT3_2);
 	reg = reg; /* remove complier warning */
 	if (kas_ipc_test_state) {
-		DebugMsg("KAS IPC TEST PASSED 2!\r\n");
+		DebugMsg("KAS IPC TEST PASSED 2!\n");
 	}
 }
 

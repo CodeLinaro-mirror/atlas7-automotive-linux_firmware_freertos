@@ -36,7 +36,7 @@ static void canbus_trigger_rearview( bool en )
 	reg = SOC_REG(PWRC_PM_IPC_OPCODE);
 	reg &= 0x7fffffff;
 	SOC_REG(PWRC_PM_IPC_OPCODE) = reg | ( en << 31 );
-	DebugMsg( "pm ipc is 0x%x.\r\n", (UINT32)SOC_REG(PWRC_PM_IPC_OPCODE) );
+	DebugMsg( "pm ipc is 0x%x.\r\n", SOC_REG(PWRC_PM_IPC_OPCODE) );
 	/* Trigger interrupt to remote side */
 	SOC_REG(A7DA_IPC_TRGT1_INIT2_2) = 0x01;
 }
