@@ -71,8 +71,8 @@ static portBASE_TYPE prvQspiDpmTestCommand( char *pcWriteBuffer,
 static portBASE_TYPE prvQspiDpmPrintStatusCommand( char *pcWriteBuffer,
 		size_t xWriteBufferLen, const char *pcCommandString )
 {
-	DebugMsg( "qspi status reg is 0x%x \r\n", SOC_REG(A7DA_QSPI_STAT) );
-	/*DebugMsg( "qspi ctrl reg is 0x%x \r\n", SOC_REG(A7DA_QSPI_CTRL) );*/
+	DebugMsg( "qspi status reg is 0x%x \r\n", (UINT32)SOC_REG(A7DA_QSPI_STAT) );
+	/*DebugMsg( "qspi ctrl reg is 0x%x \r\n", (UINT32)SOC_REG(A7DA_QSPI_CTRL) );*/
 	return 0;
 }
 
