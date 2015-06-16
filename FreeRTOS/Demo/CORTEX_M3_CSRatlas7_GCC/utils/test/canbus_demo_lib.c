@@ -50,13 +50,13 @@ void canbus_demo_start( void )
 	}
 
 	if( !xCan0ReceiveTask )
-		xTaskCreate( receive_function, 0, configMINIMAL_STACK_SIZE + 128,
+		xTaskCreate( receive_function, "CAN0RX", configMINIMAL_STACK_SIZE + 128,
 			( void* )CAN_PORT0, tskIDLE_PRIORITY + 1, &xCan0ReceiveTask );
 	else
 		DebugMsg( "CAN 0 receiver task handle is not NULL\r\n" );
 
 	if( !xCan1ReceiveTask )
-		xTaskCreate( receive_function, 0, configMINIMAL_STACK_SIZE + 128,
+		xTaskCreate( receive_function, "CAN1RX", configMINIMAL_STACK_SIZE + 128,
 			( void* )CAN_PORT1, tskIDLE_PRIORITY + 1, &xCan1ReceiveTask );
 	else
 		DebugMsg( "CAN 1 receiver task handle is not NULL\r\n" );
