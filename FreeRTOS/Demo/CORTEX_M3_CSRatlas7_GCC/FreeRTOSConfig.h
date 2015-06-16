@@ -113,7 +113,6 @@ to exclude the API function. */
 
 /* Definitions for Trace facility */
 #define configUSE_STATS_FORMATTING_FUNCTIONS	1
-
 /* Task state Functions that will be used by Trace */
 #define INCLUDE_xTaskGetSchedulerState			1
 #define INCLUDE_xTaskGetCurrentTaskHandle		1
@@ -123,6 +122,9 @@ uint32_t ulGetRunTimeCounterValue( void );
 #define configGENERATE_RUN_TIME_STATS			1
 #define portCONFIGURE_TIMER_FOR_RUN_TIME_STATS()
 #define portGET_RUN_TIME_COUNTER_VALUE() ulGetRunTimeCounterValue()
+
+/* Definitions for FreeRTOS+Trace */
+#define configINCLUDE_TRACE_RELATED_CLI_COMMANDS	1
 
 /* Cortex-M specific definitions. */
 #ifdef __NVIC_PRIO_BITS
@@ -160,5 +162,9 @@ command interpreter running. */
 	}
 
 #endif /* _ENABLE_DEBUG */
+
+#if configINCLUDE_TRACE_RELATED_CLI_COMMANDS == 1
+#include "trcKernelPort.h"
+#endif
 
 #endif /* FREERTOS_CONFIG_H */

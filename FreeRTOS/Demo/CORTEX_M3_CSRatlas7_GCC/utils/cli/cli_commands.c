@@ -47,6 +47,7 @@ extern CLI_Command_Definition_t *P_VCAN_CLI_Parameter;
 
 extern CLI_Command_Definition_t *P_RunTimeStats_CLI_Parameter;
 extern CLI_Command_Definition_t *P_TaskStats_CLI_Parameter;
+extern CLI_Command_Definition_t *P_StartStopTrace_CLI_Parameter;
 
 /*
  * Registers the CLI commands defined within this file with the FreeRTOS+CLI
@@ -123,6 +124,10 @@ void vRegisterSampleCLICommands( void )
 	/* Register all the command line commands defined immediately above. */
 	FreeRTOS_CLIRegisterCommand( P_RunTimeStats_CLI_Parameter );
 	FreeRTOS_CLIRegisterCommand( P_TaskStats_CLI_Parameter );
+#endif
+
+#if configINCLUDE_TRACE_RELATED_CLI_COMMANDS == 1
+	FreeRTOS_CLIRegisterCommand( P_StartStopTrace_CLI_Parameter );
 #endif
 
 #endif

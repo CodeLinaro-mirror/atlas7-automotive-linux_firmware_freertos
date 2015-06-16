@@ -23,3 +23,6 @@ INC_DIR += -I ${DIR_RTOSPLUS}
 
 # config file for FreeRTOS-Plus CLI
 include build/freertos-plus-cli.mk
+
+# config file for FreeRTOS-Plus Trace
+include build/freertos-plus-trace.mk

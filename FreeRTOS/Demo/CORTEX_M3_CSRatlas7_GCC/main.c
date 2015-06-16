@@ -32,6 +32,10 @@
 
 #include "debug.h"
 
+#if configINCLUDE_TRACE_RELATED_CLI_COMMANDS == 1
+#include "trcUser.h"
+#endif
+
 #ifdef CONFIG_ENABLE_CANBUS_DEMO
 #include "utils/test/canbus_demo_lib.h"
 #endif
@@ -214,8 +218,13 @@ static void vChangeCpuClock192Mhz(void)
 	}
 }
 
+extern unsigned int debugRecorderDataPtr;
+
 void Main(void)
 {
+#if configINCLUDE_TRACE_RELATED_CLI_COMMANDS == 1
+	vTraceInitTraceData();
+#endif
 	vChangeCpuClock192Mhz();
 
 	/* Setup the ports used by the demo and the clock. */
