@@ -329,7 +329,7 @@
  *
  * Using dynamic allocation may give more flexibility in some cases.
  *****************************************************************************/
-#define TRACE_DATA_ALLOCATION TRACE_DATA_ALLOCATION_DYNAMIC
+#define TRACE_DATA_ALLOCATION TRACE_DATA_ALLOCATION_CUSTOM
 
 /******************************************************************************
  *** ADVANCED SETTINGS ********************************************************

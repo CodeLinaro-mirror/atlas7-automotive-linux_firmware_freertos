@@ -121,7 +121,7 @@ void prvTraceInitTraceData()
 #elif TRACE_DATA_ALLOCATION == TRACE_DATA_ALLOCATION_DYNAMIC
 	RecorderDataPtr = (RecorderDataType*)TRACE_MALLOC(sizeof(RecorderDataType));
 #elif TRACE_DATA_ALLOCATION == TRACE_DATA_ALLOCATION_CUSTOM
-	/* DO NOTHING */
+	RecorderDataPtr = (RecorderDataType*)configTRACE_DATA_CUSTOMIZED_ADDR;
 #endif
 
 

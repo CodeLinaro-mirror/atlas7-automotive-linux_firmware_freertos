@@ -164,6 +164,8 @@ command interpreter running. */
 #endif /* _ENABLE_DEBUG */
 
 #if configINCLUDE_TRACE_RELATED_CLI_COMMANDS == 1
+extern unsigned long _m3_trace_mem_addr;
+#define configTRACE_DATA_CUSTOMIZED_ADDR		( &_m3_trace_mem_addr )
 #include "trcKernelPort.h"
 #endif
 
