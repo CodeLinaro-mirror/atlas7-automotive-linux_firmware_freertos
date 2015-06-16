@@ -16,15 +16,21 @@
 #*****************************************************************************/
 MEMORY
 {
-	FLASH (rx) : ORIGIN = 0x18000000, LENGTH = 64K
+	FLASH (rx) : ORIGIN = 0x18000000, LENGTH = 128K
 	SPRAM (rwx) : ORIGIN = 0x17e00000, LENGTH = 32K
 	RETAIN (rwx) : ORIGIN = 0x17e08000, LENGTH = 32K
+	TRACEM (rw) : ORIGIN = 0x0fec0000, LENGTH = 256K
 }
 
 REGION_ALIAS("REGION_TEXT", FLASH);
 REGION_ALIAS("REGION_RODATA", FLASH);
 REGION_ALIAS("REGION_DATA", SPRAM);
 REGION_ALIAS("REGION_BSS", SPRAM);
+
+/*
+ * REGION_TRACEM can store the trace data.
+ */
+REGION_ALIAS("REGION_TRACE", TRACEM);
 
 /*
  * REGION_SPRAM can store the data & code after DRAM power off.
@@ -38,6 +44,9 @@ REGION_ALIAS("REGION_SPRAM", SPRAM);
  */
 REGION_ALIAS("REGION_RETAIN", RETAIN);
 
+_m3_trace_mem_addr = ORIGIN(TRACEM);
+_m3_trace_mem_size = LENGTH(TRACEM);
+
 _m3_rom_header_size = 0x218;	/* rom has 0x218 Bytes for header */
 
 _m3_rom_start_addr = ORIGIN(FLASH) + _m3_rom_header_size;
@@ -50,7 +59,7 @@ _m3_retain_start_addr = ORIGIN(RETAIN);
 _m3_retain_size = LENGTH(RETAIN);
 
 /* Place data & bss on SPRAM */
-_m3_databss_max_size = 0x6000;	/* 24K for data and bss area */
+_m3_databss_max_size = 0x7000;	/* 28K for data and bss area */
 _m3_databss_start_addr = _m3_spram_start_addr;
 _m3_spram_section_addr = _m3_spram_start_addr + _m3_databss_max_size;
 

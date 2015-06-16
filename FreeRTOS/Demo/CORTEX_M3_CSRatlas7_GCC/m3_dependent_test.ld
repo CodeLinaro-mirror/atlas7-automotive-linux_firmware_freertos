@@ -20,6 +20,7 @@ MEMORY
 	ICACHE(rx) : ORIGIN = 0x0fe40000, LENGTH = 16K
 	DDRRAM (rwx) : ORIGIN = 0x0fe44000, LENGTH = 368K
 	/* space(0x0fea0000 ~ 0x0fefffff) reserved for test running using. */
+	TRACEM (rw) : ORIGIN = 0x0fec0000, LENGTH = 256K
 	SPRAM (rwx) : ORIGIN = 0x17e00000, LENGTH = 32K
 	RETAIN (rwx) : ORIGIN = 0x17e08000, LENGTH = 32K
 }
@@ -33,6 +34,11 @@ REGION_ALIAS("REGION_DATA", DDRRAM);
 REGION_ALIAS("REGION_BSS", DDRRAM);
 
 /*
+ * REGION_TRACEM can store the trace data.
+ */
+REGION_ALIAS("REGION_TRACE", TRACEM);
+
+/*
  * REGION_SPRAM can store the data & code after DRAM power off.
  * For example, hiberation operating code.
  */
@@ -44,6 +50,8 @@ REGION_ALIAS("REGION_SPRAM", SPRAM);
  */
 REGION_ALIAS("REGION_RETAIN", RETAIN);
 
+_m3_trace_mem_addr = ORIGIN(TRACEM);
+_m3_trace_mem_size = LENGTH(TRACEM);
 
 _m3_icache_start_addr = ORIGIN(ICACHE);
 _m3_icache_size = LENGTH(ICACHE);
