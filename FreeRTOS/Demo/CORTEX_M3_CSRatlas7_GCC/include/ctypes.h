@@ -50,8 +50,16 @@ typedef unsigned int u32;
 typedef unsigned short u16;
 typedef unsigned char u8;
 typedef unsigned long dma_addr_t;
+
+#ifndef __ssize_t_defined
 typedef unsigned int size_t;
+#define __ssize_t_defined
+#endif
+
+#ifndef __off_t_defined
 typedef unsigned long off_t;
+#define __off_t_defined
+#endif
 
 typedef volatile unsigned long ulv;
 typedef volatile unsigned char u8v;

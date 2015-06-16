@@ -4,9 +4,11 @@
  * Copyright Cambridge Silicon Radio Limited 2015.
  *
  ******************************************************************************/
+#include "FreeRTOS.h"
+#include "task.h"
+
 #include "ctypes.h"
 #include "io.h"
-#include "misclib.h"
 
 #include "soc_uart.h"
 #include "soc_timer.h"

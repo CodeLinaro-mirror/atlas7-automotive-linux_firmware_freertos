@@ -61,6 +61,7 @@ AFLAGS=-mthumb         \
        -MD             \
        -U__VFP_FP__    \
        -Wall           \
+       -D __NO_STRING_INLINES \
        -fno-stack-protector
 
 #
@@ -73,6 +74,7 @@ CFLAGS=-mthumb         \
        -MD             \
        -U__VFP_FP__    \
        -Wall           \
+       -D __NO_STRING_INLINES \
        -fno-stack-protector
 
 #

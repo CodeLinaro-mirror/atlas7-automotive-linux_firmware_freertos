@@ -9,10 +9,9 @@
 
 int xPrintf(const char *format, ...);
 
-#define _DebugMsg xPrintf
-#define DebugMsg xPrintf
-#define printf xPrintf
-#define puts xPrintf
+#define _DebugMsg(format, ...) xPrintf(format, ##__VA_ARGS__)
+#define DebugMsg(format, ...) xPrintf(format, ##__VA_ARGS__)
+#define printf(format, ...) xPrintf(format, ##__VA_ARGS__)
 
 #ifdef __DEBUG_LOG__
 #define LOG(format, ...) xPrintf(format, ##__VA_ARGS__)

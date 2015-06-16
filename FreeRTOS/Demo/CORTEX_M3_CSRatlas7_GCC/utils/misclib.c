@@ -56,10 +56,10 @@ void *memcpy(void *dst, const void *src, size_t n)
 	return dst;
 }
 
-int memcmp(void *s1, void *s2, size_t n)
+int memcmp (const void *s1, const void *s2, size_t n)
 {
     if (n) {
-        unsigned char *p1 = s1, *p2 = s2;
+        unsigned const char *p1 = s1, *p2 = s2;
 
         do {
             if (*p1++ != *p2++) {
@@ -200,7 +200,7 @@ u32 strtoul (char *str, char **ptr, int base)
 	return rvalue;
 }
 
-size_t strlen(char *s)
+size_t strlen(const char *s)
 {
 	const char *sc;
 
@@ -279,6 +279,27 @@ char *strcat(char *dest, const char *src)
 	while ((*dest++ = *src++) != '\0')
 		;
 	return tmp;
+}
+
+char *strncat(char *dst, const char *src, size_t n)
+{
+	if (n != 0)
+	{
+		register char *d = dst;
+		register const char *s = src;
+
+		while (*d != 0)
+			d++;
+		do
+		{
+			if ((*d = *s++) == 0)
+				break;
+			d++;
+		} while (--n != 0);
+		*d = 0;
+	}
+
+	return dst;
 }
 
 char *stpcpy(char *dest, const char *src)
