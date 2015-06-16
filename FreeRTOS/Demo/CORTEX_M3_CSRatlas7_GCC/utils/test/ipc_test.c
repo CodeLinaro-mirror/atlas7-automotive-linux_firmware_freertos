@@ -9,7 +9,7 @@
 #include "task.h"
 
 /* FreeRTOS+CLI includes. */
-#include "FreeRTOS-Plus-CLI/FreeRTOS_CLI.h"
+#include "FreeRTOS_CLI.h"
 
 /* Library include files. */
 #include "ctypes.h"

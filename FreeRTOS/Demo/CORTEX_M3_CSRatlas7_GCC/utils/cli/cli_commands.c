@@ -9,7 +9,7 @@
 #include "task.h"
 
 /* FreeRTOS+CLI includes. */
-#include "FreeRTOS-Plus-CLI/FreeRTOS_CLI.h"
+#include "FreeRTOS_CLI.h"
 
 #ifdef CONFIG_ENABLE_TEST
 extern CLI_Command_Definition_t *P_PWRC_CLI_Parameter;
@@ -76,10 +76,9 @@ void vRegisterSampleCLICommands( void )
 	FreeRTOS_CLIRegisterCommand( P_WATCHDOG_CLI_Parameter );
 #endif
 
-FreeRTOS_CLIRegisterCommand( P_CANBUS_TranMes_CLI_Parameter );
-FreeRTOS_CLIRegisterCommand( P_CANBUS_EnablePort_CLI_Parameter );
-FreeRTOS_CLIRegisterCommand( P_CANBUS_DisablePort_CLI_Parameter );
-
+	FreeRTOS_CLIRegisterCommand( P_CANBUS_TranMes_CLI_Parameter );
+	FreeRTOS_CLIRegisterCommand( P_CANBUS_EnablePort_CLI_Parameter );
+	FreeRTOS_CLIRegisterCommand( P_CANBUS_DisablePort_CLI_Parameter );
 
 #ifdef CONFIG_ENABLE_CANBUS_DEMO
 	FreeRTOS_CLIRegisterCommand( P_CANBUS_DemoInit_CLI_Parameter );

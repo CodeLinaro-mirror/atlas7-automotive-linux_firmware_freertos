@@ -21,8 +21,5 @@ DIR_RTOSPLUS = $(shell readlink -f ${DIR_PROJECT}/../../../FreeRTOS-Plus/Source)
 # Include Directories
 INC_DIR += -I ${DIR_RTOSPLUS}
 
-# Virtual Path for Compiler
-VPATH += ${DIR_RTOSPLUS}/FreeRTOS-Plus-CLI
-
-# Objects for FreeRTOS-Plus
-OBJS += ${COMPILER}/FreeRTOS_CLI.o
+# config file for FreeRTOS-Plus CLI
+include build/freertos-plus-cli.mk

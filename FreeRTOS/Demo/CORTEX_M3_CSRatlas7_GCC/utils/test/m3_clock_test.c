@@ -6,7 +6,7 @@
 #include "soc_iobridge.h"
 #include "io.h"
 /* FreeRTOS+CLI includes. */
-#include "FreeRTOS-Plus-CLI/FreeRTOS_CLI.h"
+#include "FreeRTOS_CLI.h"
 
 #define	BYPASS			1
 #define	FOUTPOSTDIV1PD	 	(1 << 15)

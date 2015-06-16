@@ -76,7 +76,7 @@
 #include "semphr.h"
 
 /* FreeRTOS+CLI includes. */
-#include "FreeRTOS-Plus-CLI/FreeRTOS_CLI.h"
+#include "FreeRTOS_CLI.h"
 
 #include "ctypes.h"
 #include "debug.h"
@@ -116,7 +116,6 @@ signed portBASE_TYPE xSerialPutChar(signed char cOutChar, TickType_t xBlockTime 
 
 signed portBASE_TYPE xSerialGetChar(signed char *pcRxedChar, TickType_t xBlockTime )
 {
-
 	*pcRxedChar = uartReadByte();
 	return pdTRUE;
 }
@@ -126,12 +125,12 @@ signed portBASE_TYPE xSerialGetChar(signed char *pcRxedChar, TickType_t xBlockTi
 void vUARTCommandConsoleStart( uint16_t usStackSize, unsigned portBASE_TYPE uxPriority )
 {
 	/* Create that task that handles the console itself. */
-	xTaskCreate( 	prvUARTCommandConsoleTask,			/* The task that implements the command console. */
-					"CLI",				/* Text name assigned to the task.  This is just to assist debugging.  The kernel does not use this name itself. */
-					usStackSize,			/* The size of the stack allocated to the task. */
-					NULL,				/* The parameter is not used, so NULL is passed. */
-					uxPriority,			/* The priority allocated to the task. */
-					NULL );				/* A handle is not required, so just pass NULL. */
+	xTaskCreate( prvUARTCommandConsoleTask,			/* The task that implements the command console. */
+					"CLI",			/* Text name assigned to the task.  This is just to assist debugging.  The kernel does not use this name itself. */
+					usStackSize,		/* The size of the stack allocated to the task. */
+					NULL,			/* The parameter is not used, so NULL is passed. */
+					uxPriority,		/* The priority allocated to the task. */
+					NULL );			/* A handle is not required, so just pass NULL. */
 }
 /*-----------------------------------------------------------*/
 
