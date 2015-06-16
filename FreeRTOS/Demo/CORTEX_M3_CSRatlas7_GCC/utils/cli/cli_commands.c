@@ -45,6 +45,9 @@ extern CLI_Command_Definition_t *P_QSPI_XIPTest_CLI_Parameter;
 extern CLI_Command_Definition_t *P_VCAN_CLI_Parameter;
 #endif
 
+extern CLI_Command_Definition_t *P_RunTimeStats_CLI_Parameter;
+extern CLI_Command_Definition_t *P_TaskStats_CLI_Parameter;
+
 /*
  * Registers the CLI commands defined within this file with the FreeRTOS+CLI
  * command line interface.
@@ -114,6 +117,12 @@ void vRegisterSampleCLICommands( void )
 
 #ifdef CONFIG_ENABLE_VCAN_TEST
 	FreeRTOS_CLIRegisterCommand( P_VCAN_CLI_Parameter );
+#endif
+
+#if configUSE_TRACE_FACILITY == 1
+	/* Register all the command line commands defined immediately above. */
+	FreeRTOS_CLIRegisterCommand( P_RunTimeStats_CLI_Parameter );
+	FreeRTOS_CLIRegisterCommand( P_TaskStats_CLI_Parameter );
 #endif
 
 #endif

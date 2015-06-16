@@ -85,7 +85,7 @@
 #define configMINIMAL_STACK_SIZE	( ( unsigned short ) 64 )
 #define configTOTAL_HEAP_SIZE		( ( size_t ) ( 20 * 1024 ) )
 #define configMAX_TASK_NAME_LEN		( 8 )
-#define configUSE_TRACE_FACILITY	0
+#define configUSE_TRACE_FACILITY	1
 #define configUSE_16_BIT_TICKS		0
 #define configIDLE_SHOULD_YIELD		0
 #define configUSE_MUTEXES		1
@@ -110,6 +110,19 @@ to exclude the API function. */
 #define INCLUDE_vTaskSuspend			1
 #define INCLUDE_vTaskDelayUntil			1
 #define INCLUDE_vTaskDelay			1
+
+/* Definitions for Trace facility */
+#define configUSE_STATS_FORMATTING_FUNCTIONS	1
+
+/* Task state Functions that will be used by Trace */
+#define INCLUDE_xTaskGetSchedulerState			1
+#define INCLUDE_xTaskGetCurrentTaskHandle		1
+
+/* Run time stats gathering definitions. */
+uint32_t ulGetRunTimeCounterValue( void );
+#define configGENERATE_RUN_TIME_STATS			1
+#define portCONFIGURE_TIMER_FOR_RUN_TIME_STATS()
+#define portGET_RUN_TIME_COUNTER_VALUE() ulGetRunTimeCounterValue()
 
 /* Cortex-M specific definitions. */
 #ifdef __NVIC_PRIO_BITS

@@ -39,6 +39,11 @@ u32 is_timeout(void)
 	return 1;
 }
 
+uint32_t ulGetRunTimeCounterValue( void )
+{
+	return os_get_current_tick();
+}
+
 void INT_TIMER_5_Handler(void)
 {
 	SOC_REG(A7DA_TIMER_INTR_STATUS) = BIT5;
