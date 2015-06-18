@@ -328,6 +328,67 @@ void __on_spram goto_power_saving_mode(int pm_level)
 	m3_sw_power_off();
 }
 
+void __on_spram goto_power_reset_a7(void)
+{
+	int i;
+
+	DebugMsg("Disable DRAM self-refresh feature \r\n");
+	SOC_REG(A7DA_CLKC_RSTC_SREFRESN_EN) = 0;
+
+	/* set IO clock to 26MHz  */
+	SOC_REG(A7DA_CLKC_I2S_CLK_SEL) = 0;
+	SOC_REG(A7DA_CLKC_USBPHY_CLK_SEL) = 0;
+	SOC_REG(A7DA_CLKC_BTSS_CLK_SEL) = 0;
+	SOC_REG(A7DA_CLKC_RGMII_CLK_SEL) = 0;
+	SOC_REG(A7DA_CLKC_CPU_CLK_SEL) = 0;
+	SOC_REG(A7DA_CLKC_SDPHY01_CLK_SEL) = 0;
+	SOC_REG(A7DA_CLKC_SDPHY23_CLK_SEL) = 0;
+	SOC_REG(A7DA_CLKC_SDPHY45_CLK_SEL) = 0;
+	SOC_REG(A7DA_CLKC_SDPHY67_CLK_SEL) = 0;
+	SOC_REG(A7DA_CLKC_CAN_CLK_SEL) = 0;
+	SOC_REG(A7DA_CLKC_DEINT_CLK_SEL) = 0;
+	SOC_REG(A7DA_CLKC_NAND_CLK_SEL) = 0;
+	SOC_REG(A7DA_CLKC_DISP0_CLK_SEL) = 0;
+	SOC_REG(A7DA_CLKC_DISP1_CLK_SEL) = 0;
+	SOC_REG(A7DA_CLKC_GPU_CLK_SEL) = 0;
+	SOC_REG(A7DA_CLKC_GNSS_CLK_SEL) = 0;
+	SOC_REG(A7DA_CLKC_IO_CLK_SEL) = 0;
+	SOC_REG(A7DA_CLKC_G2D_CLK_SEL) = 0;
+	SOC_REG(A7DA_CLKC_JPENC_CLK_SEL) = 0;
+	SOC_REG(A7DA_CLKC_VDEC_CLK_SEL) = 0;
+	SOC_REG(A7DA_CLKC_GMAC_CLK_SEL) = 0;
+	SOC_REG(A7DA_CLKC_USB_CLK_SEL) = 0;
+	SOC_REG(A7DA_CLKC_KAS_CLK_SEL) = 0;
+	SOC_REG(A7DA_CLKC_SEC_CLK_SEL) = 0;
+	SOC_REG(A7DA_CLKC_SDR_CLK_SEL) = 0;
+	SOC_REG(A7DA_CLKC_VIP_CLK_SEL) = 0;
+	SOC_REG(A7DA_CLKC_NOCD_CLK_SEL) = 0;
+	SOC_REG(A7DA_CLKC_NOCR_CLK_SEL) = 0;
+	SOC_REG(A7DA_CLKC_TPIU_CLK_SEL) = 0;
+	SOC_REG(A7DA_CLKC_TEST_CLK_SEL) = 0;
+	SOC_REG(A7DA_CLKC_TRG_REFCLK_SEL) = 0;
+	SOC_REG(A7DA_CLKC_MEMPLL_AB_CTRL0) = 0x111;
+	SOC_REG(A7DA_CLKC_SYS_CLK_SEL) = 0;
+
+	atlas7_uart_init(configCLI_BAUD_RATE, 26000000);
+
+	DebugMsg("NoC Disconnect \r\n");
+	iobridge_register_write(0x3038, 0x49);
+
+	/* wait for ack */
+	while (( iobridge_register_read(0x3038) & 0x1ff) != 0x1ff);
+
+	/* Start reset */
+	iobridge_register_write(0x3070, 0x2);
+
+	for(i = 0; i < 1000; i++)
+	;
+	iobridge_register_write(0x303c, 0x49);
+
+	/* End reset */
+	iobridge_register_write(0x306c, 0x2);
+}
+
 void INT_IPC_TRGT2_INIT0_INTR2_Handler(void)
 {
 	volatile u32 reg;
@@ -356,6 +417,7 @@ void INT_IPC_TRGT2_INIT0_INTR2_Handler(void)
 
 	case PM_RESET:
 		DebugMsg("Going to reset...\r\n");
+		goto_power_reset_a7();
 		break;
 
 	case PM_FORCE_SHUTDOWN:
