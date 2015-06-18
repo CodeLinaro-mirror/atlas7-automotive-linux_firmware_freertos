@@ -123,8 +123,12 @@ uint32_t ulGetRunTimeCounterValue( void );
 #define portCONFIGURE_TIMER_FOR_RUN_TIME_STATS()
 #define portGET_RUN_TIME_COUNTER_VALUE() ulGetRunTimeCounterValue()
 
+#ifdef configENABLE_FREERTOS_PLUS_TRACE
 /* Definitions for FreeRTOS+Trace */
 #define configINCLUDE_TRACE_RELATED_CLI_COMMANDS	1
+#else
+#define configINCLUDE_TRACE_RELATED_CLI_COMMANDS	0
+#endif
 
 /* Cortex-M specific definitions. */
 #ifdef __NVIC_PRIO_BITS

@@ -19,6 +19,9 @@ VPATH += ${DIR_RTOSPLUS}/FreeRTOS-Plus-Trace
 # Trace Include Directories
 INC_DIR += -I ${DIR_RTOSPLUS}/FreeRTOS-Plus-Trace/Include
 
+# Additional CFLAGS
+CFLAGS+=-D configENABLE_FREERTOS_PLUS_TRACE
+
 # Objects for FreeRTOS-Plus-Trace
 OBJS += ${COMPILER}/trcBase.o
 OBJS += ${COMPILER}/trcHardwarePort.o
