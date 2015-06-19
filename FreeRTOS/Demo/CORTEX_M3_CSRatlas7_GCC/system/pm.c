@@ -28,6 +28,7 @@
 #include "soc_memc.h"
 #include "soc_timer.h"
 #include "soc_iobridge.h"
+#include "soc_uart.h"
 #include "pm.h"
 #include "qspi.h"
 #include "canbus.h"
