@@ -67,7 +67,11 @@ static portBASE_TYPE prvCanBusDemoInitCommand( char *pcWriteBuffer, size_t xWrit
 				( CAN_CLK_125k == can0_clk? "125K" : "1M" ),
 				( CAN_CLK_125k == can1_clk? "125K" : "1M" ) );
 
-		canbus_test_init( ( CAN_CLK_125k == can0_clk ? CAN_SPEED_48M_125K : CAN_SPEED_48M_1M ),
+		if( configCPU_CLOCK_HZ == 192000000 )
+			canbus_test_init( ( CAN_CLK_125k == can0_clk ? CAN_SPEED_48M_125K : CAN_SPEED_48M_1M ),
+					( CAN_CLK_125k == can1_clk ? CAN_SPEED_48M_125K : CAN_SPEED_48M_1M ) );
+		else
+			canbus_test_init( ( CAN_CLK_125k == can0_clk ? CAN_SPEED_40M_125K : CAN_SPEED_40M_1M ),
 					( CAN_CLK_125k == can1_clk ? CAN_SPEED_48M_125K : CAN_SPEED_48M_1M ) );
 
 		canbus_demo_start();

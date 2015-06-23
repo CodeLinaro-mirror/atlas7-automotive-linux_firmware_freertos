@@ -37,6 +37,8 @@ canbus_link_cfg_test( int rx_port,
 
 	int can1_clk[] = { CAN_SPEED_48M_125K, CAN_SPEED_48M_1M };
 	char *baud[] = { "125K", "1M" };
+
+
 	for( i = 0; i < sizeof(can0_clk)/sizeof(int); i++)
 	{
 		for( j = 0; j < 2; j++ )
@@ -49,7 +51,10 @@ canbus_link_cfg_test( int rx_port,
 			DebugMsg( "buffer(%d) re-configure core configure:\r\n", buf_num );
 			DebugMsg( "baudrate is %s\r\n", baud[i] );
 			DebugMsg( "work mode is %s\r\n", ((0 == j)?"Big":"Little"));
-			CAN_ReConfigCoreInRunning( CAN_PORT0, cfg | can0_clk[i] | CAN_AUTO_RESTART );
+			if( configCPU_CLOCK_HZ == 192000000 )
+				CAN_ReConfigCoreInRunning( CAN_PORT0, cfg | can1_clk[i] | CAN_AUTO_RESTART );
+			else
+				CAN_ReConfigCoreInRunning( CAN_PORT0, cfg | can0_clk[i] | CAN_AUTO_RESTART );
 			CAN_ReConfigCoreInRunning( CAN_PORT1, cfg | can1_clk[i] | CAN_AUTO_RESTART );
 
 			if( false == canbus_basic_data_test( rx_port, queue, tx_port, buf_num, j ))

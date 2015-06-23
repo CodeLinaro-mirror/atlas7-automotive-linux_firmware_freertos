@@ -150,7 +150,10 @@ void prvSetupHardware( void )
 	/* Enable canbus wakeup */
 	pm_enable_can_wakup( PM_CAN_WAKEUP_CONTROLLER0 );
 
-	vCanbusInitialize(CAN_PORT0, CAN_SPEED_48M_1M);
+	if( configCPU_CLOCK_HZ == 192000000 )
+		vCanbusInitialize( CAN_PORT0, CAN_SPEED_48M_1M );
+	else
+		vCanbusInitialize( CAN_PORT0, CAN_SPEED_40M_1M );
 
 	vCanbusInitialize(CAN_PORT1, CAN_SPEED_48M_1M);
 
@@ -225,7 +228,8 @@ void Main(void)
 #if configINCLUDE_TRACE_RELATED_CLI_COMMANDS == 1
 	vTraceInitTraceData();
 #endif
-	vChangeCpuClock192Mhz();
+	if( configCPU_CLOCK_HZ == 192000000 )
+		vChangeCpuClock192Mhz();
 
 	/* Setup the ports used by the demo and the clock. */
 	prvSetupHardware();

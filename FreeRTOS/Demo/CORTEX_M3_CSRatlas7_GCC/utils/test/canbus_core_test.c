@@ -45,7 +45,10 @@ static portBASE_TYPE prvCanBusCoreBasicTestCommand( char *pcWriteBuffer,
 		canbus_core_test_basic_stop();
 	else
 	{
-		canbus_test_init( CAN_SPEED_48M_125K, CAN_SPEED_48M_125K );
+		if( configCPU_CLOCK_HZ == 192000000 )
+			canbus_test_init( CAN_SPEED_48M_125K, CAN_SPEED_48M_125K );
+		else
+			canbus_test_init( CAN_SPEED_40M_125K, CAN_SPEED_48M_125K );
 		canbus_core_test_basic_start();
 	}
 
@@ -103,7 +106,10 @@ static portBASE_TYPE prvCanBusCoreSSTTestCommand( char *pcWriteBuffer,
 		canbus_core_test_sst_stop();
 	else
 	{
-		canbus_test_init( CAN_SPEED_48M_125K, CAN_SPEED_48M_125K );
+		if( configCPU_CLOCK_HZ == 192000000 )
+			canbus_test_init( CAN_SPEED_48M_125K, CAN_SPEED_48M_125K );
+		else
+			canbus_test_init( CAN_SPEED_40M_125K, CAN_SPEED_48M_125K );
 		canbus_core_test_sst_start();
 	}
 	return 0;
@@ -139,17 +145,26 @@ static portBASE_TYPE prvCanBusCoreErrorDetectTestCommand( char *pcWriteBuffer,
 		canbus_core_test_error_detect_stop();
 		break;
 	case CAN_CORE_ERROR_DETECT_ARB:
-		canbus_test_init( CAN_SPEED_48M_125K, CAN_SPEED_48M_125K );
+		if( configCPU_CLOCK_HZ == 192000000 )
+			canbus_test_init( CAN_SPEED_48M_125K, CAN_SPEED_48M_125K );
+		else
+			canbus_test_init( CAN_SPEED_40M_125K, CAN_SPEED_48M_125K );
 		canbus_core_test_error_detect_start();
 		canbus_core_test_error_detect_arb_start();
 		break;
 	case CAN_CORE_ERROR_DETECT_SST:
-		canbus_test_init( CAN_SPEED_48M_125K, CAN_SPEED_48M_125K );
+		if( configCPU_CLOCK_HZ == 192000000 )
+			canbus_test_init( CAN_SPEED_48M_125K, CAN_SPEED_48M_125K );
+		else
+			canbus_test_init( CAN_SPEED_40M_125K, CAN_SPEED_48M_125K );
 		canbus_core_test_error_detect_start();
 		canbus_core_test_error_detect_sst_start();
 		break;
 	case CAN_CORE_ERROR_DETECT_RX_MESSAGE_LOST:
-		canbus_test_init( CAN_SPEED_48M_125K, CAN_SPEED_48M_125K );
+		if( configCPU_CLOCK_HZ == 192000000 )
+			canbus_test_init( CAN_SPEED_48M_125K, CAN_SPEED_48M_125K );
+		else
+			canbus_test_init( CAN_SPEED_40M_125K, CAN_SPEED_48M_125K );
 		canbus_core_test_error_detect_start();
 		canbus_core_test_overload_detect_start();
 		break;
@@ -183,7 +198,10 @@ static portBASE_TYPE prvCanBusCoreDebugModeTestInitCommand( char *pcWriteBuffer,
 		canbus_core_test_error_detect_stop();
 	else
 	{
-		canbus_test_init( CAN_SPEED_48M_125K, CAN_SPEED_48M_125K );	
+		if( configCPU_CLOCK_HZ == 192000000 )
+			canbus_test_init( CAN_SPEED_48M_125K, CAN_SPEED_48M_125K );
+		else
+			canbus_test_init( CAN_SPEED_40M_125K, CAN_SPEED_48M_125K );
 		canbus_debug_mode_test_start();
 	}
 
