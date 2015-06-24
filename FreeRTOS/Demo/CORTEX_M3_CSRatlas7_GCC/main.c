@@ -57,12 +57,18 @@ void check_and_boost_indep_mode(void)
 /* if configUSE_IDLE_HOOK == 1, IDLE will call this function*/
 void vApplicationIdleHook( void )
 {
-	/* The co-routines are executed in the idle task using the idle task
-	hook. */
+#if configUSE_CO_ROUTINES == 1
+	/* Only when configUSE_CO_ROUTINES == 1, The co-routines are
+	executed in the idle task using the idle task hook. */
 	for( ;; )
 	{
+		/* BUG: If you enable configUSE_CO_ROUTINE, but you hadn't
+		created any CoRoutine, that means prvInitialiseCoRoutineLists()
+		will not be called, it will cause vCoRoutineSchedule() halt
+		at: prvCheckPendingReadyList() or prvCheckDelayedList(). */
 		vCoRoutineSchedule();
 	}
+#endif
 }
 
 /*-----------------------------------------------------------*/
