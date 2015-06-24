@@ -83,7 +83,13 @@ Reset_Handler:
 .extern INT_IPC_TRGT2_INIT1_INTR2_Handler
 .extern INT_IPC_TRGT2_INIT3_INTR1_Handler
 .extern INT_IPC_TRGT2_INIT3_INTR2_Handler
-
+.extern INT_UART0_Handler
+.extern INT_UART1_Handler
+.extern INT_UART2_Handler
+.extern INT_UART3_Handler
+.extern INT_UART4_Handler
+.extern INT_UART5_Handler
+.extern INT_UART6_Handler
 .extern INT_CBUS0_Handler
 .extern INT_CBUS1_Handler
 

@@ -22,6 +22,7 @@
 #include "debug.h"
 
 #include "soc_ipc.h"
+#include "soc_uart.h"
 #include "soc_pwrc.h"
 #include "soc_pwrc_retain.h"
 #include "soc_clkc.h"
@@ -371,7 +372,12 @@ void __on_spram goto_power_reset_a7(void)
 	SOC_REG(A7DA_CLKC_MEMPLL_AB_CTRL0) = 0x111;
 	SOC_REG(A7DA_CLKC_SYS_CLK_SEL) = 0;
 
-	atlas7_uart_init(configCLI_BAUD_RATE, 26000000);
+	/*
+	 * Because A7 has been reset, the IO on core domain has been reset too,
+	 * in order to continue print debug message on M3, we have to re-initialize
+	 * Debug UART here.
+	 */
+	(void)xUartDeviceInitliaze( UART0, UART_MODE_INTR, configCLI_BAUD_RATE, configSOC_IO_CLK );
 
 	DebugMsg("NoC Disconnect \r\n");
 	iobridge_register_write(0x3038, 0x49);

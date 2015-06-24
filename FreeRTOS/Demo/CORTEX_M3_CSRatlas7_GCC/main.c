@@ -145,7 +145,7 @@ void prvSetupHardware( void )
 	clkc_clr_a7_ready_flags();
 
 	atlas7_gpio_rtcm_init();
-	atlas7_uart_init(configCLI_BAUD_RATE, configSOC_IO_CLK);
+	xUartDeviceInitliaze( UART0, UART_MODE_INTR, configCLI_BAUD_RATE, configSOC_IO_CLK );
 
 	/* Enable canbus wakeup */
 	pm_enable_can_wakup( PM_CAN_WAKEUP_CONTROLLER0 );

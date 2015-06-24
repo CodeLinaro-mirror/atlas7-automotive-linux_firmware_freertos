@@ -85,6 +85,7 @@
 #define configMINIMAL_STACK_SIZE	( ( unsigned short ) 64 )
 #define configTOTAL_HEAP_SIZE		( ( size_t ) ( 20 * 1024 ) )
 #define configMAX_TASK_NAME_LEN		( 8 )
+#define configUSE_TICKLESS_IDLE		0
 #define configUSE_TRACE_FACILITY	1
 #define configUSE_16_BIT_TICKS		0
 #define configIDLE_SHOULD_YIELD		0
@@ -124,7 +125,6 @@ uint32_t ulGetRunTimeCounterValue( void );
 #define portGET_RUN_TIME_COUNTER_VALUE() ulGetRunTimeCounterValue()
 
 #ifdef configENABLE_FREERTOS_PLUS_TRACE
-/* Definitions for FreeRTOS+Trace */
 #define configINCLUDE_TRACE_RELATED_CLI_COMMANDS	1
 #else
 #define configINCLUDE_TRACE_RELATED_CLI_COMMANDS	0
@@ -156,6 +156,8 @@ command interpreter running. */
 #define configCOMMAND_INT_MAX_OUTPUT_SIZE ( 512 )
 
 #define _ENABLE_DEBUG
+/* Define the uart port that will be used for debug console */
+#define configUART_USED_FOR_DEBUG	( 0 )
 /* Assert call defined for debug builds. */
 #ifdef _ENABLE_DEBUG
 	extern int xPrintf(const char *format, ...);

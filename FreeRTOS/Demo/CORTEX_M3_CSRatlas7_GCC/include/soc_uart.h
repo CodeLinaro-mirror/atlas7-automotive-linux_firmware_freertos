@@ -7,9 +7,12 @@
 #ifndef __ATLAS7_UART_H__
 #define __ATLAS7_UART_H__
 
+#define SOC_UART_NUMBER	7
+
+/* Base address of UART */
 #define _UART_REG_BASE 0x18010000
 
-/* Registers of UART */
+/* Registers of UART#0 */
 #define A7DA_UART_LINE_CTRL		(_UART_REG_BASE + 0x0040)
 #define A7DA_UART_TXRX_ENA_REG		(_UART_REG_BASE + 0x004C)
 #define A7DA_UART_DIVISOR		(_UART_REG_BASE + 0x0050)
@@ -32,7 +35,7 @@
 #define A7DA_UART_RXFIFO_STATUS		(_UART_REG_BASE + 0x0134)
 #define A7DA_UART_RXFIFO_DATA		(_UART_REG_BASE + 0x0138)
 
-/* Registers of UART ADD */
+/* Registers of UART#0 ADD */
 #define A7DA_UART_AFC_CTRL		(_UART_REG_BASE + 0x0140)
 #define A7DA_UART_RX_DMA_CNTR		(_UART_REG_BASE + 0x0144)
 #define A7DA_UART_SWH_DMA_IO		(_UART_REG_BASE + 0x0148)
@@ -54,8 +57,58 @@
 #define UART_INT_MASK_ALL	0xFFFF
 #define UART_FIFO_FULL		0x20
 
+/* Definitions of UART interrupt enable bits */
+#define UART_RX_DONE_INT_EN_SET		BIT0
+#define UART_TX_DONE_INT_EN_SET		BIT1
+#define UART_RX_OFLOW_INT_EN_SET	BIT2
+#define UART_TX_ALLOUT_INT_EN_SET	BIT3
+#define UART_RX_IO_DMA_INT_EN_SET	BIT4
+#define UART_TX_IO_DMA_INT_EN_SET	BIT5
+#define UART_RXFIFO_FULL_INT_EN_SET	BIT6
+#define UART_TXFIFO_EMPTY_INT_EN_SET	BIT7
+#define UART_RXFIFO_THD_INT_EN_SET	BIT8
+#define UART_TXFIFO_THD_INT_EN_SET	BIT9
+#define UART_FRAME_ERR_INT_EN_SET	BIT10
+#define UART_RXD_BREAK_INT_EN_SET	BIT11
+
+/* Definitions of UART interrupt status bits */
+#define UART_INT_RX_DONE		BIT0
+#define UART_INT_TX_DONE		BIT1
+#define UART_INT_RX_OFLOW		BIT2
+#define UART_INT_TX_ALL_EMPTY		BIT3
+#define UART_INT_DMA_IO_RX_DONE		BIT4
+#define UART_INT_DMA_IO_TX_DONE		BIT5
+#define UART_INT_RXFIFO_FULL		BIT6
+#define UART_INT_TXFIFO_EMPTY		BIT7
+#define UART_INT_RXFIFO_THD_REACH	BIT8
+#define UART_INT_TXFIFO_THD_REACH	BIT9
+#define UART_INT_FRM_ERR		BIT10
+#define UART_INT_RXD_BREAK		BIT11
+#define UART_INT_UART_RX_TIMEOUT	BIT12
+#define UART_INT_PARITY_ERR		BIT13
+#define UART_INT_CTS_CHANGE		BIT14
+#define UART_INT_RTS_CHANGE		BIT15
+#define UART_INT_PLUG_IN		BIT16
+
+/* Enumernate the Uart Devices */
+enum {
+	UART0 = 0,
+	UART1,
+	UART2,
+	UART3,
+	UART4,
+	UART5,
+	UART6,
+};
+
+/* Enumernate Uart Devices Working modes */
+enum {
+	UART_MODE_POLL = 0,
+	UART_MODE_INTR,
+};
+
 /* Functions of uart initialize */
-void atlas7_uart_init(u32 u_baudrate, u32 ioclk);
+int xUartDeviceInitliaze( uint8_t ucPort, uint8_t ucBlock, uint32_t uxBaudRate, uint32_t uxIoClk );
 char uartReadByte(void);
 void uartWriteByte(u8 ch);
 
