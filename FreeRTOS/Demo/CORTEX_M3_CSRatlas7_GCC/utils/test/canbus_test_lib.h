@@ -7,6 +7,7 @@
 #ifndef CAN_BUS_TEST_LIB_H
 #define CAN_BUS_TEST_LIB_H
 
+void canbus_trigger_rearview( bool en );
 void receive_function( void* pvPort );
 void canbus_test_init( int can0_clk, int can1_clk );
 

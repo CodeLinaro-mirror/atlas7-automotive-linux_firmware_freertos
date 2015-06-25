@@ -28,19 +28,6 @@ static xTaskHandle xCan0ReceiveTask = NULL;
 static xTaskHandle xCan1ReceiveTask = NULL;
 
 /*-----------------------------------------------------------*/
-static void canbus_trigger_rearview( bool en )
-{
-	u32 reg;
-
-	/* Trigger interrupt to remote side */
-	reg = SOC_REG(PWRC_PM_IPC_OPCODE);
-	reg &= 0x7fffffff;
-	SOC_REG(PWRC_PM_IPC_OPCODE) = reg | ( en << 31 );
-	DebugMsg( "pm ipc is 0x%x.\r\n", (UINT32)SOC_REG(PWRC_PM_IPC_OPCODE) );
-	/* Trigger interrupt to remote side */
-	SOC_REG(A7DA_IPC_TRGT1_INIT2_2) = 0x01;
-}
-
 void canbus_demo_start( void )
 {
 	if( CANBUS_TRIGGER_REARVIEW_MAGIC == MEM( PM_ARG_CAN_TRIGGER_REARVIEW ) )
