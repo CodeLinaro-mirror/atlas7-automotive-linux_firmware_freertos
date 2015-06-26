@@ -327,7 +327,9 @@ void __on_spram goto_power_saving_mode(int pm_level)
 	/* Reset Power ON Status Register */
 	pm_clear_wakeup_source(0xFFFFFFFF);
 
-	m3_sw_power_off();
+	if (pm_level == PM_HIBERNATION ||
+			pm_level == PM_DEEP_SLEEP)
+		m3_sw_power_off();
 }
 
 void __on_spram goto_power_reset_a7(void)
@@ -399,6 +401,7 @@ void __on_spram goto_power_reset_a7(void)
 void INT_IPC_TRGT2_INIT0_INTR2_Handler(void)
 {
 	volatile u32 reg;
+	u32 event;
 
 	/*
 	 * Disable System interrupts,
@@ -411,16 +414,17 @@ void INT_IPC_TRGT2_INIT0_INTR2_Handler(void)
 
 	/* read power management operation code */
 	reg = SOC_REG(PWRC_PM_IPC_OPCODE);
-	switch(reg & PM_IPC_CODE_MASK) {
+	event = reg & PM_IPC_CODE_MASK;
+
+	switch(event) {
 	case PM_HIBERNATION:
-		DebugMsg("Going to hibernation...\r\n");
-		goto_power_saving_mode(PM_HIBERNATION);
+	case PM_HIBERNATION_M3:
+	case PM_DEEP_SLEEP:
+	case PM_DEEP_SLEEP_M3:
+		DebugMsg("Going to power saving..%d\r\n", event);
+		goto_power_saving_mode(event);
 		break;
 
-	case PM_DEEP_SLEEP:
-		DebugMsg("Going to deep sleep...\r\n");
-		goto_power_saving_mode(PM_DEEP_SLEEP);
-		break;
 
 	case PM_RESET:
 		DebugMsg("Going to reset...\r\n");
