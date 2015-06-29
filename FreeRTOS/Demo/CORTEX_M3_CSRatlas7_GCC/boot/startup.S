@@ -20,8 +20,8 @@ Reset_Handler:
 
 .extern memset
 	#Use a temp SP to clear real stack
-	ldr r0, =_stack_top_addr
-	add r0, r0, #32
+	ldr r0, =_m3_spram_start_addr
+	add r0, r0, #64
 	ldr sp, [r0]
 
 	#Set parameters for memset, stack grows from high to low
