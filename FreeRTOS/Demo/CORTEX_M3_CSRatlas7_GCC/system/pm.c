@@ -301,7 +301,7 @@ void __on_spram goto_power_saving_mode(int pm_level)
 	/* save context for wake up */
 	MEM(PM_ARG_BOOT_ENTRY) = (ulong)&_m3_rom_start_addr;
 
-	if (pm_level == PM_DEEP_SLEEP) {
+	if (pm_level == PM_DEEP_SLEEP || pm_level == PM_DEEP_SLEEP_M3) {
 		/* make ddr enter self-reflesh */
 		clkc_set_ddrm_idle();
 		memc_set_sleep_state();
@@ -311,7 +311,7 @@ void __on_spram goto_power_saving_mode(int pm_level)
 
 	noc_clk_disconnect();
 
-	if (pm_level == PM_HIBERNATION)
+	if (pm_level == PM_HIBERNATION || pm_level == PM_HIBERNATION_M3)
 		start_psaving_and_hibernation();
 	else
 		start_psaving_and_deep_sleep();
