@@ -54,6 +54,26 @@ void gpio_set_direction_output(u32 gpio, u32 value)
 	xSemaphoreGive(s_gpio_mutex);
 }
 
+
+void __on_retain retain_gpio_set_direction_output(u32 gpio, u32 value)
+{
+	u32 ctrl_reg;
+	volatile u32 out_ctrl;
+
+	ctrl_reg = A7DA_GPIO_RTCM_CTRL(gpio);
+
+	out_ctrl = SOC_REG(ctrl_reg);
+	if (value)
+		out_ctrl |= A7DA_GPIO_CTL_DATAOUT_MASK;
+	else
+		out_ctrl &= ~A7DA_GPIO_CTL_DATAOUT_MASK;
+
+	out_ctrl &= ~A7DA_GPIO_CTL_INTR_EN_MASK;
+	out_ctrl |= A7DA_GPIO_CTL_OUT_EN_MASK;
+
+	SOC_REG(ctrl_reg) = out_ctrl;
+}
+
 u32 gpio_get_value(u32 gpio)
 {
 	volatile u32 val;

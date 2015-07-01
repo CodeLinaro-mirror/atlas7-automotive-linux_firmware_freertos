@@ -992,11 +992,9 @@ portCHAR __on_retain CAN_Resume(void)
 	UINT8  ucMode;
 	UINT32 uxPwrcCanStatus;
 
-	/*
-	gpio_set_direction_output(GPIO_RTC_0, 1);
-	gpio_set_direction_output(GPIO_RTC_2, 1);
-	retain_can_send();
-	*/
+	retain_gpio_set_direction_output(GPIO_RTC_0, 1);
+	retain_gpio_set_direction_output(GPIO_RTC_2, 1);
+
 	uxPwrcCanStatus = iobridge_register_read( A7DA_PWRC_RTC_CAN_CTRL );
 	if( PWRC_CAN_PRE_WAKEUP_MODE_M3PD & uxPwrcCanStatus )
 		return PM_WAKEUP_CANBUS_MODE_WAKEUP_A7;

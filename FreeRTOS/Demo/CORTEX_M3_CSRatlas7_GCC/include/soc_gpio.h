@@ -58,6 +58,7 @@
 /* Functions of GPIO operation */
 void gpio_set_direction_input(u32 gpio);
 void gpio_set_direction_output(u32 gpio, u32 value);
+void __on_retain retain_gpio_set_direction_output(u32 gpio, u32 value);
 void gpio_set_value(u32 gpio, u32 value);
 u32 gpio_get_value(u32 gpio);
 
