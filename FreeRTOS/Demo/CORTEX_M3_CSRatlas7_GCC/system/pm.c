@@ -63,7 +63,7 @@ void __on_retain vNoOsDelayTicks(u32 uxTicks)
 #define RESET_LATCH_STANDALONE	0x00BA
 int __on_retain pm_check_boot_mode(void)
 {
-	u32 val;
+	volatile uint32_t val;
 	val = SOC_REG(PWRC_RESET_LATCH_REG);
 	/* The Reset Latch is invalid, treat as dependent mode */
 	if (val & BIT4)
@@ -73,7 +73,9 @@ int __on_retain pm_check_boot_mode(void)
 
 int __on_retain pm_check_wakeup_source(void)
 {
-	u32 val = iobridge_register_read(A7DA_PWRC_PON_STATUS);
+	volatile uint32_t val;
+
+	val = iobridge_register_read(A7DA_PWRC_PON_STATUS);
 
 	if (val & PWRC_PON_CAN_BOOT)
 		return PM_WAKE_CAN;
