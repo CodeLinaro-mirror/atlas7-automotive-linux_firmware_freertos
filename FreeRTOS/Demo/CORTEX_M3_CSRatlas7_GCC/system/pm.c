@@ -37,6 +37,28 @@
 
 extern unsigned long _m3_rom_start_addr;
 
+#define configSYSTICK_CLOCK_HZ			configCPU_CLOCK_HZ
+#define portNVIC_SYSTICK_CTRL_REG		( * ( ( volatile uint32_t * ) 0xe000e010 ) )
+#define portNVIC_SYSTICK_LOAD_REG		( * ( ( volatile uint32_t * ) 0xe000e014 ) )
+#define portNVIC_SYSTICK_CURRENT_VALUE_REG	( * ( ( volatile uint32_t * ) 0xe000e018 ) )
+#define portNVIC_SYSTICK_ENABLE_BIT		( 1UL << 0UL )
+#define portNVIC_SYSTICK_COUNT_FLAG_BIT		( 1UL << 16UL )
+#define portNVIC_SYSTICK_CLK_BIT		( 1UL << 2UL )
+
+void __on_retain vNoOsDelayTicks(u32 uxTicks)
+{
+	u32 uxIdx;
+
+	for ( uxIdx = 0; uxIdx < uxTicks; uxIdx++ )
+	{
+		portNVIC_SYSTICK_LOAD_REG = ( configSYSTICK_CLOCK_HZ / configTICK_RATE_HZ ) - 1UL;
+		portNVIC_SYSTICK_CTRL_REG = ( portNVIC_SYSTICK_CLK_BIT | portNVIC_SYSTICK_ENABLE_BIT );
+		while ( !( portNVIC_SYSTICK_CTRL_REG & portNVIC_SYSTICK_COUNT_FLAG_BIT ) ) {} ;
+		portNVIC_SYSTICK_CTRL_REG = 0;
+	}
+}
+
+
 #define RESET_LATCH_FLAG	0x3C1A
 #define RESET_LATCH_STANDALONE	0x00BA
 int __on_retain pm_check_boot_mode(void)
