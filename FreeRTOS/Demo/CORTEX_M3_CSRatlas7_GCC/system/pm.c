@@ -279,18 +279,6 @@ static void __on_spram start_psaving_and_deep_sleep(void)
 
 void __on_spram goto_power_saving_mode(int pm_level)
 {
-	/*
-	 * If current context is running in Process Mode,
-	 * the SP link to the SP_PROCESS, this STACK is
-	 * allocated from HEAP, it maybe in DDRAM, so we
-	 * have to Switch SP to SP_MAIN, Because SP_MAIN
-	 * link to SPRAM.
-	 *
-	 * We never return from this function, so we drop
-	 * all data in STACK.
-	 */
-	asm volatile("ldr sp, =_stack_top_addr");
-
 #ifdef CONFIG_ENABLE_CANBUS_DEMO
 	CAN_FILTEROBJECT Filter;
 
