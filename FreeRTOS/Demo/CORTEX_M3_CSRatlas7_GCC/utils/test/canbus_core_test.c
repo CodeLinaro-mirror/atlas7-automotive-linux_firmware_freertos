@@ -254,8 +254,8 @@ static portBASE_TYPE prvCanBusCoreDebugmodeCommand( char *pcWriteBuffer, size_t 
 	default:
 		DebugMsg( "can not support such type.\r\n" );
 	}
-	CAN_Stop( uxPort );
-	CAN_Start( uxPort, uxModeCmd );
+	xCanStop( uxPort );
+	xCanStart( uxPort, uxModeCmd );
 
 	return 0;
 }
@@ -331,7 +331,7 @@ static portBASE_TYPE prvCanBusCoreDebugTranCommand( char *pcWriteBuffer, size_t 
 	if( port > CAN_PORT1 )
 		port = CAN_PORT1;
 
-	ret = CAN_Send( port, &packet, 2, CAN_SEND_NORMAL );
+	ret = xCanSend( port, &packet, 2, CAN_SEND_NORMAL );
 
 	if ( CAN_OK != ret )
 		DebugMsg("send failed, ret is 0x%x \r\n", ret);

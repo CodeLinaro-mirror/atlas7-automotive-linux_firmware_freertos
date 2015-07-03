@@ -66,13 +66,13 @@ static void canbus_0_error_detect_test_arb( int ide )
 		DebugMsg("can 1 dlc(%d) data(0x%x) (0x%x) \r\n",
 			packet1.dlc, packet1.dataHigh, packet1.dataLow);
 
-		ret = CAN_ArbTestFunction( &packet0, &packet1, CAN_ERROR_TEST_ARB_BUF_NUM, CAN_SEND_NORMAL );
+		ret = xCanArbTestFunction( &packet0, &packet1, CAN_ERROR_TEST_ARB_BUF_NUM, CAN_SEND_NORMAL );
 		if ( CAN_OK != ret)
 		{
 			DebugMsg("send failed, ret is 0x%x \r\n", ret);
-			if(CAN_OK != CAN_AbortTxBufferN( CAN_PORT0, CAN_ERROR_TEST_ARB_BUF_NUM ) )
+			if(CAN_OK != xCanAbortTxBufferN( CAN_PORT0, CAN_ERROR_TEST_ARB_BUF_NUM ) )
 				DebugMsg("abort tx message failed \r\n");
-			if(CAN_OK != CAN_AbortTxBufferN( CAN_PORT1, CAN_ERROR_TEST_ARB_BUF_NUM ) )
+			if(CAN_OK != xCanAbortTxBufferN( CAN_PORT1, CAN_ERROR_TEST_ARB_BUF_NUM ) )
 				DebugMsg("abort tx message failed \r\n");
 		}
 		DebugMsg("test time(%d) \r\n", i);
@@ -111,13 +111,13 @@ static void canbus_1_error_detect_test_arb( int ide )
 		DebugMsg("can 1 id(0x%x) \r\n", packet1.id);
 		DebugMsg("can 1 dlc(%d) data(0x%x) (0x%x) \r\n",packet1.dlc, packet1.dataHigh, packet1.dataLow);
 
-		ret = CAN_ArbTestFunction( &packet0, &packet1, CAN_ERROR_TEST_ARB_BUF_NUM, CAN_SEND_NORMAL );
+		ret = xCanArbTestFunction( &packet0, &packet1, CAN_ERROR_TEST_ARB_BUF_NUM, CAN_SEND_NORMAL );
 		if ( CAN_OK != ret)
 		{
 			DebugMsg("send failed, ret is 0x%x \r\n", ret);
-			if( CAN_OK != CAN_AbortTxBufferN( CAN_PORT0, CAN_ERROR_TEST_ARB_BUF_NUM ) )
+			if( CAN_OK != xCanAbortTxBufferN( CAN_PORT0, CAN_ERROR_TEST_ARB_BUF_NUM ) )
 				DebugMsg("abort tx message failed \r\n");
-			if( CAN_OK != CAN_AbortTxBufferN( CAN_PORT1, CAN_ERROR_TEST_ARB_BUF_NUM ) )
+			if( CAN_OK != xCanAbortTxBufferN( CAN_PORT1, CAN_ERROR_TEST_ARB_BUF_NUM ) )
 				DebugMsg("abort tx message failed \r\n");
 		}
 		DebugMsg("test time(%d) \r\n", i);
@@ -185,7 +185,7 @@ static void canbus_0_error_detect_test_sst( int ide )
 		packet1.dataHigh = rand_ul();
 		packet1.dataLow = rand_ul();
 
-		ret = CAN_ArbTestFunction( &packet0, &packet1, CAN_ERROR_TEST_SST_BUF_NUM, CAN_SEND_SST );
+		ret = xCanArbTestFunction( &packet0, &packet1, CAN_ERROR_TEST_SST_BUF_NUM, CAN_SEND_SST );
 		if ( CAN_OK != ret)
 			DebugMsg("send failed, ret is 0x%x \r\n", ret);
 		DebugMsg("test time(%d) \r\n", i);
@@ -220,7 +220,7 @@ static void canbus_1_error_detect_test_sst( int ide )
 		packet1.dataHigh = rand_ul();
 		packet1.dataLow = rand_ul();
 
-		ret = CAN_ArbTestFunction( &packet0, &packet1, CAN_ERROR_TEST_SST_BUF_NUM, CAN_SEND_SST );
+		ret = xCanArbTestFunction( &packet0, &packet1, CAN_ERROR_TEST_SST_BUF_NUM, CAN_SEND_SST );
 		if ( CAN_OK != ret)
 			DebugMsg("send failed, ret is 0x%x \r\n", ret);
 		DebugMsg("test time(%d) \r\n", i);
@@ -270,7 +270,7 @@ static void canbus_core_test_overload_detect_rx( void* pvPort )
 	Filter.amcr_d.mask = 0xffff;
 	Filter.amcr_d.code = 0;
 
-	xQueueHandle queue = CAN_ReceiveQueueCreate( port, &Filter, CAN_ERROR_TEST_OVER_LOAD_BUF_NUM, 1);
+	xQueueHandle queue = xCanReceiveQueueCreate( port, &Filter, CAN_ERROR_TEST_OVER_LOAD_BUF_NUM, 1);
 	if(queue == NULL)
 	{
 		DebugMsg( "receive function create queue failed.\r\n" );
@@ -299,7 +299,7 @@ static void canbus_core_test_overload_detect_tx( void* pvPort )
 		packet.dlc = rand_ul()%9;
 		packet.dataHigh = rand_ul();
 		packet.dataLow = rand_ul();
-		ret = CAN_Send( port, &packet, CAN_ERROR_TEST_OVER_LOAD_BUF_NUM, CAN_SEND_NORMAL );
+		ret = xCanSend( port, &packet, CAN_ERROR_TEST_OVER_LOAD_BUF_NUM, CAN_SEND_NORMAL );
 		if ( CAN_OK != ret)
 			DebugMsg("send failed, ret is 0x%x \r\n", ret);
 	}
@@ -384,10 +384,10 @@ void canbus_core_test_error_detect_stop( void )
 		xCan1SWOverloadTxTask = NULL;
 	}
 
-	CAN_Stop( CAN_PORT0 );
-	CAN_Stop( CAN_PORT1 );
+	xCanStop( CAN_PORT0 );
+	xCanStop( CAN_PORT1 );
 
-	CAN_Deinit( CAN_PORT0 );
-	CAN_Deinit( CAN_PORT1 );
+	xCanDeinit( CAN_PORT0 );
+	xCanDeinit( CAN_PORT1 );
 
 }

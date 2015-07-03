@@ -91,7 +91,7 @@ canbus_basic_rtr_test( int rx_port,
 	Filter.amcr_d.mask = 0xffff;
 	Filter.amcr_d.code = 0;
 
-	CAN_ReceiveQueueReConfig( rx_port, &Filter, buf_num );
+	xCanReceiveQueueReConfig( rx_port, &Filter, buf_num );
 
 	DebugMsg( "start rtr test>>>>>>>>\r\n" );
 	for( i = 0; i < CAN_BASIC_TEST_NUM; i++ )
@@ -106,7 +106,7 @@ canbus_basic_rtr_test( int rx_port,
 			tx_packet.rtr = 1;
 			tx_packet.dlc = rand_ul()%9;
 			tx_packet.dataHigh = tx_packet.dataLow = 0;
-			CAN_Send( tx_port, &tx_packet, buf_num, CAN_SEND_NORMAL );
+			xCanSend( tx_port, &tx_packet, buf_num, CAN_SEND_NORMAL );
 
 			rx_packet.dlc = 0;
 			rx_packet.rtr = 0;
@@ -146,7 +146,7 @@ canbus_basic_filter_ide_test( int rx_port,
 	for( f_ide = 0; f_ide < 2; f_ide++ )
 	{
 		Filter.acr.ide = f_ide;
-		CAN_ReceiveQueueReConfig( rx_port, &Filter, buf_num );
+		xCanReceiveQueueReConfig( rx_port, &Filter, buf_num );
 
 		for( tx_ide = 0; tx_ide < 2; tx_ide++ )
 		{
@@ -163,7 +163,7 @@ canbus_basic_filter_ide_test( int rx_port,
 				tx_packet.rtr = 0;
 				tx_packet.dataHigh = rand_ul();
 				tx_packet.dataLow = rand_ul();
-				CAN_Send( tx_port, &tx_packet, buf_num, CAN_SEND_SST);
+				xCanSend( tx_port, &tx_packet, buf_num, CAN_SEND_SST);
 
 				rx_packet.dlc = 0;
 				rx_packet.rtr = 0;
@@ -217,7 +217,7 @@ canbus_basic_filter_rtr_test( int rx_port,
 	for( f_rtr = 0; f_rtr < 2; f_rtr++ )
 	{
 		Filter.acr.rtr = f_rtr;
-		CAN_ReceiveQueueReConfig( rx_port, &Filter, buf_num );
+		xCanReceiveQueueReConfig( rx_port, &Filter, buf_num );
 
 		for( tx_rtr = 0; tx_rtr < 2; tx_rtr++ )
 		{
@@ -233,7 +233,7 @@ canbus_basic_filter_rtr_test( int rx_port,
 				if( tx_packet.id > CAN_BUS_TEST_NORMAL_ID_MAX )
 					tx_packet.ide = 1;
 
-				CAN_Send( tx_port, &tx_packet, buf_num, CAN_SEND_SST);
+				xCanSend( tx_port, &tx_packet, buf_num, CAN_SEND_SST);
 
 				rx_packet.dlc = 0;
 				rx_packet.rtr = 0;
@@ -303,7 +303,7 @@ canbus_basic_filter_id_test( int rx_port,
 		else
 			Filter.acr.normal_id = id;
 
-		CAN_ReceiveQueueReConfig( rx_port, &Filter, buf_num );
+		xCanReceiveQueueReConfig( rx_port, &Filter, buf_num );
 
 		for( j = 0; j < 10; j++)
 		{
@@ -318,7 +318,7 @@ canbus_basic_filter_id_test( int rx_port,
 
 			if( tx_packet.id > 0x7ff )
 				tx_packet.ide = 1;
-			CAN_Send( tx_port, &tx_packet, buf_num, CAN_SEND_SST);
+			xCanSend( tx_port, &tx_packet, buf_num, CAN_SEND_SST);
 
 			rx_packet.dlc = 0;
 			rx_packet.rtr = 0;
@@ -367,7 +367,7 @@ canbus_basic_filter_data_test( int rx_port,
 	{
 		Filter.amcr_d.code = rand_ul()%0x10000;
 
-		CAN_ReceiveQueueReConfig( rx_port, &Filter, buf_num );
+		xCanReceiveQueueReConfig( rx_port, &Filter, buf_num );
 
 		for( j = 0; j < 10; j++)
 		{
@@ -387,7 +387,7 @@ canbus_basic_filter_data_test( int rx_port,
 				tx_packet.dataHigh = (Filter.amcr_d.code<<16) | (rand_ul() & 0x0000ffff);
 			if( 0 != j % 2)
 				tx_packet.dataHigh = ~tx_packet.dataHigh;
-			CAN_Send( tx_port, &tx_packet, buf_num, CAN_SEND_SST);
+			xCanSend( tx_port, &tx_packet, buf_num, CAN_SEND_SST);
 
 			rx_packet.dlc = 0;
 			rx_packet.rtr = 0;
@@ -462,7 +462,7 @@ canbus_basic_data_test( int rx_port,
 	Filter.amcr_d.mask = 0xffff;
 	Filter.amcr_d.code = 0;
 
-	CAN_ReceiveQueueReConfig( rx_port, &Filter, buf_num );
+	xCanReceiveQueueReConfig( rx_port, &Filter, buf_num );
 
 	DebugMsg( "start data test >>>>>>>\r\n");
 	for( i = 0; i < CAN_BASIC_TEST_NUM; i++)
@@ -484,7 +484,7 @@ canbus_basic_data_test( int rx_port,
 					tx_packet[buf_num].dataHigh = rand_ul();
 					tx_packet[buf_num].dataLow = rand_ul();
 					tx_packet[buf_num].rtr = 0;
-					CAN_Send( tx_port, &tx_packet[buf_num], buf_num, CAN_SEND_NORMAL);
+					xCanSend( tx_port, &tx_packet[buf_num], buf_num, CAN_SEND_NORMAL);
 
 					rx_packet[buf_num].dlc = 0;
 					rx_packet[buf_num].rtr = 0;
@@ -499,7 +499,7 @@ canbus_basic_data_test( int rx_port,
 				}
 				else
 				{
-					CAN_Stop( tx_port );
+					xCanStop( tx_port );
 					for( j = 0; j < g_rx_basic_can_mb; j++ )
 					{
 						if(0 == ide)
@@ -512,10 +512,10 @@ canbus_basic_data_test( int rx_port,
 						tx_packet[j].dataHigh = rand_ul();
 						tx_packet[j].dataLow = rand_ul();
 						tx_packet[j].rtr = 0;
-						CAN_Send( tx_port, &tx_packet[j], buf_num, CAN_SEND_NORMAL);
+						xCanSend( tx_port, &tx_packet[j], buf_num, CAN_SEND_NORMAL);
 						//DebugMsg( "send data %d\r\n", j );
 					}
-					CAN_Start( tx_port, CANOP_MODE_NORMAL );
+					xCanStart( tx_port, CANOP_MODE_NORMAL );
 					if( CAN_PORT0 == rx_port )
 					{
 						NVIC_DisableIRQ(INT_CBUS0_IRQn);

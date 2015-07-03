@@ -164,55 +164,55 @@ typedef struct _CAN_HANDLE
 
 
 // Implementations (API)
-portCHAR CAN_Init( UINT8 ucPort, UINT32 uxBitRate,
+INT32 xCanInit( UINT8 ucPort, UINT32 uxBitRate,
 			PCAN_CONFIG_REG pxCanConfig,
 			UINT8 uxBasicCanRxMb,
 			UINT8 uxBasicCanTxMb );
 
-portCHAR CAN_Deinit( UINT8 ucPort );
+INT32 xCanDeinit( UINT8 ucPort );
 
-portCHAR CAN_Start( UINT8 ucPort, UINT32 uxWorkMode );
+INT32 xCanStart( UINT8 ucPort, UINT32 uxWorkMode );
 
-portCHAR CAN_Stop( UINT8 ucPort );
+INT32 xCanStop( UINT8 ucPort );
 
-portCHAR CAN_ReConfigCoreInRunning( UINT8 ucPort, UINT32 uxCfg );
+INT32 xCanReConfigCoreInRunning( UINT8 ucPort, UINT32 uxCfg );
 
-xQueueHandle CAN_ReceiveQueueCreate( UINT8 ucPort,
+xQueueHandle xCanReceiveQueueCreate( UINT8 ucPort,
 				PCAN_FILTEROBJECT pxFilter,
 				UINT8 ucN,
 				portBASE_TYPE uxQueueLength );
 
-portCHAR CAN_ReceiveQueueReConfig( UINT8 ucPort,
+INT32 xCanReceiveQueueReConfig( UINT8 ucPort,
 				PCAN_FILTEROBJECT pxFilter,
 				UINT8 ucN);
 
-portCHAR CAN_StopReceiveQueue( UINT8 ucPort, UINT8 ucN );
+INT32 xCanStopReceiveQueue( UINT8 ucPort, UINT8 ucN );
 
-portCHAR CAN_DeleteReceiveQueue( UINT8 ucPort, UINT8 ucN );
+INT32 xCanDeleteReceiveQueue( UINT8 ucPort, UINT8 ucN );
 
-portCHAR CAN_Send( UINT8 ucPort, PCAN_MSGOBJECT pxMsg, UINT8 ucN, UINT32 uxBsst);
+INT32 xCanSend( UINT8 ucPort, PCAN_MSGOBJECT pxMsg, UINT8 ucN, UINT32 uxBsst);
 
-portCHAR CAN_AbortTxBufferN( UINT8 ucPort, UINT8 ucN);
+INT32 xCanAbortTxBufferN( UINT8 ucPort, UINT8 ucN);
 
-portCHAR CAN_RTRMessageNCreate( UINT8 ucPort,
+INT32 xCanRTRMessageNCreate( UINT8 ucPort,
 				PCAN_MSGOBJECT pxMsg,
 				PCAN_FILTEROBJECT pxFilter,
 				UINT8 ucN );
 
-portCHAR CAN_SetRTRMessageN( UINT8 ucPort, PCAN_MSGOBJECT pxMsg, UINT8 ucN);
+INT32 xCanSetRTRMessageN( UINT8 ucPort, PCAN_MSGOBJECT pxMsg, UINT8 ucN);
 
-portCHAR CAN_RTRMessageAbortN( UINT8 ucPort, UINT8 ucN );
+INT32 xCanRTRMessageAbortN( UINT8 ucPort, UINT8 ucN );
 
-portCHAR CAN_RTRMessageNDelete( UINT8 ucPort, UINT8 ucN );
+INT32 xCanRTRMessageNDelete( UINT8 ucPort, UINT8 ucN );
 
-portCHAR CAN_ArbTestFunction( PCAN_MSGOBJECT pxMsg0, PCAN_MSGOBJECT pxMsg1,
+INT32 xCanArbTestFunction( PCAN_MSGOBJECT pxMsg0, PCAN_MSGOBJECT pxMsg1,
 				UINT32 ucN, UINT32 uxBsst );
 
-portCHAR CAN_Suspend( UINT8 ucPort, PCAN_FILTEROBJECT pxFilter, UINT8 ucN );
+INT32 xCanSuspend( UINT8 ucPort, PCAN_FILTEROBJECT pxFilter, UINT8 ucN );
 
-void __on_retain retain_can_send( int data );
+void __on_retain vCanRetainSend( UINT32 data );
 
-portCHAR __on_retain CAN_Resume(void);
+UINT32 __on_retain xCanResume( void );
 
 void vCanbusInitialize( UINT8 ucPort, UINT32 uxCanClk );
 

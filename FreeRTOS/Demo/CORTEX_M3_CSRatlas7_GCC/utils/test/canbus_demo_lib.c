@@ -63,9 +63,9 @@ void canbus_demo_stop( void )
 		xCan1ReceiveTask = NULL;
 	}
 
-	CAN_Stop( CAN_PORT0 );
-	CAN_Stop( CAN_PORT1 );
+	xCanStop( CAN_PORT0 );
+	xCanStop( CAN_PORT1 );
 
-	CAN_Deinit( CAN_PORT0 );
-	CAN_Deinit( CAN_PORT1 );
+	xCanDeinit( CAN_PORT0 );
+	xCanDeinit( CAN_PORT1 );
 }

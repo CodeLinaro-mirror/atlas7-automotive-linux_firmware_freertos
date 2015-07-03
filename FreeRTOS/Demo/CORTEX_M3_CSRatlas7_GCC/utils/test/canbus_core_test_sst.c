@@ -45,7 +45,7 @@ static bool canbus_sst_buffer_test( int port )
 			if( tx_packet.id > CAN_BUS_TEST_NORMAL_ID_MAX )
 				tx_packet.id = 1;
 
-			ret = CAN_Send( port, &tx_packet, buf_num, CAN_SEND_SST );
+			ret = xCanSend( port, &tx_packet, buf_num, CAN_SEND_SST );
 			if ( CANmod3_OK != ret)
 			{
 				DebugMsg("send failed, ret is 0x%x \r\n", ret);
@@ -91,10 +91,10 @@ void canbus_core_test_sst_stop( void )
 		xCanSSTTask = NULL;
 	}
 
-	CAN_Stop( CAN_PORT0 );
-	CAN_Stop( CAN_PORT1 );
+	xCanStop( CAN_PORT0 );
+	xCanStop( CAN_PORT1 );
 
-	CAN_Deinit( CAN_PORT0 );
-	CAN_Deinit( CAN_PORT1 );
+	xCanDeinit( CAN_PORT0 );
+	xCanDeinit( CAN_PORT1 );
 
 }

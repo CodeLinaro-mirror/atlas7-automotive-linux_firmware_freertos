@@ -229,7 +229,7 @@ void __on_retain wake_up_entry(void)
 		pm_clear_wakeup_source(PWRC_PON_CAN_BOOT);
 
 		/* Call CAN wakeup handler */
-		cret = CAN_Resume();
+		cret = xCanResume();
 
 		/* Noting todo, back to sleep */
 		if (cret == PM_WAKEUP_CANBUS_MODE_GOTO_SLEEP) {
@@ -287,7 +287,7 @@ void __on_spram goto_power_saving_mode(int pm_level)
 	Filter.amcr_d.mask = 0xffff;
 	Filter.amcr_d.code = 0;
 
-	CAN_Suspend( CAN_PORT0, &Filter, 0 );
+	xCanSuspend( CAN_PORT0, &Filter, 0 );
 #endif
 	/* save context for wake up */
 	MEM(PM_ARG_BOOT_ENTRY) = (ulong)&_m3_rom_start_addr;

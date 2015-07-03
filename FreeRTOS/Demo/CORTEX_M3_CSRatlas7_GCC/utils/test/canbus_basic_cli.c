@@ -96,7 +96,7 @@ static portBASE_TYPE prvCanBusTranMesCommand( char *pcWriteBuffer, size_t xWrite
 	if( uxPort > CAN_PORT1 )
 		uxPort = CAN_PORT1;
 
-	ret = CAN_Send( uxPort, &packet, 31, CAN_SEND_NORMAL );
+	ret = xCanSend( uxPort, &packet, 31, CAN_SEND_NORMAL );
 
 	if ( CAN_OK != ret)
 		DebugMsg("send failed, ret is 0x%x \r\n", ret);
@@ -119,7 +119,7 @@ static portBASE_TYPE prvCanBusEnablePortCommand( char *pcWriteBuffer, size_t xWr
 
 	DebugMsg( "can enable port is %d\r\n", uxPort );
 
-	CAN_Start( uxPort, CANOP_MODE_NORMAL );
+	xCanStart( uxPort, CANOP_MODE_NORMAL );
 
 	return 0;
 }
@@ -139,7 +139,7 @@ static portBASE_TYPE prvCanBusDisablePortCommand( char *pcWriteBuffer, size_t xW
 
 	DebugMsg( "can disable port is %d\r\n", uxPort );
 
-	CAN_Stop( uxPort );
+	xCanStop( uxPort );
 
 	return 0;
 }

@@ -57,10 +57,10 @@ canbus_basic_cfg_test( int rx_port,
 			DebugMsg( "work mode is %s\r\n", ((0 == j)?"Big":"Little"));
 
 			if( configCPU_CLOCK_HZ == 192000000 )
-				CAN_ReConfigCoreInRunning( CAN_PORT0, cfg | can1_clk[i] | CAN_AUTO_RESTART );
+				xCanReConfigCoreInRunning( CAN_PORT0, cfg | can1_clk[i] | CAN_AUTO_RESTART );
 			else
-				CAN_ReConfigCoreInRunning( CAN_PORT0, cfg | can0_clk[i] | CAN_AUTO_RESTART );
-			CAN_ReConfigCoreInRunning( CAN_PORT1, cfg | can1_clk[i] | CAN_AUTO_RESTART );
+				xCanReConfigCoreInRunning( CAN_PORT0, cfg | can0_clk[i] | CAN_AUTO_RESTART );
+			xCanReConfigCoreInRunning( CAN_PORT1, cfg | can1_clk[i] | CAN_AUTO_RESTART );
 
 			if( false == canbus_basic_data_test( rx_port, queue, tx_port, buf_num, j ))
 			{
@@ -95,7 +95,7 @@ static int canbus_basic_buffer_test( int rx_port, int tx_port )
 		Filter.amcr_d.mask = 0xffff;
 		Filter.amcr_d.code = 0;
 		DebugMsg( "buffer number is %d\r\n", num);
-		queue = CAN_ReceiveQueueCreate( rx_port, &Filter, num, 4);
+		queue = xCanReceiveQueueCreate( rx_port, &Filter, num, 4);
 		if( NULL == queue )
 		{
 			DebugMsg( "create queue failed.\r\n");
@@ -103,7 +103,7 @@ static int canbus_basic_buffer_test( int rx_port, int tx_port )
 		}
 		if( false == canbus_basic_cfg_test( rx_port, queue, tx_port, num ))
 			return false;
-		CAN_DeleteReceiveQueue(rx_port, num);
+		xCanDeleteReceiveQueue(rx_port, num);
 	}
 	return true;
 }
@@ -144,10 +144,10 @@ void canbus_core_test_basic_stop( void )
 		xCanSWBasicTestTask = NULL;
 	}
 
-	CAN_Stop( CAN_PORT0 );
-	CAN_Stop( CAN_PORT1 );
+	xCanStop( CAN_PORT0 );
+	xCanStop( CAN_PORT1 );
 
-	CAN_Deinit( CAN_PORT0 );
-	CAN_Deinit( CAN_PORT1 );
+	xCanDeinit( CAN_PORT0 );
+	xCanDeinit( CAN_PORT1 );
 
 }

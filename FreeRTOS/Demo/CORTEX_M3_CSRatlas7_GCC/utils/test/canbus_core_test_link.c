@@ -52,10 +52,10 @@ canbus_link_cfg_test( int rx_port,
 			DebugMsg( "baudrate is %s\r\n", baud[i] );
 			DebugMsg( "work mode is %s\r\n", ((0 == j)?"Big":"Little"));
 			if( configCPU_CLOCK_HZ == 192000000 )
-				CAN_ReConfigCoreInRunning( CAN_PORT0, cfg | can1_clk[i] | CAN_AUTO_RESTART );
+				xCanReConfigCoreInRunning( CAN_PORT0, cfg | can1_clk[i] | CAN_AUTO_RESTART );
 			else
-				CAN_ReConfigCoreInRunning( CAN_PORT0, cfg | can0_clk[i] | CAN_AUTO_RESTART );
-			CAN_ReConfigCoreInRunning( CAN_PORT1, cfg | can1_clk[i] | CAN_AUTO_RESTART );
+				xCanReConfigCoreInRunning( CAN_PORT0, cfg | can0_clk[i] | CAN_AUTO_RESTART );
+			xCanReConfigCoreInRunning( CAN_PORT1, cfg | can1_clk[i] | CAN_AUTO_RESTART );
 
 			if( false == canbus_basic_data_test( rx_port, queue, tx_port, buf_num, j ))
 			{
@@ -86,7 +86,7 @@ static bool canbus_link_buffer_test( int rx_port, int tx_port )
 	Filter.acr.l = 0;
 	Filter.amcr_d.mask = 0xffff;
 	Filter.amcr_d.code = 0;
-	queue = CAN_ReceiveQueueCreate( rx_port, &Filter, 31, 32 );
+	queue = xCanReceiveQueueCreate( rx_port, &Filter, 31, 32 );
 
 	if( NULL == queue )
 	{
@@ -120,15 +120,15 @@ bool canbus_core_test_link_start( int basic_can_num )
 {
 	g_rx_basic_can_mb = basic_can_num;
 
-	CAN_Init( CAN_PORT0, CAN_SPEED_48M_125K | CAN_AUTO_RESTART | CAN_BIG_ENDIAN,
+	xCanInit( CAN_PORT0, CAN_SPEED_48M_125K | CAN_AUTO_RESTART | CAN_BIG_ENDIAN,
 				(PCAN_CONFIG_REG)0, basic_can_num, 0 );
 
-	CAN_Init( CAN_PORT1, CAN_SPEED_48M_125K | CAN_AUTO_RESTART | CAN_BIG_ENDIAN,
+	xCanInit( CAN_PORT1, CAN_SPEED_48M_125K | CAN_AUTO_RESTART | CAN_BIG_ENDIAN,
 				(PCAN_CONFIG_REG)0, basic_can_num, 0 );
 
-	CAN_Start( CAN_PORT0, CANOP_MODE_NORMAL );
+	xCanStart( CAN_PORT0, CANOP_MODE_NORMAL );
 
-	CAN_Start( CAN_PORT1, CANOP_MODE_NORMAL );
+	xCanStart( CAN_PORT1, CANOP_MODE_NORMAL );
 
 	if( !xCanSWLinkTask )
 		xTaskCreate( canbus_link_test, 0, configMINIMAL_STACK_SIZE + 256,
@@ -146,10 +146,10 @@ void canbus_core_test_link_stop( void )
 		xCanSWLinkTask = NULL;
 	}
 
-	CAN_Stop( CAN_PORT0 );
-	CAN_Stop( CAN_PORT1 );
+	xCanStop( CAN_PORT0 );
+	xCanStop( CAN_PORT1 );
 
-	CAN_Deinit( CAN_PORT0 );
-	CAN_Deinit( CAN_PORT1 );
+	xCanDeinit( CAN_PORT0 );
+	xCanDeinit( CAN_PORT1 );
 
 }

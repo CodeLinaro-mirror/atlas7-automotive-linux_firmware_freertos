@@ -46,7 +46,7 @@ void receive_function( void* pvPort )
 	Filter.amcr_d.mask = 0xffff;
 	Filter.amcr_d.code = 0;
 
-	xQueueHandle queue = CAN_ReceiveQueueCreate( port, &Filter, 31, 32 );
+	xQueueHandle queue = xCanReceiveQueueCreate( port, &Filter, 31, 32 );
 	if(queue == NULL)
 	{
 		DebugMsg( "receive function create queue failed.\r\n" );
@@ -68,14 +68,14 @@ void receive_function( void* pvPort )
 
 void canbus_test_init( int can0_clk, int can1_clk )
 {
-	CAN_Init( CAN_PORT0, can0_clk | CAN_AUTO_RESTART | CAN_BIG_ENDIAN,
+	xCanInit( CAN_PORT0, can0_clk | CAN_AUTO_RESTART | CAN_BIG_ENDIAN,
 				(PCAN_CONFIG_REG)0, 0, 0 );
 
-	CAN_Init( CAN_PORT1, can1_clk | CAN_AUTO_RESTART | CAN_BIG_ENDIAN,
+	xCanInit( CAN_PORT1, can1_clk | CAN_AUTO_RESTART | CAN_BIG_ENDIAN,
 				(PCAN_CONFIG_REG)0, 0, 0 );
 
-	CAN_Start( CAN_PORT0, CANOP_MODE_NORMAL );
+	xCanStart( CAN_PORT0, CANOP_MODE_NORMAL );
 
-	CAN_Start( CAN_PORT1, CANOP_MODE_NORMAL );
+	xCanStart( CAN_PORT1, CANOP_MODE_NORMAL );
 }
 
