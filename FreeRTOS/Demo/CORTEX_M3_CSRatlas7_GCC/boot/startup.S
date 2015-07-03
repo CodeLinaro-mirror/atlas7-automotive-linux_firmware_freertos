@@ -18,16 +18,12 @@
 Reset_Handler:
 	.global Reset_Handler
 
-.extern memset
 	#Use a temp SP to clear real stack
-	ldr r0, =_m3_spram_start_addr
-	add r0, r0, #64
-	ldr sp, [r0]
+	ldr sp, =_stack_top_addr_temp
 
+.extern memset
 	#Set parameters for memset, stack grows from high to low
-	ldr r0, =_stack_top_addr
-	ldr r1, =_m3_stack_size
-	sub r0, r0, r1
+	ldr r0, =_stack_bottom_addr
 	ldr r1, =0x0
 	ldr r2, =_m3_stack_size
 	blx memset

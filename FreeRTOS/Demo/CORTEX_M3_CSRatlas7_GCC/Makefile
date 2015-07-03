@@ -39,17 +39,15 @@ include build/main.mk
 
 ifeq (${M3_TEST_ENABLE}, yes)
 	CFLAGS+=-D __M3_TEST_ENABLE__
-	LD_POSTFIX=_test
 endif
 
 ifeq (${M3_MODE}, independent)
 	CFLAGS+=-D __M3_INDEPENDENT__
-	SCATTER_RTOSDemo=m3_independent${LD_POSTFIX}.ld
-else
-	SCATTER_RTOSDemo=m3_dependent${LD_POSTFIX}.ld
 endif
 
 CFLAGS+=${INC_DIR}
+
+SCATTER_RTOSDemo=CM3_CSRatlas7${M3_MODE}.lds
 
 #
 # The default rule, which causes init to be built.
