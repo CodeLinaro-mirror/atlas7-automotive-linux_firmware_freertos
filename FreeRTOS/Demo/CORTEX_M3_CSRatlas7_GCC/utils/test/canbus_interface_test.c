@@ -26,203 +26,201 @@
 #include "canbus_test_lib.h"
 #include "canbus_interface_test_lib.h"
 
-enum {
-	CAN_CLK_125k = 0,
-	CAN_CLK_1M,
-};
-static portBASE_TYPE prvCanBusHFTestInitCommand( char *pcWriteBuffer, size_t xWriteBufferLen, const char *pcCommandString )
+static portBASE_TYPE prvCanBusHFTestInitCommand( char *pcWriteBuffer,
+		size_t xWriteBufferLen, const char *pcCommandString )
 {
 	char *pcParameter1, *pcParameter2;
 	BaseType_t xParameter1StringLength, xParameter2StringLength;
-	uint32_t en = 0;
-	uint32_t clk = 0;
+	uint32_t uxEn = 0;
+	uint32_t uxClk = 0;
 
 	pcParameter1 = ( char * )FreeRTOS_CLIGetParameter( pcCommandString, 1, &xParameter1StringLength );
 	pcParameter2 = ( char * )FreeRTOS_CLIGetParameter( pcCommandString, 2, &xParameter2StringLength );
-	if(NULL != pcParameter1)
+	if( NULL != pcParameter1 )
 	{
 		pcParameter1[ xParameter1StringLength ] = 0x00;
-		en = (uint32_t)strtoul(pcParameter1, NULL, 0);
+		uxEn = ( uint32_t )strtoul( pcParameter1, NULL, 0 );
 	}
-	if(NULL != pcParameter2)
+	if( NULL != pcParameter2 )
 	{
 		pcParameter2[ xParameter2StringLength ] = 0x00;
-		clk = (uint32_t)strtoul(pcParameter2, NULL, 0);
+		uxClk = ( uint32_t )strtoul( pcParameter2, NULL, 0 );
 	}
 
 	DebugMsg( "can hf test %s, clock is %s\r\n",
-			( 0 == en ? "stop" : "start" ),
-			( 0 == clk ? "125K" : "1M" ) );
+			( 0 == uxEn ? "stop" : "start" ),
+			( 0 == uxClk ? "125K" : "1M" ) );
 
-	if( 1 == en )
+	if( eCanTestStart == uxEn )
 	{
-		switch (clk)
+		switch( uxClk )
 		{
 		case CAN_CLK_125k:
 			if( configCPU_CLOCK_HZ == 192000000 )
-				canbus_test_init( CAN_SPEED_48M_125K, CAN_SPEED_48M_125K );
+				vCanbusTestInit( CAN_SPEED_48M_125K, CAN_SPEED_48M_125K );
 			else
-				canbus_test_init( CAN_SPEED_40M_125K, CAN_SPEED_48M_125K );
+				vCanbusTestInit( CAN_SPEED_40M_125K, CAN_SPEED_48M_125K );
 			break;
 		case CAN_CLK_1M:
 			if( configCPU_CLOCK_HZ == 192000000 )
-				canbus_test_init( CAN_SPEED_48M_1M, CAN_SPEED_48M_1M );
+				vCanbusTestInit( CAN_SPEED_48M_1M, CAN_SPEED_48M_1M );
 			else
-				canbus_test_init( CAN_SPEED_40M_1M, CAN_SPEED_48M_1M );
+				vCanbusTestInit( CAN_SPEED_40M_1M, CAN_SPEED_48M_1M );
 			break;
 		default:
 			break;
 		}
 
-		canbus_hf_test_start();
+		vCanbusInterfaceTestStart();
 	}
 	else
-		canbus_hf_test_stop();
+		vCanbusInterfaceTestStop();
 	return 0;
 }
 
-static portBASE_TYPE prvCanBusRobusTestCommand( char *pcWriteBuffer, size_t xWriteBufferLen, const char *pcCommandString )
+static portBASE_TYPE prvCanBusRobusTestCommand( char *pcWriteBuffer,
+		size_t xWriteBufferLen, const char *pcCommandString )
 {
 	char *pcParameter1, *pcParameter2, *pcParameter3;
 	BaseType_t xParameter1StringLength, xParameter2StringLength, xParameter3StringLength;
-	uint32_t en, id, cycle;
+	uint32_t uxEn, uxId, uxCycle;
 
-	en = id = cycle =0;
+	uxEn = uxId = uxCycle =0;
 
 	pcParameter1 = ( char * )FreeRTOS_CLIGetParameter( pcCommandString, 1, &xParameter1StringLength );
 	pcParameter2 = ( char * )FreeRTOS_CLIGetParameter( pcCommandString, 2, &xParameter2StringLength );
 	pcParameter3 = ( char * )FreeRTOS_CLIGetParameter( pcCommandString, 3, &xParameter3StringLength );
-	if(NULL == pcParameter1)
+	if( NULL == pcParameter1 )
 		return 0;
 
 	pcParameter1[ xParameter1StringLength ] = 0x00;
-	en = (uint32_t)strtoul(pcParameter1, NULL, 0);
-	if(NULL != pcParameter2)
+	uxEn = ( uint32_t )strtoul( pcParameter1, NULL, 0 );
+	if( NULL != pcParameter2 )
 	{
 		pcParameter2[ xParameter2StringLength ] = 0x00;
-		id = (uint32_t)strtoul(pcParameter2, NULL, 0);
+		uxId = ( uint32_t )strtoul( pcParameter2, NULL, 0 );
 	}
 
-	if(NULL != pcParameter3)
+	if( NULL != pcParameter3)
 	{
 		pcParameter3[ xParameter3StringLength ] = 0x00;
-		cycle = (uint32_t)strtoul(pcParameter3, NULL, 0);
+		uxCycle = ( uint32_t )strtoul( pcParameter3, NULL, 0 );
 	}
 
-	DebugMsg( "en is %d, id is %d, cycles is %d\r\n", en, id, cycle );
+	DebugMsg( "uxEn is %d, uxId is %d, uxCycle is %d\r\n", uxEn, uxId, uxCycle );
 #if 1
-	if(0 == en)
+	if( 0 == uxEn )
 	{
-		if( 0 == id)
-			can_test_end( CAN_TASK_INDEX_ROBUS, CAN_PORT0 );
+		if( 0 == uxId )
+			vCanbusInterfaceTestEnd( CAN_TASK_INDEX_ROBUS, CAN_PORT0 );
 		else
-			can_test_end( CAN_TASK_INDEX_ROBUS, CAN_PORT1 );
+			vCanbusInterfaceTestEnd( CAN_TASK_INDEX_ROBUS, CAN_PORT1 );
 	}
 	else
 	{
-		if( cycle == 0)
-			cycle = 0xfffffff;
-		if( id == 0)
-			can_robus_start( CAN_PORT0, cycle );
+		if( uxCycle == 0 )
+			uxCycle = 0xfffffff;
+		if( uxId == 0 )
+			vCanbusInterfaceRobusStart( CAN_PORT0, uxCycle );
 		else
-			can_robus_start( CAN_PORT1, cycle );
+			vCanbusInterfaceRobusStart( CAN_PORT1, uxCycle );
 	}
 #endif
 	return 0;
 }
 
-static portBASE_TYPE prvCanBusRetranTestCommand( char *pcWriteBuffer, size_t xWriteBufferLen, const char *pcCommandString )
+static portBASE_TYPE prvCanBusRetranTestCommand( char *pcWriteBuffer,
+		size_t xWriteBufferLen, const char *pcCommandString )
 {
 	char *pcParameter1, *pcParameter2;
 	BaseType_t xParameter1StringLength, xParameter2StringLength;
-	uint32_t en, id;
+	uint32_t uxEn, uxId;
 
-	en = id = 0;
+	uxEn = uxId = 0;
 
 	pcParameter1 = ( char * )FreeRTOS_CLIGetParameter( pcCommandString, 1, &xParameter1StringLength );
 	pcParameter2 = ( char * )FreeRTOS_CLIGetParameter( pcCommandString, 2, &xParameter2StringLength );
-	if(NULL == pcParameter1)
+	if( NULL == pcParameter1 )
 		return 0;
 
 	pcParameter1[ xParameter1StringLength ] = 0x00;
-	en = (uint32_t)strtoul(pcParameter1, NULL, 0);
-	if(NULL != pcParameter2)
+	uxEn = ( uint32_t )strtoul( pcParameter1, NULL, 0 );
+	if( NULL != pcParameter2 )
 	{
 		pcParameter2[ xParameter2StringLength ] = 0x00;
-		id = (uint32_t)strtoul(pcParameter2, NULL, 0);
+		uxId = ( uint32_t )strtoul( pcParameter2, NULL, 0 );
 	}
-	DebugMsg( "en is %d, id is %d\r\n", en, id );
+	DebugMsg( "uxEn is %d, uxId is %d\r\n", uxEn, uxId );
 
-	if( 0 == en )
+	if( 0 == uxEn )
 	{
-		if( 0 == id )
-			can_test_end( CAN_TASK_INDEX_ROTRANS, CAN_PORT0 );
+		if( 0 == uxId )
+			vCanbusInterfaceTestEnd( CAN_TASK_INDEX_ROTRANS, CAN_PORT0 );
 		else
-			can_test_end( CAN_TASK_INDEX_ROTRANS, CAN_PORT1 );
+			vCanbusInterfaceTestEnd( CAN_TASK_INDEX_ROTRANS, CAN_PORT1 );
 	}
 	else
 	{
-		if( 0 == id )
-			can_retrans_start( CAN_PORT0 );
+		if( 0 == uxId )
+			vCanbusInterfaceRetransStart( CAN_PORT0 );
 		else
-			can_retrans_start( CAN_PORT1 );
+			vCanbusInterfaceRetransStart( CAN_PORT1 );
 	}
 	return 0;
 }
 
-static portBASE_TYPE prvCanBusArbTestCommand( char *pcWriteBuffer, size_t xWriteBufferLen, const char *pcCommandString )
+static portBASE_TYPE prvCanBusArbTestCommand( char *pcWriteBuffer,
+		size_t xWriteBufferLen, const char *pcCommandString )
 {
 	char *pcParameter1, *pcParameter2, *pcParameter3;
 	BaseType_t xParameter1StringLength, xParameter2StringLength, xParameter3StringLength;
-	int en, cycles, ext_id;
+	uint32_t uxEn, uxCycle, uxExtId;
 
-	en = cycles = ext_id = 0;
+	uxEn = uxCycle = uxExtId = 0;
 
 	pcParameter1 = ( char * )FreeRTOS_CLIGetParameter( pcCommandString, 1, &xParameter1StringLength );
 	pcParameter2 = ( char * )FreeRTOS_CLIGetParameter( pcCommandString, 2, &xParameter2StringLength );
 	pcParameter3 = ( char * )FreeRTOS_CLIGetParameter( pcCommandString, 3, &xParameter3StringLength );
-	if(NULL == pcParameter1)
+	if( NULL == pcParameter1 )
 		return 0;
 
 	pcParameter1[ xParameter1StringLength ] = 0x00;
-	en = (uint32_t)strtoul(pcParameter1, NULL, 0);
-	if(NULL != pcParameter2)
+	uxEn = ( uint32_t )strtoul( pcParameter1, NULL, 0 );
+	if( NULL != pcParameter2 )
 	{
 		pcParameter2[ xParameter2StringLength ] = 0x00;
-		cycles = (uint32_t)strtoul(pcParameter2, NULL, 0);
+		uxCycle = ( uint32_t )strtoul( pcParameter2, NULL, 0 );
 	}
-	if(NULL != pcParameter3)
+	if( NULL != pcParameter3 )
 	{
 		pcParameter3[ xParameter3StringLength ] = 0x00;
-		ext_id = (uint32_t)strtoul(pcParameter3, NULL, 0);
+		uxExtId = ( uint32_t )strtoul( pcParameter3, NULL, 0 );
 	}
-	DebugMsg( "en is %d, cycles is %d, %s ID mode\r\n", en, cycles, 1 == ext_id? "extand":"normal" );
-	DebugMsg( "id is %d\r\n", ext_id );
+	DebugMsg( "uxEn is %d, uxCycle is %d, %s ID mode\r\n", uxEn, uxCycle, 1 == uxExtId ? "extand" : "normal" );
+	DebugMsg( "uxId is %d\r\n", uxExtId );
 
-	if( 0 == cycles )
-		cycles = 0xfffffff;
+	if( 0 == uxCycle )
+		uxCycle = 0xfffffff;
 
-	if( 0 == en )
+	if( 0 == uxEn )
 	{
-		can_test_end( CAN_TASK_INDEX_ARB, 0);
+		vCanbusInterfaceTestEnd( CAN_TASK_INDEX_ARB, 0 );
 	}
 	else
 	{
-		can_arb_start( cycles, ext_id);
+		vCanbusInterfaceArbStart( uxCycle, uxExtId );
 	}
 	return 0;
 }
-
-
 
 
 CLI_Command_Definition_t xCanbusHFTestInitParameter =
 {
 	"can_hf_init",
-	"\r\ncan_hf_init <en> <clk>\r\n \
-	en:	0 - stop \r\n \
+	"\r\ncan_hf_init <uxEn> <uxClk>\r\n \
+	uxEn:	0 - stop \r\n \
 		1 - start \r\n \
-	clk:	0 - 125K;\r\n \
+	uxClk:	0 - 125K;\r\n \
 		1 - 1M \r\n",
 	prvCanBusHFTestInitCommand,
 	-1
@@ -235,7 +233,7 @@ static const CLI_Command_Definition_t xCanbusRobusTestParameter =
 	"\r\ncan_robus <EN> <ID> <Cycles>\r\n \
 	EN:1 - start; 0 - end\r\n \
 	ID:0 - can0 is tx; 1 - can1 is tx\r\n \
-	cycles: 0 - infinite\r\n",
+	uxCycle: 0 - infinite\r\n",
 	prvCanBusRobusTestCommand,
 	-1
 };
@@ -257,12 +255,9 @@ static const CLI_Command_Definition_t xCanbusArbTestParameter =
 	"can_arb",
 	"\r\ncan_arb <EN> <Cycles> <ect_id>\r\n \
 	EN:1 - start; 0 - end\r\n \
-	cycles: 0 - infinite\r\n \
-	ext_id: 1 - extend id mode\r\n",
+	uxCycle: 0 - infinite\r\n \
+	uxExtId: 1 - extend uxId mode\r\n",
 	prvCanBusArbTestCommand,
 	-1
 };
 const CLI_Command_Definition_t *P_CANBUS_ArbTest_CLI_Parameter = &xCanbusArbTestParameter;
-
-
-

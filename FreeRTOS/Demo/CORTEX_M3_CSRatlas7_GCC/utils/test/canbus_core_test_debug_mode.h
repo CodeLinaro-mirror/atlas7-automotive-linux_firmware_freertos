@@ -7,7 +7,7 @@
 #ifndef CAN_BUS_CORE_DEBUG_MODE_TEST_H
 #define CAN_BUS_CORE_DEBUG_MODE_TEST_H
 
-bool canbus_debug_mode_test_start();
-void canbus_debug_mode_test_stop( void );
+void vCanbusDebugModeTestStart( void );
+void vCanbusDebugModeTestStop( void );
 
 #endif

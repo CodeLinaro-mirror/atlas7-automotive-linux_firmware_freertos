@@ -36,33 +36,17 @@
 #define CAN_BUS_TEST_EXT_ID_MAX         0x20000000
 
 
-int canbus_basic_rtr_test( int rx_port,
-			xQueueHandle queue,
-			int tx_port,
-			int buf_num );
-int canbus_basic_filter_ide_test( int rx_port,
-			xQueueHandle queue,
-			int tx_port,
-			int buf_num, int little_end );
-int canbus_basic_filter_rtr_test( int rx_port,
-			xQueueHandle queue,
-			int tx_port,
-			int buf_num, int little_end );
-int canbus_basic_filter_id_test( int rx_port,
-			xQueueHandle queue,
-			int tx_port,
-			int buf_num, int little_end );
-int canbus_basic_filter_data_test( int rx_port,
-			xQueueHandle queue,
-			int tx_port,
-			int buf_num, int little_end );
-int canbus_basic_filter_test( int rx_port,
-			xQueueHandle queue,
-			int tx_port,
-			int buf_num, int little_end );
-int canbus_basic_data_test( int rx_port,
-			xQueueHandle queue,
-			int tx_port,
-			int buf_num, int little_end );
+INT32 xCanbusBasicRTRTest( UINT8 ucRxPort,
+			xQueueHandle xQueue,
+			UINT8 ucTxPort,
+			UINT8 ucBufNum );
+INT32 xCanbusBasicFilterTest( UINT8 ucRxPort,
+			xQueueHandle xQueue,
+			UINT8 ucTxPort,
+			UINT8 ucBufNum, UINT8 ucLittleEnd );
+INT32 xCanbusBasicDataTest( UINT8 ucRxPort,
+			xQueueHandle xQueue,
+			UINT8 ucTxPort,
+			UINT8 ucBufNum, UINT8 ucLittleEnd );
 
 #endif

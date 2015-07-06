@@ -19,34 +19,32 @@
 #include "canbus_test_lib.h"
 #include "canbus_core_test_debug_mode.h"
 
-static xTaskHandle xCan0ReceiveTask = NULL;
-static xTaskHandle xCan1ReceiveTask = NULL;
+static xTaskHandle s_xCan0ReceiveTask = NULL;
+static xTaskHandle s_xCan1ReceiveTask = NULL;
 /*-----------------------------------------------------------*/
-bool canbus_debug_mode_test_start()
+void vCanbusDebugModeTestStart( void )
 {
-	if( !xCan0ReceiveTask )
-		xTaskCreate( receive_function, 	0, configMINIMAL_STACK_SIZE,
-			( void* )CAN_PORT0, tskIDLE_PRIORITY + 1 , &xCan0ReceiveTask );
+	if( !s_xCan0ReceiveTask )
+		xTaskCreate( vCanbusReceiveFunction, 	0, configMINIMAL_STACK_SIZE,
+			( void* )CAN_PORT0, tskIDLE_PRIORITY + 1 , &s_xCan0ReceiveTask );
 
-	if( !xCan1ReceiveTask )
-		xTaskCreate( receive_function, 	0, configMINIMAL_STACK_SIZE,
-			( void* )CAN_PORT1, tskIDLE_PRIORITY + 1 , NULL );
-
-	return true;
+	if( !s_xCan1ReceiveTask )
+		xTaskCreate( vCanbusReceiveFunction, 	0, configMINIMAL_STACK_SIZE,
+			( void* )CAN_PORT1, tskIDLE_PRIORITY + 1 , &s_xCan1ReceiveTask );
 }
 
-void canbus_debug_mode_test_stop( void )
+void vCanbusDebugModeTestStop( void )
 {
-	if( xCan0ReceiveTask )
+	if( s_xCan0ReceiveTask )
 	{
-		vTaskDelete( xCan0ReceiveTask );
-		xCan0ReceiveTask = NULL;
+		vTaskDelete( s_xCan0ReceiveTask );
+		s_xCan0ReceiveTask = NULL;
 	}
 
-	if( xCan1ReceiveTask )
+	if( s_xCan1ReceiveTask )
 	{
-		vTaskDelete( xCan1ReceiveTask );
-		xCan1ReceiveTask = NULL;
+		vTaskDelete( s_xCan1ReceiveTask );
+		s_xCan1ReceiveTask = NULL;
 	}
 
 	xCanStop( CAN_PORT0 );

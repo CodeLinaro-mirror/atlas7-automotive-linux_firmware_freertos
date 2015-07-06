@@ -7,7 +7,7 @@
 #ifndef CAN_BUS_DEMO_LIB_H
 #define CAN_BUS_DEMO_LIB_H
 
-void canbus_demo_start( void );
-void canbus_demo_stop( void );
+void vCanbusDemoStart( void );
+void vCanbusDemoStop( void );
 
 #endif

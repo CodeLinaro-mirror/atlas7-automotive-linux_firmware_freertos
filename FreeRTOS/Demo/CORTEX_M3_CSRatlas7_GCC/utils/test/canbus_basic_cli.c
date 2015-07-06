@@ -28,11 +28,12 @@
 static portBASE_TYPE prvCanBusTranMesCommand( char *pcWriteBuffer, size_t xWriteBufferLen, const char *pcCommandString )
 {
 	char *pcParameter1, *pcParameter2, *pcParameter3, *pcParameter4, *pcParameter5, *pcParameter6;
-	BaseType_t xParameter1StringLength, xParameter2StringLength, xParameter3StringLength, xParameter4StringLength, xParameter5StringLength, xParameter6StringLength;
+	BaseType_t xParameter1StringLength, xParameter2StringLength, xParameter3StringLength,
+			xParameter4StringLength, xParameter5StringLength, xParameter6StringLength;
 	uint32_t uxPort, uxMesgType, uxID, uxDataLen;
 	uint32_t uxDataHigh, uxDataLow;
-	CAN_MSGOBJECT packet;
-	int ret;
+	CAN_MSGOBJECT xPacket;
+	uint32_t uxRet;
 
 	uxPort = uxMesgType = uxID = uxDataLen = uxDataHigh = uxDataLow = 0;
 
@@ -43,7 +44,7 @@ static portBASE_TYPE prvCanBusTranMesCommand( char *pcWriteBuffer, size_t xWrite
 	pcParameter5 = ( char * )FreeRTOS_CLIGetParameter( pcCommandString, 5, &xParameter5StringLength );
 	pcParameter6 = ( char * )FreeRTOS_CLIGetParameter( pcCommandString, 6, &xParameter6StringLength );
 
-	if( NULL == pcParameter1 && NULL == pcParameter2)
+	if( NULL == pcParameter1 && NULL == pcParameter2 )
 		return 0;
 
 	pcParameter1[ xParameter1StringLength ] = 0x00;
@@ -61,45 +62,45 @@ static portBASE_TYPE prvCanBusTranMesCommand( char *pcWriteBuffer, size_t xWrite
 	if( NULL != pcParameter4 )
 	{
 		pcParameter4[ xParameter4StringLength ] = 0x00;
-		uxDataLen = (uint32_t)strtoul(pcParameter4, NULL, 0);
+		uxDataLen = ( uint32_t )strtoul( pcParameter4, NULL, 0 );
 	}
 
 	if( NULL != pcParameter5 )
 	{
 		pcParameter5[ xParameter5StringLength ] = 0x00;
-		uxDataHigh = (uint32_t)strtoul(pcParameter5, NULL, 0);
+		uxDataHigh = ( uint32_t )strtoul( pcParameter5, NULL, 0 );
 	}
 
 	if( NULL != pcParameter6 )
 	{
 		pcParameter6[ xParameter6StringLength ] = 0x00;
-		uxDataLow = (uint32_t)strtoul(pcParameter6, NULL, 0);
+		uxDataLow = ( uint32_t )strtoul( pcParameter6, NULL, 0 );
 	}
 
 	DebugMsg( "message port is %d, type is %d, id is %x, len is %d, data is 0x%x, 0x%x\r\n",
 			uxPort, uxMesgType, uxID, uxDataLen, uxDataHigh, uxDataLow );
 
 	if( uxMesgType == 0 )
-		packet.rtr = 0;
+		xPacket.rtr = 0;
 	else
-		packet.rtr = 1;
+		xPacket.rtr = 1;
 
 	if( uxID & 0x1ffff800)
-		packet.ide = 1;
+		xPacket.ide = 1;
 	else
-		packet.ide = 0;
-	packet.id = uxID;
-	packet.dlc = uxDataLen;
-	packet.dataHigh = uxDataHigh;
-	packet.dataLow = uxDataLow;
+		xPacket.ide = 0;
+	xPacket.id = uxID;
+	xPacket.dlc = uxDataLen;
+	xPacket.dataHigh = uxDataHigh;
+	xPacket.dataLow = uxDataLow;
 	
 	if( uxPort > CAN_PORT1 )
 		uxPort = CAN_PORT1;
 
-	ret = xCanSend( uxPort, &packet, 31, CAN_SEND_NORMAL );
+	uxRet = xCanSend( uxPort, &xPacket, 31, CAN_SEND_NORMAL );
 
-	if ( CAN_OK != ret)
-		DebugMsg("send failed, ret is 0x%x \r\n", ret);
+	if ( CAN_OK != uxRet)
+		DebugMsg( "send failed, ret is 0x%x \r\n", uxRet );
 
 	return 0;
 }
@@ -114,7 +115,7 @@ static portBASE_TYPE prvCanBusEnablePortCommand( char *pcWriteBuffer, size_t xWr
 	if(NULL != pcParameter1)
 	{
 		pcParameter1[ xParameter1StringLength ] = 0x00;
-		uxPort = (uint32_t)strtoul(pcParameter1, NULL, 0);
+		uxPort = ( uint32_t )strtoul( pcParameter1, NULL, 0 );
 	}
 
 	DebugMsg( "can enable port is %d\r\n", uxPort );
@@ -134,7 +135,7 @@ static portBASE_TYPE prvCanBusDisablePortCommand( char *pcWriteBuffer, size_t xW
 	if(NULL != pcParameter1)
 	{
 		pcParameter1[ xParameter1StringLength ] = 0x00;
-		uxPort = (uint32_t)strtoul(pcParameter1, NULL, 0);
+		uxPort = ( uint32_t )strtoul(pcParameter1, NULL, 0);
 	}
 
 	DebugMsg( "can disable port is %d\r\n", uxPort );

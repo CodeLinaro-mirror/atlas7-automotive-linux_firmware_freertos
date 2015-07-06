@@ -27,418 +27,418 @@
 #define CAN_BUS_TEST_NORMAL_ID_MAX	0x800
 #define CAN_BUS_TEST_EXT_ID_MAX		0x20000000
 
-int g_rx_basic_can_mb = 0;
+INT32 g_RxBasicCanMb = 0;
 
 /*-----------------------------------------------------------*/
 
-static int
-can_data_check(PCAN_MSGOBJECT prxmsg, PCAN_MSGOBJECT ptxmsg, int rtr, int little_end)
+static INT32
+prvCanDataCheck( PCAN_MSGOBJECT pxRxMsg, PCAN_MSGOBJECT pxTxMsg, UINT8 ucRTR, UINT8 ucLittleEnd )
 {
-	int i = 0;
+	INT32 xN = 0;
 
-	if( (prxmsg->id != ptxmsg->id) || (prxmsg->dlc != ptxmsg->dlc) || (prxmsg->rtr != ptxmsg->rtr) )
+	if( ( pxRxMsg->id != pxTxMsg->id ) || ( pxRxMsg->dlc != pxTxMsg->dlc ) || ( pxRxMsg->rtr != pxTxMsg->rtr ) )
 		goto err;
-	if( 0 != rtr )
+	if( 0 != ucRTR )
 		return true;
-	if(1 == little_end)
+	if( 1 == ucLittleEnd )
 	{
-		for( i = 0; i < ptxmsg->dlc; i++ )
+		for( xN = 0; xN < pxTxMsg->dlc; xN++ )
 		{
-			if( prxmsg->data[i] != ptxmsg->data[i])
+			if( pxRxMsg->data[ xN ] != pxTxMsg->data[ xN ] )
 				goto err;
 		}
 	}
 	else
 	{
-		if(ptxmsg->dlc < 5)
-			for( i = 0; i < ptxmsg->dlc; i++ )
+		if( pxTxMsg->dlc < 5 )
+			for( xN = 0; xN < pxTxMsg->dlc; xN++ )
 			{
-				if( prxmsg->data[3-i] != ptxmsg->data[3-i])
+				if( pxRxMsg->data[ 3 - xN ] != pxTxMsg->data[ 3 - xN ] )
 					goto err;
 			}
 		else
 		{
-			if( prxmsg->dataHigh != ptxmsg->dataHigh)
+			if( pxRxMsg->dataHigh != pxTxMsg->dataHigh )
 				goto err;
-			for( i = 0; i < ptxmsg->dlc - 4; i++ )
+			for( xN = 0; xN < pxTxMsg->dlc - 4; xN++ )
 			{
-				if( prxmsg->data[7-i] != ptxmsg->data[7-i])
+				if( pxRxMsg->data[ 7 - xN ] != pxTxMsg->data[ 7 - xN ] )
 					goto err;
 			}
 		}
 	}
 	return true;
 err:
-	DebugMsg( "tx msg: rtr(0x%x), id(0x%x), data_len(0x%x), datahigh(0x%x), datalow(0x%x)\r\n",
-		ptxmsg->rtr, ptxmsg->id, ptxmsg->dlc, ptxmsg->dataHigh, ptxmsg->dataLow );
-	DebugMsg( "rx msg: rtr(0x%x), id(0x%x), data_len(0x%x), datahigh(0x%x), datalow(0x%x)\r\n",
-		prxmsg->rtr, prxmsg->id, prxmsg->dlc, prxmsg->dataHigh, prxmsg->dataLow );
+	DebugMsg( "tx msg: rtr( 0x%x), id( 0x%x), data_len( 0x%x), datahigh( 0x%x), datalow( 0x%x)\r\n",
+		pxTxMsg->rtr, pxTxMsg->id, pxTxMsg->dlc, pxTxMsg->dataHigh, pxTxMsg->dataLow );
+	DebugMsg( "rx msg: rtr( 0x%x), id( 0x%x), data_len( 0x%x), datahigh( 0x%x), datalow( 0x%x)\r\n",
+		pxRxMsg->rtr, pxRxMsg->id, pxRxMsg->dlc, pxRxMsg->dataHigh, pxRxMsg->dataLow );
 	return false;
 }
 
-int
-canbus_basic_rtr_test( int rx_port,
-			xQueueHandle queue,
-			int tx_port,
-			int buf_num )
+INT32
+xCanbusBasicRTRTest( UINT8 ucRxPort,
+			xQueueHandle xQueue,
+			UINT8 ucTxPort,
+			UINT8 ucBufNum )
 {
-	int i;
-	CAN_MSGOBJECT rx_packet, tx_packet;
-	CAN_FILTEROBJECT Filter;
+	UINT32 uxN;
+	CAN_MSGOBJECT xRxPacket, xTxPacket;
+	CAN_FILTEROBJECT xFilter;
 
-	Filter.amr.l = 0xffffffff;
-	Filter.acr.l = 0;
-	Filter.amcr_d.mask = 0xffff;
-	Filter.amcr_d.code = 0;
+	xFilter.amr.l = 0xffffffff;
+	xFilter.acr.l = 0;
+	xFilter.amcr_d.mask = 0xffff;
+	xFilter.amcr_d.code = 0;
 
-	xCanReceiveQueueReConfig( rx_port, &Filter, buf_num );
+	xCanReceiveQueueReConfig( ucRxPort, &xFilter, ucBufNum );
 
 	DebugMsg( "start rtr test>>>>>>>>\r\n" );
-	for( i = 0; i < CAN_BASIC_TEST_NUM; i++ )
+	for( uxN = 0; uxN < CAN_BASIC_TEST_NUM; uxN++ )
 	{
-		for(tx_packet.ide = 0; tx_packet.ide < 2; tx_packet.ide++)
+		for( xTxPacket.ide = 0; xTxPacket.ide < 2; xTxPacket.ide++ )
 		{
-			if(0 == tx_packet.ide)
-				tx_packet.id = rand_ul()%CAN_BUS_TEST_NORMAL_ID_MAX ;
+			if( 0 == xTxPacket.ide)
+				xTxPacket.id = rand_ul() % CAN_BUS_TEST_NORMAL_ID_MAX ;
 			else
-				tx_packet.id = rand_ul()%CAN_BUS_TEST_EXT_ID_MAX;
+				xTxPacket.id = rand_ul() % CAN_BUS_TEST_EXT_ID_MAX;
 
-			tx_packet.rtr = 1;
-			tx_packet.dlc = rand_ul()%9;
-			tx_packet.dataHigh = tx_packet.dataLow = 0;
-			xCanSend( tx_port, &tx_packet, buf_num, CAN_SEND_NORMAL );
+			xTxPacket.rtr = 1;
+			xTxPacket.dlc = rand_ul() % 9;
+			xTxPacket.dataHigh = xTxPacket.dataLow = 0;
+			xCanSend( ucTxPort, &xTxPacket, ucBufNum, CAN_SEND_NORMAL );
 
-			rx_packet.dlc = 0;
-			rx_packet.rtr = 0;
-			rx_packet.id = 0;
-			rx_packet.dataHigh = rx_packet.dataLow = 0;
-			xQueueReceive( queue, &rx_packet, CAN_BASIC_RECEIVE_TIMEOUT );
-			if( false == can_data_check( &rx_packet, &tx_packet, 1, 0 ) )
+			xRxPacket.dlc = 0;
+			xRxPacket.rtr = 0;
+			xRxPacket.id = 0;
+			xRxPacket.dataHigh = xRxPacket.dataLow = 0;
+			xQueueReceive( xQueue, &xRxPacket, CAN_BASIC_RECEIVE_TIMEOUT );
+			if( false == prvCanDataCheck( &xRxPacket, &xTxPacket, 1, 0 ) )
 			{
-				DebugMsg( "buffer (%d) , test (%d) data check error:\r\n", buf_num, i );
+				DebugMsg( "buffer (%d) , test (%d) data check error:\r\n", ucBufNum, uxN );
 				return false;
 			}
 		}
-		DebugMsg( "test(%d) success.\r\n", i );
+		DebugMsg( "test(%d) success.\r\n", uxN );
 	}
 	return true;
 }
 
-int
-canbus_basic_filter_ide_test( int rx_port,
-			xQueueHandle queue,
-			int tx_port,
-			int buf_num, int little_end )
+static INT32
+prvCanbusBasicFilterIdeTest( UINT8 ucRxPort,
+			xQueueHandle xQueue,
+			UINT8 ucTxPort,
+			UINT8 ucBufNum, UINT8 ucLittleEnd )
 {
-	CAN_MSGOBJECT rx_packet, tx_packet;
-	CAN_FILTEROBJECT Filter;
-	int ret = 0;
-	int i;
-	int f_ide, tx_ide;
+	CAN_MSGOBJECT xRxPacket, xTxPacket;
+	CAN_FILTEROBJECT xFilter;
+	UINT32 uxRet = 0;
+	UINT32 uxN;
+	UINT8 ucRxIde, ucTxIde;
 
 	DebugMsg( "start filter ide test>>>>>>>>.\r\n" );
-	Filter.amr.l = 0xfffffffe;
-	Filter.amr.ide = 0;
-	Filter.acr.l = 0;
-	Filter.amcr_d.mask = 0xffff;
-	Filter.amcr_d.code = 0;
+	xFilter.amr.l = 0xfffffffe;
+	xFilter.amr.ide = 0;
+	xFilter.acr.l = 0;
+	xFilter.amcr_d.mask = 0xffff;
+	xFilter.amcr_d.code = 0;
 
-	for( f_ide = 0; f_ide < 2; f_ide++ )
+	for( ucRxIde = 0; ucRxIde < 2; ucRxIde++ )
 	{
-		Filter.acr.ide = f_ide;
-		xCanReceiveQueueReConfig( rx_port, &Filter, buf_num );
+		xFilter.acr.ide = ucRxIde;
+		xCanReceiveQueueReConfig( ucRxPort, &xFilter, ucBufNum );
 
-		for( tx_ide = 0; tx_ide < 2; tx_ide++ )
+		for( ucTxIde = 0; ucTxIde < 2; ucTxIde++ )
 		{
-			tx_packet.ide = tx_ide;
-			DebugMsg( "filter ide is (%d), tx ide is (%d)\r\n", Filter.acr.ide, tx_packet.ide);
-			for( i = 0; i < CAN_BASIC_FILTER_TEST_NUM; i++)
+			xTxPacket.ide = ucTxIde;
+			DebugMsg( "filter ide is (%d), tx ide is (%d)\r\n", xFilter.acr.ide, xTxPacket.ide );
+			for( uxN = 0; uxN < CAN_BASIC_FILTER_TEST_NUM; uxN++ )
 			{
-				if(0 == tx_packet.ide)
-					tx_packet.id = rand_ul()%CAN_BUS_TEST_NORMAL_ID_MAX ;
+				if( 0 == xTxPacket.ide)
+					xTxPacket.id = rand_ul() % CAN_BUS_TEST_NORMAL_ID_MAX ;
 				else
-					tx_packet.id = rand_ul()%CAN_BUS_TEST_EXT_ID_MAX;
+					xTxPacket.id = rand_ul() % CAN_BUS_TEST_EXT_ID_MAX;
 
-				tx_packet.dlc = rand_ul()%9;
-				tx_packet.rtr = 0;
-				tx_packet.dataHigh = rand_ul();
-				tx_packet.dataLow = rand_ul();
-				xCanSend( tx_port, &tx_packet, buf_num, CAN_SEND_SST);
+				xTxPacket.dlc = rand_ul() % 9;
+				xTxPacket.rtr = 0;
+				xTxPacket.dataHigh = rand_ul();
+				xTxPacket.dataLow = rand_ul();
+				xCanSend( ucTxPort, &xTxPacket, ucBufNum, CAN_SEND_SST );
 
-				rx_packet.dlc = 0;
-				rx_packet.rtr = 0;
-				rx_packet.id = 0;
-				rx_packet.dataHigh = rx_packet.dataLow = 0;
-				ret = xQueueReceive( queue, &rx_packet, CAN_BASIC_RECEIVE_TIMEOUT );
+				xRxPacket.dlc = 0;
+				xRxPacket.rtr = 0;
+				xRxPacket.id = 0;
+				xRxPacket.dataHigh = xRxPacket.dataLow = 0;
+				uxRet = xQueueReceive( xQueue, &xRxPacket, CAN_BASIC_RECEIVE_TIMEOUT );
 
-				if( ((0 == Filter.acr.ide) && (1 == tx_packet.ide)) ||
-					((1 == Filter.acr.ide) && (0 == tx_packet.ide)) )
+				if( ( ( 0 == xFilter.acr.ide ) && ( 1 == xTxPacket.ide ) ) ||
+					( ( 1 == xFilter.acr.ide ) && ( 0 == xTxPacket.ide ) ) )
 				{
-					if( errQUEUE_EMPTY != ret )
+					if( errQUEUE_EMPTY != uxRet )
 					{
-						DebugMsg( "buffer(%d) filter ide test failed\r\n", buf_num );
+						DebugMsg( "buffer(%d) filter ide test failed\r\n", ucBufNum );
 						return false;
 					}
 				}
 				else
 				{
-					if( false == can_data_check( &rx_packet, &tx_packet, 0, little_end ) )
+					if( false == prvCanDataCheck( &xRxPacket, &xTxPacket, 0, ucLittleEnd ) )
 					{
-						DebugMsg( "buffer(%d), test(%d) data check error:\r\n", buf_num, i );
+						DebugMsg( "buffer(%d), test(%d) data check error:\r\n", ucBufNum, uxN );
 						return false;
 					}
 				}
-				DebugMsg( "test(%d) success.\r\n", i );
+				DebugMsg( "test(%d) success.\r\n", uxN );
 			}
 		}
 	}
 	return true;
 }
 
-int
-canbus_basic_filter_rtr_test( int rx_port,
-			xQueueHandle queue,
-			int tx_port,
-			int buf_num, int little_end  )
+static INT32
+prvCanbusBasicFilterRTRTest( UINT8 ucRxPort,
+			xQueueHandle xQueue,
+			UINT8 ucTxPort,
+			UINT8 ucBufNum, UINT8 ucLittleEnd  )
 {
-	CAN_MSGOBJECT rx_packet, tx_packet;
-	CAN_FILTEROBJECT Filter;
-	int ret = 0;
-	int i;
-	int f_rtr, tx_rtr;
+	CAN_MSGOBJECT xRxPacket, xTxPacket;
+	CAN_FILTEROBJECT xFilter;
+	UINT32 uxRet = 0;
+	UINT32 uxN;
+	UINT8 ucRxRtr, ucTxRtr;
 
 	DebugMsg( "start filter rtr test>>>>>>>>\r\n" );
-	Filter.amr.l = 0xfffffffe;
-	Filter.amr.rtr = 0;
-	Filter.acr.l = 0;
-	Filter.amcr_d.mask = 0xffff;
-	Filter.amcr_d.code = 0;
+	xFilter.amr.l = 0xfffffffe;
+	xFilter.amr.rtr = 0;
+	xFilter.acr.l = 0;
+	xFilter.amcr_d.mask = 0xffff;
+	xFilter.amcr_d.code = 0;
 
-	for( f_rtr = 0; f_rtr < 2; f_rtr++ )
+	for( ucRxRtr = 0; ucRxRtr < 2; ucRxRtr++ )
 	{
-		Filter.acr.rtr = f_rtr;
-		xCanReceiveQueueReConfig( rx_port, &Filter, buf_num );
+		xFilter.acr.rtr = ucRxRtr;
+		xCanReceiveQueueReConfig( ucRxPort, &xFilter, ucBufNum );
 
-		for( tx_rtr = 0; tx_rtr < 2; tx_rtr++ )
+		for( ucTxRtr = 0; ucTxRtr < 2; ucTxRtr++ )
 		{
-			tx_packet.rtr = tx_rtr;
-			DebugMsg( "filter rtr is (%d), tx rtr is (%d)\r\n", Filter.acr.rtr, tx_packet.rtr );
-			for( i = 0; i < CAN_BASIC_FILTER_TEST_NUM; i++)
+			xTxPacket.rtr = ucTxRtr;
+			DebugMsg( "filter rtr is (%d), tx rtr is (%d)\r\n", xFilter.acr.rtr, xTxPacket.rtr );
+			for( uxN = 0; uxN < CAN_BASIC_FILTER_TEST_NUM; uxN++ )
 			{
-				tx_packet.ide = 0;
-				tx_packet.dlc = rand_ul()%9;
-				tx_packet.dataHigh = rand_ul();
-				tx_packet.dataLow = rand_ul();
-				tx_packet.id = rand_ul()%CAN_BUS_TEST_EXT_ID_MAX;
-				if( tx_packet.id > CAN_BUS_TEST_NORMAL_ID_MAX )
-					tx_packet.ide = 1;
+				xTxPacket.ide = 0;
+				xTxPacket.dlc = rand_ul() % 9;
+				xTxPacket.dataHigh = rand_ul();
+				xTxPacket.dataLow = rand_ul();
+				xTxPacket.id = rand_ul() % CAN_BUS_TEST_EXT_ID_MAX;
+				if( xTxPacket.id > CAN_BUS_TEST_NORMAL_ID_MAX )
+					xTxPacket.ide = 1;
 
-				xCanSend( tx_port, &tx_packet, buf_num, CAN_SEND_SST);
+				xCanSend( ucTxPort, &xTxPacket, ucBufNum, CAN_SEND_SST );
 
-				rx_packet.dlc = 0;
-				rx_packet.rtr = 0;
-				rx_packet.id = 0;
-				rx_packet.dataHigh = rx_packet.dataLow = 0;
-				ret = xQueueReceive( queue, &rx_packet, CAN_BASIC_RECEIVE_TIMEOUT );
-				if( ((0 == Filter.acr.rtr) && (1 == tx_packet.rtr)) ||
-					((1 == Filter.acr.rtr) && (0 == tx_packet.rtr)) )
+				xRxPacket.dlc = 0;
+				xRxPacket.rtr = 0;
+				xRxPacket.id = 0;
+				xRxPacket.dataHigh = xRxPacket.dataLow = 0;
+				uxRet = xQueueReceive( xQueue, &xRxPacket, CAN_BASIC_RECEIVE_TIMEOUT );
+				if( ( ( 0 == xFilter.acr.rtr) && ( 1 == xTxPacket.rtr) ) ||
+					( ( 1 == xFilter.acr.rtr) && ( 0 == xTxPacket.rtr) ) )
 				{
-					if( errQUEUE_EMPTY != ret )
+					if( errQUEUE_EMPTY != uxRet )
 					{
-						DebugMsg( "buffer(%d) filter rtr test failed\r\n", buf_num );
+						DebugMsg( "buffer(%d) filter rtr test failed\r\n", ucBufNum );
 						return false;
 					}
 				}
-				else if((0 == Filter.acr.rtr) && (0 == tx_packet.rtr))
+				else if( ( 0 == xFilter.acr.rtr) && ( 0 == xTxPacket.rtr ) )
 				{
-					if( false == can_data_check( &rx_packet, &tx_packet, 0, little_end ) )
+					if( false == prvCanDataCheck( &xRxPacket, &xTxPacket, 0, ucLittleEnd ) )
 					{
-						DebugMsg( "buffer (%d) , test (%d) data check error:\r\n", buf_num, i );
+						DebugMsg( "buffer (%d) , test (%d) data check error:\r\n", ucBufNum, uxN );
 						return false;
 					}
 				}
 				else
 				{
-					if( false == can_data_check( &rx_packet, &tx_packet, 1, 0 ) )
+					if( false == prvCanDataCheck( &xRxPacket, &xTxPacket, 1, 0 ) )
 					{
-						DebugMsg( "buffer (%d) , test (%d) data check error:\r\n", buf_num, i );
+						DebugMsg( "buffer (%d) , test (%d) data check error:\r\n", ucBufNum, uxN );
 						return false;
 					}
 				}
-				DebugMsg( "test(%d) success.\r\n", i );
+				DebugMsg( "test(%d) success.\r\n", uxN );
 			}
 		}
 	}
 	return true;
 }
 
-int
-canbus_basic_filter_id_test( int rx_port,
-			xQueueHandle queue,
-			int tx_port,
-			int buf_num, int little_end )
+static INT32
+prvCanbusBasicFilterIdTest( UINT8 ucRxPort,
+			xQueueHandle xQueue,
+			UINT8 ucTxPort,
+			UINT8 ucBufNum, UINT8 ucLittleEnd )
 {
-	CAN_MSGOBJECT rx_packet, tx_packet;
-	CAN_FILTEROBJECT Filter;
-	int ret = 0;
-	int id, i, j;
+	CAN_MSGOBJECT xRxPacket, xTxPacket;
+	CAN_FILTEROBJECT xFilter;
+	UINT32 uxRet = 0;
+	UINT32 uxId, uxN, uxM;
 
 	DebugMsg( "start filter id test>>>>>>>>\r\n" );
 
-	Filter.amr.l = 0;
-	Filter.amr.ide = 1;
-	Filter.amr.rtr = 1;
-	Filter.acr.l = 0;
-	Filter.amcr_d.mask = 0xffff;
-	Filter.amcr_d.code = 0;
+	xFilter.amr.l = 0;
+	xFilter.amr.ide = 1;
+	xFilter.amr.rtr = 1;
+	xFilter.acr.l = 0;
+	xFilter.amcr_d.mask = 0xffff;
+	xFilter.amcr_d.code = 0;
 
-	for( i = 0; i < CAN_BASIC_FILTER_TEST_NUM; i++)
+	for( uxN = 0; uxN < CAN_BASIC_FILTER_TEST_NUM; uxN++ )
 	{
-		id = rand_ul()%CAN_BUS_TEST_EXT_ID_MAX;
-		if( id > 0x7ff )
+		uxId= rand_ul() % CAN_BUS_TEST_EXT_ID_MAX;
+		if( uxId > 0x7ff )
 		{
-			Filter.acr.normal_id = id >> 18;
-			Filter.acr.ext_id = id & 0x3ffff;
+			xFilter.acr.normal_id = uxId >> 18;
+			xFilter.acr.ext_id = uxId & 0x3ffff;
 		}
 		else
-			Filter.acr.normal_id = id;
+			xFilter.acr.normal_id = uxId;
 
-		xCanReceiveQueueReConfig( rx_port, &Filter, buf_num );
+		xCanReceiveQueueReConfig( ucRxPort, &xFilter, ucBufNum );
 
-		for( j = 0; j < 10; j++)
+		for( uxM = 0; uxM < 10; uxM++ )
 		{
-			tx_packet.dlc = rand_ul()%9;
-			tx_packet.rtr = 0;
-			tx_packet.ide = 0;
-			tx_packet.dataHigh = rand_ul();
-			tx_packet.dataLow = rand_ul();
-			tx_packet.id = Filter.acr.l >> 3;
-			if( 0 != j % 2)
-				tx_packet.id++;
+			xTxPacket.dlc = rand_ul() % 9;
+			xTxPacket.rtr = 0;
+			xTxPacket.ide = 0;
+			xTxPacket.dataHigh = rand_ul();
+			xTxPacket.dataLow = rand_ul();
+			xTxPacket.id = xFilter.acr.l >> 3;
+			if( 0 != uxM % 2 )
+				xTxPacket.id++;
 
-			if( tx_packet.id > 0x7ff )
-				tx_packet.ide = 1;
-			xCanSend( tx_port, &tx_packet, buf_num, CAN_SEND_SST);
+			if( xTxPacket.id > 0x7ff )
+				xTxPacket.ide = 1;
+			xCanSend( ucTxPort, &xTxPacket, ucBufNum, CAN_SEND_SST );
 
-			rx_packet.dlc = 0;
-			rx_packet.rtr = 0;
-			rx_packet.id = 0;
-			rx_packet.dataHigh = rx_packet.dataLow = 0;
-			ret = xQueueReceive( queue, &rx_packet, CAN_BASIC_RECEIVE_TIMEOUT );
-			if( j%2 != 0 )
+			xRxPacket.dlc = 0;
+			xRxPacket.rtr = 0;
+			xRxPacket.id = 0;
+			xRxPacket.dataHigh = xRxPacket.dataLow = 0;
+			uxRet = xQueueReceive( xQueue, &xRxPacket, CAN_BASIC_RECEIVE_TIMEOUT );
+			if( uxM % 2 != 0 )
 			{
-				if( errQUEUE_EMPTY != ret )
+				if( errQUEUE_EMPTY != uxRet )
 				{
-					DebugMsg( "buffer(%d) filter id test failed\r\n", buf_num );
+					DebugMsg( "buffer(%d) filter id test failed\r\n", ucBufNum );
 					return false;
 				}
 			}
 			else
 			{
-				if( false == can_data_check( &rx_packet, &tx_packet, 0, little_end ) )
+				if( false == prvCanDataCheck( &xRxPacket, &xTxPacket, 0, ucLittleEnd ) )
 				{
-					DebugMsg( "buffer (%d) , test (%d) data check error:\r\n", buf_num, j );
+					DebugMsg( "buffer (%d) , test (%d) data check error:\r\n", ucBufNum, uxM );
 					return false;
 				}
 			}
 		}
-		DebugMsg( "test(%d) success.\r\n", i );
+		DebugMsg( "test(%d) success.\r\n", uxN );
 	}
 	return true;
 }
 
-int
-canbus_basic_filter_data_test( int rx_port,
-			xQueueHandle queue,
-			int tx_port,
-			int buf_num, int little_end )
+static INT32
+prvCanbusBasicFilterDataTest( UINT8 ucRxPort,
+			xQueueHandle xQueue,
+			UINT8 ucTxPort,
+			UINT8 ucBufNum, UINT8 ucLittleEnd )
 {
-	CAN_MSGOBJECT rx_packet, tx_packet;
-	CAN_FILTEROBJECT Filter;
-	int ret = 0;
-	int i, j;
+	CAN_MSGOBJECT xRxPacket, xTxPacket;
+	CAN_FILTEROBJECT xFilter;
+	UINT32 uxRet = 0;
+	UINT32 uxN, uxM;
 
 	DebugMsg( "start filter data test >>>>>>>>\r\n" );
-	Filter.amr.l = 0xffffffff;
-	Filter.acr.l = 0;
-	Filter.amcr_d.mask = 0;
+	xFilter.amr.l = 0xffffffff;
+	xFilter.acr.l = 0;
+	xFilter.amcr_d.mask = 0;
 
-	for( i = 0; i < CAN_BASIC_FILTER_TEST_NUM; i++)
+	for( uxN = 0; uxN < CAN_BASIC_FILTER_TEST_NUM; uxN++ )
 	{
-		Filter.amcr_d.code = rand_ul()%0x10000;
+		xFilter.amcr_d.code = rand_ul() % 0x10000;
 
-		xCanReceiveQueueReConfig( rx_port, &Filter, buf_num );
+		xCanReceiveQueueReConfig( ucRxPort, &xFilter, ucBufNum );
 
-		for( j = 0; j < 10; j++)
+		for( uxM = 0; uxM < 10; uxM++ )
 		{
-			tx_packet.dlc = rand_ul()%9;
-			if( tx_packet.dlc < 2 )
-				tx_packet.dlc = 2;
-			tx_packet.rtr = 0;
-			tx_packet.ide = 0;
-			tx_packet.id = rand_ul()%CAN_BUS_TEST_EXT_ID_MAX;
-			if( tx_packet.id > CAN_BUS_TEST_NORMAL_ID_MAX )
-				tx_packet.ide = 1;
-			tx_packet.dataLow = rand_ul();
-			if( 1 == little_end )
-				tx_packet.dataHigh = ((Filter.amcr_d.code >> 8)&0xff) |
-						((Filter.amcr_d.code<<8)&0xff00) | (rand_ul() << 16);
+			xTxPacket.dlc = rand_ul() % 9;
+			if( xTxPacket.dlc < 2 )
+				xTxPacket.dlc = 2;
+			xTxPacket.rtr = 0;
+			xTxPacket.ide = 0;
+			xTxPacket.id = rand_ul() % CAN_BUS_TEST_EXT_ID_MAX;
+			if( xTxPacket.id > CAN_BUS_TEST_NORMAL_ID_MAX )
+				xTxPacket.ide = 1;
+			xTxPacket.dataLow = rand_ul();
+			if( 1 == ucLittleEnd )
+				xTxPacket.dataHigh = ( ( xFilter.amcr_d.code >> 8 ) & 0xff ) |
+						( ( xFilter.amcr_d.code<<8 ) & 0xff00 ) | ( rand_ul() << 16 );
 			else
-				tx_packet.dataHigh = (Filter.amcr_d.code<<16) | (rand_ul() & 0x0000ffff);
-			if( 0 != j % 2)
-				tx_packet.dataHigh = ~tx_packet.dataHigh;
-			xCanSend( tx_port, &tx_packet, buf_num, CAN_SEND_SST);
+				xTxPacket.dataHigh = ( xFilter.amcr_d.code<<16 ) | ( rand_ul() & 0x0000ffff );
+			if( 0 != uxM % 2 )
+				xTxPacket.dataHigh = ~xTxPacket.dataHigh;
+			xCanSend( ucTxPort, &xTxPacket, ucBufNum, CAN_SEND_SST );
 
-			rx_packet.dlc = 0;
-			rx_packet.rtr = 0;
-			rx_packet.id = 0;
-			rx_packet.dataHigh = rx_packet.dataLow = 0;
-			ret = xQueueReceive( queue, &rx_packet, CAN_BASIC_RECEIVE_TIMEOUT );
-			if( j%2 != 0 )
+			xRxPacket.dlc = 0;
+			xRxPacket.rtr = 0;
+			xRxPacket.id = 0;
+			xRxPacket.dataHigh = xRxPacket.dataLow = 0;
+			uxRet = xQueueReceive( xQueue, &xRxPacket, CAN_BASIC_RECEIVE_TIMEOUT );
+			if( uxM%2 != 0 )
 			{
-				if( errQUEUE_EMPTY != ret )
+				if( errQUEUE_EMPTY != uxRet )
 				{
-					DebugMsg( "buffer(%d) test (%d) filter data test failed\r\n", buf_num, j );
+					DebugMsg( "buffer(%d) test (%d) filter data test failed\r\n", ucBufNum, uxM );
 					return false;
 				}
 			}
 			else
 			{
-				if( false == can_data_check( &rx_packet, &tx_packet, 0, little_end ) )
+				if( false == prvCanDataCheck( &xRxPacket, &xTxPacket, 0, ucLittleEnd ) )
 				{
-					DebugMsg( "buffer (%d) , test (%d) data check error:\r\n", buf_num, j );
+					DebugMsg( "buffer (%d) , test (%d) data check error:\r\n", ucBufNum, uxM );
 					return false;
 				}
 			}
 		}
-		DebugMsg( "test(%d) success.\r\n", i );
+		DebugMsg( "test(%d) success.\r\n", uxN );
 	}
 	return true;
 }
 
-int
-canbus_basic_filter_test( int rx_port,
-			xQueueHandle queue,
-			int tx_port,
-			int buf_num, int little_end )
+INT32
+xCanbusBasicFilterTest( UINT8 ucRxPort,
+			xQueueHandle xQueue,
+			UINT8 ucTxPort,
+			UINT8 ucBufNum, UINT8 ucLittleEnd )
 {
 	DebugMsg( "start filter test\r\n");
-	if( false == canbus_basic_filter_ide_test( rx_port, queue, tx_port, buf_num, little_end ))
+	if( false == prvCanbusBasicFilterIdeTest( ucRxPort, xQueue, ucTxPort, ucBufNum, ucLittleEnd ) )
 	{
 		DebugMsg( "filter ide failed\r\n");
 		return false;
 	}
-	if( false == canbus_basic_filter_rtr_test( rx_port, queue, tx_port, buf_num, little_end ))
+	if( false == prvCanbusBasicFilterRTRTest( ucRxPort, xQueue, ucTxPort, ucBufNum, ucLittleEnd ) )
 	{
 		DebugMsg( "filter rtr failed\r\n");
 		return false;
 	}
-	if( false == canbus_basic_filter_id_test( rx_port, queue, tx_port, buf_num, little_end ))
+	if( false == prvCanbusBasicFilterIdTest( ucRxPort, xQueue, ucTxPort, ucBufNum, ucLittleEnd ) )
 	{
 		DebugMsg( "filter id test failed\r\n");
 		return false;
 	}
-	if( false == canbus_basic_filter_data_test( rx_port, queue, tx_port, buf_num, little_end ))
+	if( false == prvCanbusBasicFilterDataTest( ucRxPort, xQueue, ucTxPort, ucBufNum, ucLittleEnd ) )
 	{
 		DebugMsg( "filter data test failed\r\n");
 		return false;
@@ -446,110 +446,108 @@ canbus_basic_filter_test( int rx_port,
 	return true;
 }
 
-int
-canbus_basic_data_test( int rx_port,
-			xQueueHandle queue,
-			int tx_port,
-			int buf_num, int little_end )
+INT32
+xCanbusBasicDataTest( UINT8 ucRxPort,
+			xQueueHandle xQueue,
+			UINT8 ucTxPort,
+			UINT8 ucBufNum, UINT8 ucLittleEnd )
 {
-	int i, j;
-	CAN_MSGOBJECT rx_packet[32], tx_packet[32];
-	CAN_FILTEROBJECT Filter;
-	int ide, dlc;
+	UINT32 uxN, uxM;
+	CAN_MSGOBJECT xRxPacket[ 32 ], xTxPacket[ 32 ];
+	CAN_FILTEROBJECT xFilter;
+	UINT8 ucIde;
+	UINT32 uxDlc;
 
-	Filter.amr.l = 0xffffffff;
-	Filter.acr.l = 0;
-	Filter.amcr_d.mask = 0xffff;
-	Filter.amcr_d.code = 0;
+	xFilter.amr.l = 0xffffffff;
+	xFilter.acr.l = 0;
+	xFilter.amcr_d.mask = 0xffff;
+	xFilter.amcr_d.code = 0;
 
-	xCanReceiveQueueReConfig( rx_port, &Filter, buf_num );
+	xCanReceiveQueueReConfig( ucRxPort, &xFilter, ucBufNum );
 
-	DebugMsg( "start data test >>>>>>>\r\n");
-	for( i = 0; i < CAN_BASIC_TEST_NUM; i++)
+	DebugMsg( "start data test >>>>>>>\r\n" );
+	for( uxN = 0; uxN < CAN_BASIC_TEST_NUM; uxN++ )
 	{
-		for( ide = 0; ide < 2; ide++)
+		for( ucIde = 0; ucIde < 2; ucIde++ )
 		{
-			for( dlc = 0; dlc < 9; dlc++ )
+			for( uxDlc = 0; uxDlc < 9; uxDlc++ )
 			{
-				DebugMsg( "ide is  %d\r\n", ide );
-				DebugMsg( "data length is  %d\r\n", dlc );
-				if( buf_num < 32 - g_rx_basic_can_mb )
+				DebugMsg( "ide is  %d\r\n", ucIde );
+				DebugMsg( "data length is  %d\r\n", uxDlc );
+				if( ucBufNum < 32 - g_RxBasicCanMb )
 				{
-					tx_packet[buf_num].ide = ide;
-					tx_packet[buf_num].dlc = dlc;
-					if(0 == tx_packet[buf_num].ide)
-						tx_packet[buf_num].id = rand_ul()%CAN_BUS_TEST_NORMAL_ID_MAX;
+					xTxPacket[ ucBufNum ].ide = ucIde;
+					xTxPacket[ ucBufNum ].dlc = uxDlc;
+					if( 0 == xTxPacket[ ucBufNum ].ide )
+						xTxPacket[ ucBufNum ].id = rand_ul() % CAN_BUS_TEST_NORMAL_ID_MAX;
 					else
-						tx_packet[buf_num].id = rand_ul()%CAN_BUS_TEST_EXT_ID_MAX;
-					tx_packet[buf_num].dataHigh = rand_ul();
-					tx_packet[buf_num].dataLow = rand_ul();
-					tx_packet[buf_num].rtr = 0;
-					xCanSend( tx_port, &tx_packet[buf_num], buf_num, CAN_SEND_NORMAL);
+						xTxPacket[ ucBufNum ].id = rand_ul() % CAN_BUS_TEST_EXT_ID_MAX;
+					xTxPacket[ ucBufNum ].dataHigh = rand_ul();
+					xTxPacket[ ucBufNum ].dataLow = rand_ul();
+					xTxPacket[ ucBufNum ].rtr = 0;
+					xCanSend( ucTxPort, &xTxPacket[ ucBufNum ], ucBufNum, CAN_SEND_NORMAL );
 
-					rx_packet[buf_num].dlc = 0;
-					rx_packet[buf_num].rtr = 0;
-					rx_packet[buf_num].id = 0;
-					rx_packet[buf_num].dataHigh = rx_packet[buf_num].dataLow = 0;
-					xQueueReceive( queue, &rx_packet[buf_num], CAN_BASIC_RECEIVE_TIMEOUT );
-					if( false == can_data_check( &rx_packet[buf_num], &tx_packet[buf_num], 0, little_end ) )
+					xRxPacket[ ucBufNum ].dlc = 0;
+					xRxPacket[ ucBufNum ].rtr = 0;
+					xRxPacket[ ucBufNum ].id = 0;
+					xRxPacket[ ucBufNum ].dataHigh = xRxPacket[ ucBufNum ].dataLow = 0;
+					xQueueReceive( xQueue, &xRxPacket[ ucBufNum ], CAN_BASIC_RECEIVE_TIMEOUT );
+					if( false == prvCanDataCheck( &xRxPacket[ ucBufNum ], &xTxPacket[ ucBufNum ], 0, ucLittleEnd ) )
 					{
-						DebugMsg( "buffer (%d) , test (%d) data check error:\r\n", buf_num, i );
+						DebugMsg( "buffer (%d) , test (%d) data check error:\r\n", ucBufNum, uxN );
 						return false;
 					}
 				}
 				else
 				{
-					xCanStop( tx_port );
-					for( j = 0; j < g_rx_basic_can_mb; j++ )
+					xCanStop( ucTxPort );
+					for( uxM = 0; uxM < g_RxBasicCanMb; uxM++ )
 					{
-						if(0 == ide)
-							tx_packet[j].id = rand_ul()%CAN_BUS_TEST_NORMAL_ID_MAX;
+						if( 0 == ucIde )
+							xTxPacket[ uxM ].id = rand_ul() % CAN_BUS_TEST_NORMAL_ID_MAX;
 						else
-							tx_packet[j].id = rand_ul()%CAN_BUS_TEST_EXT_ID_MAX;
-						tx_packet[j].ide = ide;
-						//tx_packet[j].id = id++;
-						tx_packet[j].dlc = dlc;
-						tx_packet[j].dataHigh = rand_ul();
-						tx_packet[j].dataLow = rand_ul();
-						tx_packet[j].rtr = 0;
-						xCanSend( tx_port, &tx_packet[j], buf_num, CAN_SEND_NORMAL);
-						//DebugMsg( "send data %d\r\n", j );
+							xTxPacket[ uxM ].id = rand_ul() % CAN_BUS_TEST_EXT_ID_MAX;
+						xTxPacket[ uxM ].ide = ucIde;
+						xTxPacket[ uxM ].dlc = uxDlc;
+						xTxPacket[ uxM ].dataHigh = rand_ul();
+						xTxPacket[ uxM ].dataLow = rand_ul();
+						xTxPacket[ uxM ].rtr = 0;
+						xCanSend( ucTxPort, &xTxPacket[ uxM ], ucBufNum, CAN_SEND_NORMAL );
 					}
-					xCanStart( tx_port, CANOP_MODE_NORMAL );
-					if( CAN_PORT0 == rx_port )
+					xCanStart( ucTxPort, CANOP_MODE_NORMAL );
+					if( CAN_PORT0 == ucRxPort )
 					{
-						NVIC_DisableIRQ(INT_CBUS0_IRQn);
-						vTaskDelay(5);
-						NVIC_EnableIRQ(INT_CBUS0_IRQn);
+						NVIC_DisableIRQ( INT_CBUS0_IRQn );
+						vTaskDelay( 5 );
+						NVIC_EnableIRQ( INT_CBUS0_IRQn );
 					}
 					else
 					{
-						NVIC_DisableIRQ(INT_CBUS1_IRQn);
-						vTaskDelay(5);
-						NVIC_EnableIRQ(INT_CBUS1_IRQn);
+						NVIC_DisableIRQ( INT_CBUS1_IRQn );
+						vTaskDelay( 5 );
+						NVIC_EnableIRQ( INT_CBUS1_IRQn );
 					}
 
-					for( j = 0; j < g_rx_basic_can_mb; j++ )
+					for( uxM = 0; uxM < g_RxBasicCanMb; uxM++ )
 					{
-						rx_packet[j].dlc = 0;
-						rx_packet[j].rtr = 0;
-						rx_packet[j].id = 0;
-						rx_packet[j].dataHigh = rx_packet[j].dataLow = 0;
-						xQueueReceive( queue, &rx_packet[j], CAN_BASIC_RECEIVE_TIMEOUT );
-						//DebugMsg( "receiver data %d\r\n", j );
+						xRxPacket[ uxM ].dlc = 0;
+						xRxPacket[ uxM ].rtr = 0;
+						xRxPacket[ uxM ].id = 0;
+						xRxPacket[ uxM ].dataHigh = xRxPacket[ uxM ].dataLow = 0;
+						xQueueReceive( xQueue, &xRxPacket[ uxM ], CAN_BASIC_RECEIVE_TIMEOUT );
 					}
-					for( j = 0; j < g_rx_basic_can_mb; j++ )
+					for( uxM = 0; uxM < g_RxBasicCanMb; uxM++ )
 					{
-						if( false == can_data_check( &rx_packet[j], &tx_packet[j], 0, little_end ) )
+						if( false == prvCanDataCheck( &xRxPacket[ uxM ], &xTxPacket[ uxM ], 0, ucLittleEnd ) )
 						{
-							DebugMsg( "buffer (%d) , test (%d) data check error.\r\n", buf_num, j );
+							DebugMsg( "buffer (%d) , test (%d) data check error.\r\n", ucBufNum, uxM );
 							return false;
 						}
 					}
 				}
 			}
 		}
-		DebugMsg( "test(%d) success.\r\n", i );
+		DebugMsg( "test(%d) success.\r\n", uxN );
 	}
 	return true;
 }

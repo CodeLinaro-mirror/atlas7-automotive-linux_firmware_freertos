@@ -29,11 +29,11 @@
 #define CAN_PRESET		CANmod3_PRESET
 #define CAN_SAMPLE_BOTH_EDGES	CANmod3_SAMPLE_BOTH_EDGES
 #define CAN_THREE_SAMPLES	CANmod3_THREE_SAMPLES
-#define CAN_SET_SJW(_sjw)	CANmod3_SET_SJW(_sjw)
+#define CAN_SET_SJW(_sjw)	CANmod3_SET_SJW( _sjw )
 #define CAN_AUTO_RESTART	CANmod3_AUTO_RESTART
-#define CAN_SET_TSEG2(_tseg2)	CANmod3_SET_TSEG2(_tseg2)
-#define CAN_SET_TSEG1(_tseg1)	CANmod3_SET_TSEG1(_tseg1)
-#define CAN_SET_BITRATE(_bitrate)	CANmod3_SET_BITRATE(_bitrate)
+#define CAN_SET_TSEG2(_tseg2)	CANmod3_SET_TSEG2( _tseg2 )
+#define CAN_SET_TSEG1(_tseg1)	CANmod3_SET_TSEG1( _tseg1 )
+#define CAN_SET_BITRATE(_bitrate)	CANmod3_SET_BITRATE( _bitrate )
 #define CAN_ARB_ROUNDROBIN	CANmod3_ARB_ROUNDROBIN
 #define CAN_ARB_FIXED_PRIO	CANmod3_ARB_FIXED_PRIO
 #define CAN_BIG_ENDIAN		CANmod3_BIG_ENDIAN

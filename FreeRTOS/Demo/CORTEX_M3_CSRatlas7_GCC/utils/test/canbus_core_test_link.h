@@ -7,7 +7,7 @@
 #ifndef CAN_BUS_CORE_LINK_TEST_H
 #define CAN_BUS_CORE_LINK_TEST_H
 
-bool canbus_core_test_link_start( int basic_can_num );
-void canbus_core_test_link_stop( void );
+void vCanbusCoreTestLinkStart( UINT32 uxBasicCanNum );
+void vCanbusCoreTestLinkStop( void );
 
 #endif

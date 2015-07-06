@@ -31,25 +31,25 @@ static portBASE_TYPE prvCanBusCoreBasicTestCommand( char *pcWriteBuffer,
 {
 	char *pcParameter1;
 	BaseType_t xParameter1StringLength;
-	uint32_t en = 0;
+	uint32_t uxEn = 0;
 
 	pcParameter1 = ( char * )FreeRTOS_CLIGetParameter( pcCommandString, 1, &xParameter1StringLength );
 	if( NULL != pcParameter1 )
 	{
 		pcParameter1[ xParameter1StringLength ] = 0x00;
-		en = ( uint32_t )strtoul( pcParameter1, NULL, 0 );
+		uxEn = ( uint32_t )strtoul( pcParameter1, NULL, 0 );
 	}
 
-	DebugMsg( "%s canbus basic test\r\n", ( 0 == en ? "stop" : "start" ) );
-	if( 0 == en)
-		canbus_core_test_basic_stop();
+	DebugMsg( "%s canbus basic test\r\n", ( 0 == uxEn ? "stop" : "start" ) );
+	if( eCanTestStop == uxEn )
+		vCanbusCoreTestBasicStop();
 	else
 	{
 		if( configCPU_CLOCK_HZ == 192000000 )
-			canbus_test_init( CAN_SPEED_48M_125K, CAN_SPEED_48M_125K );
+			vCanbusTestInit( CAN_SPEED_48M_125K, CAN_SPEED_48M_125K );
 		else
-			canbus_test_init( CAN_SPEED_40M_125K, CAN_SPEED_48M_125K );
-		canbus_core_test_basic_start();
+			vCanbusTestInit( CAN_SPEED_40M_125K, CAN_SPEED_48M_125K );
+		vCanbusCoreTestBasicStart();
 	}
 
 	return 0;
@@ -60,30 +60,30 @@ static portBASE_TYPE prvCanBusCoreLinkTestCommand( char *pcWriteBuffer,
 {
 	char *pcParameter1, *pcParameter2;
 	BaseType_t xParameter1StringLength, xParameter2StringLength;
-	uint32_t num;
-	uint32_t en = 0;
+	uint32_t uxNum;
+	uint32_t uxEn = 0;
 
-	num = 32;
+	uxNum = 32;
 
 	pcParameter1 = ( char * )FreeRTOS_CLIGetParameter( pcCommandString, 1, &xParameter1StringLength );
 	pcParameter2 = ( char * )FreeRTOS_CLIGetParameter( pcCommandString, 2, &xParameter2StringLength );
 	if( NULL != pcParameter1 )
 	{
 		pcParameter1[ xParameter1StringLength ] = 0x00;
-		en = ( uint32_t )strtoul( pcParameter1, NULL, 0 );
+		uxEn = ( uint32_t )strtoul( pcParameter1, NULL, 0 );
 	}
 	if( NULL != pcParameter2 )
 	{
 		pcParameter2[ xParameter2StringLength ] = 0x00;
-		num = ( uint32_t )strtoul( pcParameter2, NULL, 0 );
+		uxNum = ( uint32_t )strtoul( pcParameter2, NULL, 0 );
 	}
 
 	DebugMsg( "%s basic link test, basic number is %d.\r\n",
-			( 0 == en ? "stop" : "start" ), num );
-	if( 0 == en )
-		canbus_core_test_link_stop();
+			( 0 == uxEn ? "stop" : "start" ), uxNum );
+	if( eCanTestStop == uxEn )
+		vCanbusCoreTestLinkStop();
 	else
-		canbus_core_test_link_start( num );
+		vCanbusCoreTestLinkStart( uxNum );
 	return 0;
 }
 
@@ -92,81 +92,81 @@ static portBASE_TYPE prvCanBusCoreSSTTestCommand( char *pcWriteBuffer,
 {
 	char *pcParameter1;
 	BaseType_t xParameter1StringLength;
-	uint32_t en = 0;
+	uint32_t uxEn = 0;
 
 	pcParameter1 = ( char * )FreeRTOS_CLIGetParameter( pcCommandString, 1, &xParameter1StringLength );
 	if( NULL != pcParameter1 )
 	{
 		pcParameter1[ xParameter1StringLength ] = 0x00;
-		en = ( uint32_t )strtoul( pcParameter1, NULL, 0 );
+		uxEn = ( uint32_t )strtoul( pcParameter1, NULL, 0 );
 	}
 
-	DebugMsg( "%s sst test\r\n", ( 0 == en ? "stop" : "start" ) );
-	if( 0 == en)
-		canbus_core_test_sst_stop();
+	DebugMsg( "%s sst test\r\n", ( 0 == uxEn ? "stop" : "start" ) );
+	if( eCanTestStop == uxEn )
+		vCanbusCoreTestSstStop();
 	else
 	{
 		if( configCPU_CLOCK_HZ == 192000000 )
-			canbus_test_init( CAN_SPEED_48M_125K, CAN_SPEED_48M_125K );
+			vCanbusTestInit( CAN_SPEED_48M_125K, CAN_SPEED_48M_125K );
 		else
-			canbus_test_init( CAN_SPEED_40M_125K, CAN_SPEED_48M_125K );
-		canbus_core_test_sst_start();
+			vCanbusTestInit( CAN_SPEED_40M_125K, CAN_SPEED_48M_125K );
+		vCanbusCoreTestSstStart();
 	}
 	return 0;
 }
 
 enum {
-	CAN_CORE_ERROR_DETECT_STOP = 0,
-	CAN_CORE_ERROR_DETECT_ARB,
-	CAN_CORE_ERROR_DETECT_SST,
-	CAN_CORE_ERROR_DETECT_RX_MESSAGE_LOST,
+	eCanCoreErrDetectStop = 0,
+	eCanCoreErrDetectArb,
+	eCanCoreErrDetectSst,
+	eCanCoreErrDetectRxMsgLost
 };
 static portBASE_TYPE prvCanBusCoreErrorDetectTestCommand( char *pcWriteBuffer,
 	size_t xWriteBufferLen, const char *pcCommandString )
 {
 	char *pcParameter1;
 	BaseType_t xParameter1StringLength;
-	uint32_t type;
+	uint32_t uxType;
 
-	type = 0;
+	uxType = 0;
 
 	pcParameter1 = ( char * )FreeRTOS_CLIGetParameter( pcCommandString, 1, &xParameter1StringLength );
 	if( NULL != pcParameter1 )
 	{
 		pcParameter1[ xParameter1StringLength ] = 0x00;
-		type = ( uint32_t )strtoul( pcParameter1, NULL, 0 );
+		uxType = ( uint32_t )strtoul( pcParameter1, NULL, 0 );
 	}
 
 	DebugMsg( "%s canbus error detect test, type is %d.\r\n",
-			(CAN_CORE_ERROR_DETECT_STOP == type ? "stop" : "start" ), type );
-	switch (type)
+			(eCanCoreErrDetectStop == uxType ? "stop" : "start" ), uxType );
+	switch( uxType )
 	{
-	case CAN_CORE_ERROR_DETECT_STOP:
-		canbus_core_test_error_detect_stop();
+	case eCanCoreErrDetectStop:
+		vCanbusCoreTestErrorDetectStop();
 		break;
-	case CAN_CORE_ERROR_DETECT_ARB:
+	case eCanCoreErrDetectArb:
 		if( configCPU_CLOCK_HZ == 192000000 )
-			canbus_test_init( CAN_SPEED_48M_125K, CAN_SPEED_48M_125K );
+			vCanbusTestInit( CAN_SPEED_48M_125K, CAN_SPEED_48M_125K );
 		else
-			canbus_test_init( CAN_SPEED_40M_125K, CAN_SPEED_48M_125K );
-		canbus_core_test_error_detect_start();
-		canbus_core_test_error_detect_arb_start();
+			vCanbusTestInit( CAN_SPEED_40M_125K, CAN_SPEED_48M_125K );
+		vCanbusCoreTestErrorDetectStart();
+		vCanbusCoreTestErrorDetectArbStart();
 		break;
-	case CAN_CORE_ERROR_DETECT_SST:
+	case eCanCoreErrDetectSst:
 		if( configCPU_CLOCK_HZ == 192000000 )
-			canbus_test_init( CAN_SPEED_48M_125K, CAN_SPEED_48M_125K );
+			vCanbusTestInit( CAN_SPEED_48M_125K, CAN_SPEED_48M_125K );
 		else
-			canbus_test_init( CAN_SPEED_40M_125K, CAN_SPEED_48M_125K );
-		canbus_core_test_error_detect_start();
-		canbus_core_test_error_detect_sst_start();
+			vCanbusTestInit( CAN_SPEED_40M_125K, CAN_SPEED_48M_125K );
+		vCanbusCoreTestErrorDetectStart();
+		vCanbusCoreTestErrordetectSstStart();
 		break;
-	case CAN_CORE_ERROR_DETECT_RX_MESSAGE_LOST:
+	case eCanCoreErrDetectRxMsgLost:
 		if( configCPU_CLOCK_HZ == 192000000 )
-			canbus_test_init( CAN_SPEED_48M_125K, CAN_SPEED_48M_125K );
+			vCanbusTestInit( CAN_SPEED_48M_125K, CAN_SPEED_48M_125K );
 		else
-			canbus_test_init( CAN_SPEED_40M_125K, CAN_SPEED_48M_125K );
-		canbus_core_test_error_detect_start();
-		canbus_core_test_overload_detect_start();
+			vCanbusTestInit( CAN_SPEED_40M_125K, CAN_SPEED_48M_125K );
+		vCanbusCoreTestErrorDetectStart();
+		vCanbusCoreTestOverloadDetectStart();
 		break;
 	default:
 		DebugMsg( "cannot support such type.\r\n" );
@@ -175,44 +175,40 @@ static portBASE_TYPE prvCanBusCoreErrorDetectTestCommand( char *pcWriteBuffer,
 	return 0;
 }
 
-enum {
-	CAN_CLK_125k = 0,
-	CAN_CLK_1M,
-};
 static portBASE_TYPE prvCanBusCoreDebugModeTestInitCommand( char *pcWriteBuffer, size_t xWriteBufferLen, const char *pcCommandString )
 {
 	char *pcParameter1;
 	BaseType_t xParameter1StringLength;
-	uint32_t en = 0;
+	uint32_t uxEn = 0;
 
 	pcParameter1 = ( char * )FreeRTOS_CLIGetParameter( pcCommandString, 1, &xParameter1StringLength );
-	if(NULL != pcParameter1)
+	if( NULL != pcParameter1 )
 	{
 		pcParameter1[ xParameter1StringLength ] = 0x00;
-		en = (uint32_t)strtoul(pcParameter1, NULL, 0);
+		uxEn = ( uint32_t )strtoul( pcParameter1, NULL, 0 );
 	}
 
-	DebugMsg( "canbus debug mode test %s\r\n", ( 0 == en ? "stop" : "start" ) );
+	DebugMsg( "canbus debug mode test %s\r\n", ( 0 == uxEn ? "stop" : "start" ) );
 
-	if( 0 == en )
-		canbus_core_test_error_detect_stop();
+	if( eCanTestStop == uxEn )
+		vCanbusDebugModeTestStop();
 	else
 	{
 		if( configCPU_CLOCK_HZ == 192000000 )
-			canbus_test_init( CAN_SPEED_48M_125K, CAN_SPEED_48M_125K );
+			vCanbusTestInit( CAN_SPEED_48M_125K, CAN_SPEED_48M_125K );
 		else
-			canbus_test_init( CAN_SPEED_40M_125K, CAN_SPEED_48M_125K );
-		canbus_debug_mode_test_start();
+			vCanbusTestInit( CAN_SPEED_40M_125K, CAN_SPEED_48M_125K );
+		vCanbusDebugModeTestStart();
 	}
 
 	return 0;
 }
 
 enum {
-	CAN_DENUG_NORMAL = 0,
-	CAN_DENUG_LISTEN_ONLY,
-	CAN_DENUG_INTERNAL_LOOPBACK,
-	CAN_DENUG_EXTERNAL_LOOPBACK,
+	eCanDebugNormal = 0,
+	eCanDebugListenOnly,
+	eCanDebugInternalLoopback,
+	eCanDebugExternalLoopback,
 };
 static portBASE_TYPE prvCanBusCoreDebugmodeCommand( char *pcWriteBuffer, size_t xWriteBufferLen, const char *pcCommandString )
 {
@@ -224,31 +220,31 @@ static portBASE_TYPE prvCanBusCoreDebugmodeCommand( char *pcWriteBuffer, size_t 
 
 	pcParameter1 = ( char * )FreeRTOS_CLIGetParameter( pcCommandString, 1, &xParameter1StringLength );
 	pcParameter2 = ( char * )FreeRTOS_CLIGetParameter( pcCommandString, 2, &xParameter2StringLength );
-	if(NULL != pcParameter1)
+	if( NULL != pcParameter1 )
 	{
 		pcParameter1[ xParameter1StringLength ] = 0x00;
-		uxPort = (uint32_t)strtoul(pcParameter1, NULL, 0);
+		uxPort = ( uint32_t )strtoul( pcParameter1, NULL, 0 );
 	}
 
-	if(NULL != pcParameter2)
+	if( NULL != pcParameter2 )
 	{
 		pcParameter2[ xParameter2StringLength ] = 0x00;
-		uxMode = (uint32_t)strtoul(pcParameter2, NULL, 0);
+		uxMode = ( uint32_t )strtoul( pcParameter2, NULL, 0 );
 	}
 	DebugMsg( "can port is %d\r\n", uxPort );
 
 	switch( uxMode )
 	{
-	case CAN_DENUG_NORMAL:
+	case eCanDebugNormal:
 		uxModeCmd = CANOP_MODE_NORMAL;
 		break;
-	case CAN_DENUG_LISTEN_ONLY:
+	case eCanDebugListenOnly:
 		uxModeCmd = CANOP_MODE_LISTEN_ONLY;
 		break;
-	case CAN_DENUG_INTERNAL_LOOPBACK:
+	case eCanDebugInternalLoopback:
 		uxModeCmd = CANOP_MODE_INT_LOOPBACK;
 		break;
-	case CAN_DENUG_EXTERNAL_LOOPBACK:
+	case eCanDebugExternalLoopback:
 		uxModeCmd = CANOP_MODE_EXT_LOOPBACK;
 		break;
 	default:
@@ -264,12 +260,12 @@ static portBASE_TYPE prvCanBusCoreDebugTranCommand( char *pcWriteBuffer, size_t 
 {
 	char *pcParameter1, *pcParameter2, *pcParameter3, *pcParameter4, *pcParameter5, *pcParameter6;
 	BaseType_t xParameter1StringLength, xParameter2StringLength, xParameter3StringLength, xParameter4StringLength, xParameter5StringLength, xParameter6StringLength;
-	uint32_t port, mesg_type, id, len;
-	int32_t data_high, data_low;
-	CAN_MSGOBJECT packet;
-	int ret = CAN_OK;
+	uint32_t uxPort, uxMsgType, uxID, uxLen;
+	int32_t uxDataHigh, uxDataLow;
+	CAN_MSGOBJECT uxPacket;
+	int uxRet = CAN_OK;
 
-	port = mesg_type = id = len = data_high = data_low = 0;
+	uxPort = uxMsgType = uxID = uxLen = uxDataHigh = uxDataLow = 0;
 
 	pcParameter1 = ( char * )FreeRTOS_CLIGetParameter( pcCommandString, 1, &xParameter1StringLength );
 	pcParameter2 = ( char * )FreeRTOS_CLIGetParameter( pcCommandString, 2, &xParameter2StringLength );
@@ -278,63 +274,63 @@ static portBASE_TYPE prvCanBusCoreDebugTranCommand( char *pcWriteBuffer, size_t 
 	pcParameter5 = ( char * )FreeRTOS_CLIGetParameter( pcCommandString, 5, &xParameter5StringLength );
 	pcParameter6 = ( char * )FreeRTOS_CLIGetParameter( pcCommandString, 6, &xParameter6StringLength );
 
-	if( NULL == pcParameter1 && NULL == pcParameter2)
+	if( NULL == pcParameter1 && NULL == pcParameter2 )
 		return 0;
 
 	pcParameter1[ xParameter1StringLength ] = 0x00;
-	port = ( uint32_t )strtoul( pcParameter1, NULL, 0 );
+	uxPort = ( uint32_t )strtoul( pcParameter1, NULL, 0 );
 
 	pcParameter2[ xParameter2StringLength ] = 0x00;
-	mesg_type = ( uint32_t )strtoul( pcParameter2, NULL, 0 );
+	uxMsgType = ( uint32_t )strtoul( pcParameter2, NULL, 0 );
 
 	if( NULL != pcParameter3 )
 	{
 		pcParameter3[ xParameter3StringLength ] = 0x00;
-		id = ( uint32_t )strtoul( pcParameter3, NULL, 0 );
+		uxID = ( uint32_t )strtoul( pcParameter3, NULL, 0 );
 	}
 
 	if( NULL != pcParameter4 )
 	{
 		pcParameter4[ xParameter4StringLength ] = 0x00;
-		len = (uint32_t)strtoul(pcParameter4, NULL, 0);
+		uxLen = ( uint32_t )strtoul( pcParameter4, NULL, 0 );
 	}
 
 	if( NULL != pcParameter5 )
 	{
 		pcParameter5[ xParameter5StringLength ] = 0x00;
-		data_high = (uint32_t)strtoul(pcParameter5, NULL, 0);
+		uxDataHigh = ( uint32_t )strtoul( pcParameter5, NULL, 0 );
 	}
 
 	if( NULL != pcParameter6 )
 	{
 		pcParameter6[ xParameter6StringLength ] = 0x00;
-		data_low = (uint32_t)strtoul(pcParameter6, NULL, 0);
+		uxDataLow = ( uint32_t )strtoul( pcParameter6, NULL, 0 );
 	}
 
-	DebugMsg( "message port is %d, type is %d, id is %x, len is %d, data is 0x%x, 0x%x\r\n",
-			port, mesg_type, id, len, data_high, data_low );
+	DebugMsg( "message port is %d, type is %d, uxID is %x, uxLen is %d, data is 0x%x, 0x%x\r\n",
+			uxPort, uxMsgType, uxID, uxLen, uxDataHigh, uxDataLow );
 
-	if( mesg_type == 0 )
-		packet.rtr = 0;
+	if( uxMsgType == 0 )
+		uxPacket.rtr = 0;
 	else
-		packet.rtr = 1;
+		uxPacket.rtr = 1;
 
-	if( id & 0x1ffff800)
-		packet.ide = 1;
+	if( uxID & 0x1ffff800)
+		uxPacket.ide = 1;
 	else
-		packet.ide = 0;
-	packet.id = id;
-	packet.dlc = len;
-	packet.dataHigh = data_high;
-	packet.dataLow = data_low;
+		uxPacket.ide = 0;
+	uxPacket.id = uxID;
+	uxPacket.dlc = uxLen;
+	uxPacket.dataHigh = uxDataHigh;
+	uxPacket.dataLow = uxDataLow;
 
-	if( port > CAN_PORT1 )
-		port = CAN_PORT1;
+	if( uxPort > CAN_PORT1 )
+		uxPort = CAN_PORT1;
 
-	ret = xCanSend( port, &packet, 2, CAN_SEND_NORMAL );
+	uxRet = xCanSend( uxPort, &uxPacket, 2, CAN_SEND_NORMAL );
 
-	if ( CAN_OK != ret )
-		DebugMsg("send failed, ret is 0x%x \r\n", ret);
+	if ( CAN_OK != uxRet )
+		DebugMsg( "send failed, uxRet is 0x%x \r\n", uxRet );
 
 	return 0;
 }

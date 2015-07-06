@@ -21,60 +21,60 @@
 #include "canbus_core_test_lib.h"
 #include "canbus_core_test_basic.h"
 
-static xTaskHandle xCanSWBasicTestTask = NULL;
+static xTaskHandle s_xCanSWBasicTestTask = NULL;
 /*-----------------------------------------------------------*/
-static int
-canbus_basic_cfg_test( int rx_port,
-			xQueueHandle queue,
-			int tx_port,
-			int buf_num )
+static INT32
+prvCanbusBasicCfgTest( UINT8 ucRxPort,
+			xQueueHandle xQueue,
+			UINT8 ucTxPort,
+			UINT8 ucBufNum )
 {
-	int i, j, cfg;
+	UINT32 xN, xM, xCfg;
 
-	int can0_clk[] = { CAN_SPEED_40M_5K, CAN_SPEED_40M_10K, CAN_SPEED_40M_20K,
+	UINT32 xCan0Clk[] = { CAN_SPEED_40M_5K, CAN_SPEED_40M_10K, CAN_SPEED_40M_20K,
 			CAN_SPEED_40M_50K, CAN_SPEED_40M_100K, CAN_SPEED_40M_125K,
 			CAN_SPEED_40M_250K, CAN_SPEED_40M_500K, CAN_SPEED_40M_800K,
-			CAN_SPEED_40M_1M};
+			CAN_SPEED_40M_1M };
 
-	int can1_clk[] = { CAN_SPEED_48M_5K, CAN_SPEED_48M_10K, CAN_SPEED_48M_20K,
+	UINT32 xCan1Clk[] = { CAN_SPEED_48M_5K, CAN_SPEED_48M_10K, CAN_SPEED_48M_20K,
 			CAN_SPEED_48M_50K, CAN_SPEED_48M_100K, CAN_SPEED_48M_125K,
 			CAN_SPEED_48M_250K, CAN_SPEED_48M_500K, CAN_SPEED_48M_800K,
-			CAN_SPEED_48M_1M};
+			CAN_SPEED_48M_1M };
 
-	char *baud[] = { "5K", "10K", "20K", "50K", "100K", "150K", "250K", "500K", "800K", "1M"};
+	char * pcBaud[] = { "5K", "10K", "20K", "50K", "100K", "150K", "250K", "500K", "800K", "1M" };
 
-	for( i = 1; i < sizeof(can0_clk)/sizeof(int); i++)
+	for( xN = 1; xN < sizeof( xCan0Clk ) / sizeof( UINT32 ); xN++ )
 	{
-		for( j = 0; j < 2; j++ )
+		for( xM = 0; xM < 2; xM++ )
 		{
-			if( 0 == j )
-				cfg = CAN_BIG_ENDIAN;
+			if( 0 == xM )
+				xCfg = CAN_BIG_ENDIAN;
 			else
-				cfg = CAN_LITTLE_ENDIAN;
+				xCfg = CAN_LITTLE_ENDIAN;
 
-			DebugMsg( "buffer(%d) re-configure core configure:\r\n", buf_num );
-			DebugMsg( "baudrate is %s\r\n", baud[i] );
-			DebugMsg( "work mode is %s\r\n", ((0 == j)?"Big":"Little"));
+			DebugMsg( "buffer(%d) re-configure core configure:\r\n", ucBufNum );
+			DebugMsg( "baudrate is %s\r\n", pcBaud[xN] );
+			DebugMsg( "work mode is %s\r\n", ( ( 0 == xM ) ? "Big" : "Little" ) );
 
 			if( configCPU_CLOCK_HZ == 192000000 )
-				xCanReConfigCoreInRunning( CAN_PORT0, cfg | can1_clk[i] | CAN_AUTO_RESTART );
+				xCanReConfigCoreInRunning( CAN_PORT0, xCfg | xCan1Clk[ xM ] | CAN_AUTO_RESTART );
 			else
-				xCanReConfigCoreInRunning( CAN_PORT0, cfg | can0_clk[i] | CAN_AUTO_RESTART );
-			xCanReConfigCoreInRunning( CAN_PORT1, cfg | can1_clk[i] | CAN_AUTO_RESTART );
+				xCanReConfigCoreInRunning( CAN_PORT0, xCfg | xCan0Clk[ xM ] | CAN_AUTO_RESTART );
+			xCanReConfigCoreInRunning( CAN_PORT1, xCfg | xCan1Clk[ xM ] | CAN_AUTO_RESTART );
 
-			if( false == canbus_basic_data_test( rx_port, queue, tx_port, buf_num, j ))
+			if( false == xCanbusBasicDataTest( ucRxPort, xQueue, ucTxPort, ucBufNum, xM ) )
 			{
-				DebugMsg( "data test failed\r\n");
+				DebugMsg( "data test failed\r\n" );
 				return false;
 			}
-			if( false == canbus_basic_rtr_test( rx_port, queue, tx_port, buf_num ))
+			if( false == xCanbusBasicRTRTest( ucRxPort, xQueue, ucTxPort, ucBufNum ) )
 			{
-				DebugMsg( "rtr test failed\r\n");
+				DebugMsg( "rtr test failed\r\n" );
 				return false;
 			}
-			if( false == canbus_basic_filter_test( rx_port, queue, tx_port, buf_num, j ))
+			if( false == xCanbusBasicFilterTest( ucRxPort, xQueue, ucTxPort, ucBufNum, xM ) )
 			{
-				DebugMsg( "filter test failed\r\n");
+				DebugMsg( "filter test failed\r\n" );
 				return false;
 			}
 		}
@@ -82,66 +82,64 @@ canbus_basic_cfg_test( int rx_port,
 	return true;
 }
 
-static int canbus_basic_buffer_test( int rx_port, int tx_port )
+static INT32 prvCanbusBasicBufferTest( UINT8 ucRxPort, UINT8 ucTxPort )
 {
-	int num;
-	CAN_FILTEROBJECT Filter;
-	xQueueHandle queue = NULL;
+	UINT32 xBufNum;
+	CAN_FILTEROBJECT xFilter;
+	xQueueHandle xQueue = NULL;
 
-	for( num=0; num < 32; num++ )
+	for( xBufNum = 0; xBufNum < 32; xBufNum++ )
 	{
-		Filter.amr.l = 0xffffffff;
-		Filter.acr.l = 0;
-		Filter.amcr_d.mask = 0xffff;
-		Filter.amcr_d.code = 0;
-		DebugMsg( "buffer number is %d\r\n", num);
-		queue = xCanReceiveQueueCreate( rx_port, &Filter, num, 4);
-		if( NULL == queue )
+		xFilter.amr.l = 0xffffffff;
+		xFilter.acr.l = 0;
+		xFilter.amcr_d.mask = 0xffff;
+		xFilter.amcr_d.code = 0;
+		DebugMsg( "buffer number is %d\r\n", xBufNum );
+		xQueue = xCanReceiveQueueCreate( ucRxPort, &xFilter, xBufNum, 4 );
+		if( NULL == xQueue )
 		{
-			DebugMsg( "create queue failed.\r\n");
+			DebugMsg( "create xQueue failed.\r\n" );
 			return false;
 		}
-		if( false == canbus_basic_cfg_test( rx_port, queue, tx_port, num ))
+		if( false == prvCanbusBasicCfgTest( ucRxPort, xQueue, ucTxPort, xBufNum ) )
 			return false;
-		xCanDeleteReceiveQueue(rx_port, num);
+		xCanDeleteReceiveQueue( ucRxPort, xBufNum );
 	}
 	return true;
 }
 
-static void canbus_basic_test(void * pvParameters)
+static void prvCanbusBasicTest(void * pvParameters)
 {
 	for(;;)
 	{
-		DebugMsg( "can bus basic test start, can0 is rx, can1 is tx\r\n");
-		if( false == canbus_basic_buffer_test( CAN_PORT0, CAN_PORT1 ))
+		DebugMsg( "can bus basic test start, can0 is rx, can1 is tx\r\n" );
+		if( false == prvCanbusBasicBufferTest( CAN_PORT0, CAN_PORT1 ) )
 			break;
-		DebugMsg( "can bus basic test start, can1 is rx, can0 is tx\r\n");
-		if( false == canbus_basic_buffer_test( CAN_PORT1, CAN_PORT0 ))
+		DebugMsg( "can bus basic test start, can1 is rx, can0 is tx\r\n" );
+		if( false == prvCanbusBasicBufferTest( CAN_PORT1, CAN_PORT0 ) )
 			break;
-		DebugMsg( "can bus basic test success.\r\n");
-		while(1);
+		DebugMsg( "can bus basic test success.\r\n" );
+		while( 1 );
 	}
-	DebugMsg( "can bus basic test failed\r\n");
-	while(1);
+	DebugMsg( "can bus basic test failed\r\n" );
+	while( 1 );
 }
 
 
-bool canbus_core_test_basic_start( void )
+void vCanbusCoreTestBasicStart( void )
 {
-	if( !xCanSWBasicTestTask )
-		xTaskCreate( canbus_basic_test, 0, configMINIMAL_STACK_SIZE + 1024,
-			NULL, tskIDLE_PRIORITY + 1, &xCanSWBasicTestTask );
-
-	return true;
+	if( !s_xCanSWBasicTestTask )
+		xTaskCreate( prvCanbusBasicTest, 0, configMINIMAL_STACK_SIZE + 128,
+			NULL, tskIDLE_PRIORITY + 1, &s_xCanSWBasicTestTask );
 }
 
-void canbus_core_test_basic_stop( void )
+void vCanbusCoreTestBasicStop( void )
 {
 
-	if( xCanSWBasicTestTask )
+	if( s_xCanSWBasicTestTask )
 	{
-		vTaskDelete( xCanSWBasicTestTask );
-		xCanSWBasicTestTask = NULL;
+		vTaskDelete( s_xCanSWBasicTestTask );
+		s_xCanSWBasicTestTask = NULL;
 	}
 
 	xCanStop( CAN_PORT0 );

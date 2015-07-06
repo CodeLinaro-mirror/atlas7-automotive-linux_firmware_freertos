@@ -22,73 +22,73 @@
 #include "canbus_core_test_lib.h"
 #include "canbus_core_test_sst.h"
 
-static xTaskHandle xCanSSTTask = NULL;
+static xTaskHandle s_xCanSSTTask = NULL;
 
-static bool canbus_sst_buffer_test( int port )
+static INT32 prvCanbusSstBufferTest( UINT8 ucPort )
 {
 	portTickType xLastWakeTime = xTaskGetTickCount();
-	CAN_MSGOBJECT  tx_packet;
-	int buf_num;
-	int i, ret;
+	CAN_MSGOBJECT  xTxPacket;
+	UINT8 ucBufNum;
+	UINT32 uxN, uxRet;
 
-	for( buf_num=0; buf_num < 32; buf_num++ )
+	for( ucBufNum=0; ucBufNum < 32; ucBufNum++ )
 	{
-		DebugMsg( "buffer(%d) test start.\r\n", buf_num );
-		for( i = 0; i < CAN_SST_TEST_NUM; i++ )
+		DebugMsg( "buffer(%d) test start.\r\n", ucBufNum );
+		for( uxN = 0; uxN < CAN_SST_TEST_NUM; uxN++ )
 		{
-			tx_packet.dlc = rand_ul()%9;
-			tx_packet.rtr = 0;
-			tx_packet.ide = 0;
-			tx_packet.dataHigh = rand_ul();
-			tx_packet.dataLow = rand_ul();
-			tx_packet.id = rand_ul()%CAN_BUS_TEST_EXT_ID_MAX;
-			if( tx_packet.id > CAN_BUS_TEST_NORMAL_ID_MAX )
-				tx_packet.id = 1;
+			xTxPacket.dlc = rand_ul() % 9;
+			xTxPacket.rtr = 0;
+			xTxPacket.ide = 0;
+			xTxPacket.dataHigh = rand_ul();
+			xTxPacket.dataLow = rand_ul();
+			xTxPacket.id = rand_ul() % CAN_BUS_TEST_EXT_ID_MAX;
+			if( xTxPacket.id > CAN_BUS_TEST_NORMAL_ID_MAX )
+				xTxPacket.id = 1;
 
-			ret = xCanSend( port, &tx_packet, buf_num, CAN_SEND_SST );
-			if ( CANmod3_OK != ret)
+			uxRet = xCanSend( ucPort, &xTxPacket, ucBufNum, CAN_SEND_SST );
+			if( CANmod3_OK != uxRet )
 			{
-				DebugMsg("send failed, ret is 0x%x \r\n", ret);
+				DebugMsg("send failed, uxRet is 0x%x \r\n", uxRet );
 				return false;
 			}
-			DebugMsg( "test(%d) success.\r\n", i );
+			DebugMsg( "test(%d) success.\r\n", uxN );
 			vTaskDelayUntil( &xLastWakeTime, 1 );
 		}
 	}
 	return true;
 }
 
-static void canbus_sst_test( void *pvParameters )
+static void prvCanbusSstTest( void *pvParameters )
 {
-	for(;;)
+	for( ; ; )
 	{
 		DebugMsg( "can bus 0 single shot test start.\r\n" );
-		if( false == canbus_sst_buffer_test( CAN_PORT0 ))
+		if( false == prvCanbusSstBufferTest( CAN_PORT0 ) )
 			break;
 		DebugMsg( "can bus 1 single shot test start.\r\n" );
-		if( false == canbus_sst_buffer_test( CAN_PORT1 ))
+		if( false == prvCanbusSstBufferTest( CAN_PORT1 ) )
 			break;
 		DebugMsg( "can bus single shot test success.\r\n" );
-		while(1);
+		while( 1 );
 	}
 	DebugMsg( "can bus single shot test failed\r\n" );
-	while(1);
+	while( 1 );
 }
 
-void canbus_core_test_sst_start( void )
+void vCanbusCoreTestSstStart( void )
 {
-	if( !xCanSSTTask )
-		xTaskCreate( canbus_sst_test, 0, configMINIMAL_STACK_SIZE + 100,
-			0, tskIDLE_PRIORITY + 1, &xCanSSTTask );
+	if( !s_xCanSSTTask )
+		xTaskCreate( prvCanbusSstTest, 0, configMINIMAL_STACK_SIZE + 128,
+			0, tskIDLE_PRIORITY + 1, &s_xCanSSTTask );
 
 }
 
-void canbus_core_test_sst_stop( void )
+void vCanbusCoreTestSstStop( void )
 {
-	if( xCanSSTTask )
+	if( s_xCanSSTTask )
 	{
-		vTaskDelete( xCanSSTTask );
-		xCanSSTTask = NULL;
+		vTaskDelete( s_xCanSSTTask );
+		s_xCanSSTTask = NULL;
 	}
 
 	xCanStop( CAN_PORT0 );

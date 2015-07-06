@@ -23,11 +23,11 @@
 #define CAN_ID_FOR_ROBUS_TEST		0x1
 #define CAN_ID_FOR_ROTRANS_TEST		0x2
 
-bool can_arb_start( int cycle, int ext_id);
-void can_robus_start( int port, int cycle );
-bool can_retrans_start( int port );
-void can_test_end( int index, int port);
-bool canbus_hf_test_start();
-void canbus_hf_test_stop();
+void vCanbusInterfaceArbStart( UINT32 uxCycle, UINT32 uxExtId );
+void vCanbusInterfaceRobusStart( UINT32 uxPort, UINT32 uxCycle );
+void vCanbusInterfaceRetransStart( UINT32 uxPort );
+void vCanbusInterfaceTestEnd( UINT32 uxIndex, UINT32 uxPort );
+void vCanbusInterfaceTestStart( void );
+void vCanbusInterfaceTestStop( void );
 
 #endif

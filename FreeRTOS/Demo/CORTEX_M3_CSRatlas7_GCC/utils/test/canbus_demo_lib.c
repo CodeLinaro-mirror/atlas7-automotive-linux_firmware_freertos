@@ -24,43 +24,43 @@
 #include "canbus_demo_lib.h"
 
 
-static xTaskHandle xCan0ReceiveTask = NULL;
-static xTaskHandle xCan1ReceiveTask = NULL;
+static xTaskHandle s_xCan0ReceiveTask = NULL;
+static xTaskHandle s_xCan1ReceiveTask = NULL;
 
 /*-----------------------------------------------------------*/
-void canbus_demo_start( void )
+void vCanbusDemoStart( void )
 {
 	if( CANBUS_TRIGGER_REARVIEW_MAGIC == MEM( PM_ARG_CAN_TRIGGER_REARVIEW ) )
 	{
 		DebugMsg( "CANbus triger rearview\r\n" );
-		canbus_trigger_rearview( 1 );
+		vCanbusTriggerRearview( 1 );
 	}
 
-	if( !xCan0ReceiveTask )
-		xTaskCreate( receive_function, "CAN0RX", configMINIMAL_STACK_SIZE + 128,
-			( void* )CAN_PORT0, tskIDLE_PRIORITY + 1, &xCan0ReceiveTask );
+	if( !s_xCan0ReceiveTask )
+		xTaskCreate( vCanbusReceiveFunction, "CAN0RX", configMINIMAL_STACK_SIZE + 128,
+			( void* )CAN_PORT0, tskIDLE_PRIORITY + 1, &s_xCan0ReceiveTask );
 	else
 		DebugMsg( "CAN 0 receiver task handle is not NULL\r\n" );
 
-	if( !xCan1ReceiveTask )
-		xTaskCreate( receive_function, "CAN1RX", configMINIMAL_STACK_SIZE + 128,
-			( void* )CAN_PORT1, tskIDLE_PRIORITY + 1, &xCan1ReceiveTask );
+	if( !s_xCan1ReceiveTask )
+		xTaskCreate( vCanbusReceiveFunction, "CAN1RX", configMINIMAL_STACK_SIZE + 128,
+			( void* )CAN_PORT1, tskIDLE_PRIORITY + 1, &s_xCan1ReceiveTask );
 	else
 		DebugMsg( "CAN 1 receiver task handle is not NULL\r\n" );
 }
 
-void canbus_demo_stop( void )
+void vCanbusDemoStop( void )
 {
-	if( xCan0ReceiveTask )
+	if( s_xCan0ReceiveTask )
 	{
-		vTaskDelete( xCan0ReceiveTask );
-		xCan0ReceiveTask = NULL;
+		vTaskDelete( s_xCan0ReceiveTask );
+		s_xCan0ReceiveTask = NULL;
 	}
 
-	if( xCan1ReceiveTask )
+	if( s_xCan1ReceiveTask )
 	{
-		vTaskDelete( xCan1ReceiveTask );
-		xCan1ReceiveTask = NULL;
+		vTaskDelete( s_xCan1ReceiveTask );
+		s_xCan1ReceiveTask = NULL;
 	}
 
 	xCanStop( CAN_PORT0 );

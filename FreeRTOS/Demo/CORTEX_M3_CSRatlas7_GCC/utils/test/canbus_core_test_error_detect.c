@@ -23,365 +23,359 @@
 #include "canbus_core_test_lib.h"
 #include "canbus_core_test_error_detect.h"
 
-static xTaskHandle xCan0ReceiveTask = NULL;
-static xTaskHandle xCan1ReceiveTask = NULL;
-static xTaskHandle xCanSWErrorArbTask = NULL;
-static xTaskHandle xCanSWErrorSSTTask = NULL;
-static xTaskHandle xCan0SWOverloadRxTask = NULL;
-static xTaskHandle xCan0SWOverloadTxTask = NULL;
-static xTaskHandle xCan1SWOverloadRxTask = NULL;
-static xTaskHandle xCan1SWOverloadTxTask = NULL;
+static xTaskHandle s_xCan0ReceiveTask = NULL;
+static xTaskHandle s_xCan1ReceiveTask = NULL;
+static xTaskHandle s_xCanCoreErrorArbTask = NULL;
+static xTaskHandle s_xCanCoreErrorSSTTask = NULL;
+static xTaskHandle s_xCan0CoreOverloadRxTask = NULL;
+static xTaskHandle s_xCan0CoreOverloadTxTask = NULL;
+static xTaskHandle s_xCan1CoreOverloadRxTask = NULL;
+static xTaskHandle s_xCan1CoreOverloadTxTask = NULL;
 /*-----------------------------------------------------------*/
-static void canbus_0_error_detect_test_arb( int ide )
+static void prvCanbus0ErrorDetectTestArb( UINT8 ucIde )
 {
 	portTickType xLastWakeTime = xTaskGetTickCount();
-	CAN_MSGOBJECT packet0, packet1;
-	int ret, i;
+	CAN_MSGOBJECT xPacket0, xPacket1;
+	UINT32 uxRet, uxN;
 
-	for( i = 0; i < CAN_ERROR_DETECT_TEST_NUM; i++ )
+	for( uxN = 0; uxN < CAN_ERROR_DETECT_TEST_NUM; uxN++ )
 	{
-		packet0.ide = 0;
-		packet0.rtr = 0;
-		if(1 == ide)
-			packet0.id = rand_ul()%CAN_BUS_TEST_EXT_ID_MAX;
+		xPacket0.ide = 0;
+		xPacket0.rtr = 0;
+		if( true == ucIde )
+			xPacket0.id = rand_ul() % CAN_BUS_TEST_EXT_ID_MAX;
 		else
-			packet0.id = rand_ul()%CAN_BUS_TEST_NORMAL_ID_MAX;
-		//packet0.id = 0x11;
-		if(packet0.id > CAN_BUS_TEST_NORMAL_ID_MAX)
-			packet0.ide = 1;
-		packet0.dlc = rand_ul()%9;
-		packet0.dataHigh = rand_ul();
-		packet0.dataLow = rand_ul();
+			xPacket0.id = rand_ul() % CAN_BUS_TEST_NORMAL_ID_MAX;
 
-		packet1.id = packet0.id + 1;
-		packet1.rtr = 0;
-		packet1.ide = packet0.ide;
-		packet1.dlc = rand_ul()%9;
-		packet1.dataHigh = rand_ul();
-		packet1.dataLow = rand_ul();
-		DebugMsg("can 0 id(0x%x) \r\n", packet0.id);
-		DebugMsg("can 0 dlc(%d) data(0x%x) (0x%x) \r\n",
-			packet0.dlc, packet0.dataHigh, packet0.dataLow);
-		DebugMsg("can 1 id(0x%x) \r\n", packet1.id);
-		DebugMsg("can 1 dlc(%d) data(0x%x) (0x%x) \r\n",
-			packet1.dlc, packet1.dataHigh, packet1.dataLow);
+		if(xPacket0.id > CAN_BUS_TEST_NORMAL_ID_MAX)
+			xPacket0.ide = 1;
+		xPacket0.dlc = rand_ul() % 9;
+		xPacket0.dataHigh = rand_ul();
+		xPacket0.dataLow = rand_ul();
 
-		ret = xCanArbTestFunction( &packet0, &packet1, CAN_ERROR_TEST_ARB_BUF_NUM, CAN_SEND_NORMAL );
-		if ( CAN_OK != ret)
+		xPacket1.id = xPacket0.id + 1;
+		xPacket1.rtr = 0;
+		xPacket1.ide = xPacket0.ide;
+		xPacket1.dlc = rand_ul() % 9;
+		xPacket1.dataHigh = rand_ul();
+		xPacket1.dataLow = rand_ul();
+		DebugMsg( "can 0 id(0x%x) \r\n", xPacket0.id );
+		DebugMsg( "can 0 dlc(%d) data(0x%x) (0x%x) \r\n",
+			xPacket0.dlc, xPacket0.dataHigh, xPacket0.dataLow );
+		DebugMsg( "can 1 id(0x%x) \r\n", xPacket1.id);
+		DebugMsg( "can 1 dlc(%d) data(0x%x) (0x%x) \r\n",
+			xPacket1.dlc, xPacket1.dataHigh, xPacket1.dataLow );
+
+		uxRet = xCanArbTestFunction( &xPacket0, &xPacket1, CAN_ERROR_TEST_ARB_BUF_NUM, CAN_SEND_NORMAL );
+		if ( CAN_OK != uxRet)
 		{
-			DebugMsg("send failed, ret is 0x%x \r\n", ret);
+			DebugMsg( "send failed, uxRet is 0x%x \r\n", uxRet);
 			if(CAN_OK != xCanAbortTxBufferN( CAN_PORT0, CAN_ERROR_TEST_ARB_BUF_NUM ) )
-				DebugMsg("abort tx message failed \r\n");
+				DebugMsg( "abort tx message failed \r\n" );
 			if(CAN_OK != xCanAbortTxBufferN( CAN_PORT1, CAN_ERROR_TEST_ARB_BUF_NUM ) )
-				DebugMsg("abort tx message failed \r\n");
+				DebugMsg( "abort tx message failed \r\n" );
 		}
-		DebugMsg("test time(%d) \r\n", i);
+		DebugMsg( "test time(%d) \r\n", uxN );
 		vTaskDelayUntil( &xLastWakeTime, CAN_ERROR_TEST_TIMEOUT );
 	}
 }
 
-static void canbus_1_error_detect_test_arb( int ide )
+static void prvCanbus1ErrorDetectTestArb( UINT8 ucIde )
 {
 	portTickType xLastWakeTime = xTaskGetTickCount();
-	CAN_MSGOBJECT packet0, packet1;
-	int ret, i;
+	CAN_MSGOBJECT xPacket0, xPacket1;
+	UINT32 uxRet, uxN;
 
-	for( i = 0; i < CAN_ERROR_DETECT_TEST_NUM; i++ )
+	for( uxN = 0; uxN < CAN_ERROR_DETECT_TEST_NUM; uxN++ )
 	{
-		packet0.ide = 0;
-		packet0.rtr = 0;
-		if(1 == ide)
-			packet0.id = rand_ul()%CAN_BUS_TEST_EXT_ID_MAX;
+		xPacket0.ide = 0;
+		xPacket0.rtr = 0;
+		if( true == ucIde )
+			xPacket0.id = rand_ul() % CAN_BUS_TEST_EXT_ID_MAX;
 		else
-			packet0.id = rand_ul()%CAN_BUS_TEST_NORMAL_ID_MAX;
-		if(packet0.id > CAN_BUS_TEST_NORMAL_ID_MAX)
-			packet0.ide = 1;
-		packet0.dlc = rand_ul()%9;
-		packet0.dataHigh = rand_ul();
-		packet0.dataLow = rand_ul();
+			xPacket0.id = rand_ul() % CAN_BUS_TEST_NORMAL_ID_MAX;
+		if( xPacket0.id > CAN_BUS_TEST_NORMAL_ID_MAX )
+			xPacket0.ide = 1;
+		xPacket0.dlc = rand_ul() % 9;
+		xPacket0.dataHigh = rand_ul();
+		xPacket0.dataLow = rand_ul();
 
-		packet1.id = packet0.id - 1;
-		packet1.ide = packet0.ide;
-		packet1.rtr = 0;
-		packet1.dlc = rand_ul()%9;
-		packet1.dataHigh = rand_ul();
-		packet1.dataLow = rand_ul();
-		DebugMsg("can 0 id(0x%x) \r\n", packet0.id);
-		DebugMsg("can 0 dlc(%d) data(0x%x) (0x%x) \r\n",packet0.dlc, packet0.dataHigh, packet0.dataLow);
-		DebugMsg("can 1 id(0x%x) \r\n", packet1.id);
-		DebugMsg("can 1 dlc(%d) data(0x%x) (0x%x) \r\n",packet1.dlc, packet1.dataHigh, packet1.dataLow);
+		xPacket1.id = xPacket0.id - 1;
+		xPacket1.ide = xPacket0.ide;
+		xPacket1.rtr = 0;
+		xPacket1.dlc = rand_ul() % 9;
+		xPacket1.dataHigh = rand_ul();
+		xPacket1.dataLow = rand_ul();
+		DebugMsg( "can 0 id(0x%x) \r\n", xPacket0.id );
+		DebugMsg( "can 0 dlc(%d) data(0x%x) (0x%x) \r\n",xPacket0.dlc, xPacket0.dataHigh, xPacket0.dataLow );
+		DebugMsg( "can 1 id(0x%x) \r\n", xPacket1.id);
+		DebugMsg( "can 1 dlc(%d) data(0x%x) (0x%x) \r\n",xPacket1.dlc, xPacket1.dataHigh, xPacket1.dataLow );
 
-		ret = xCanArbTestFunction( &packet0, &packet1, CAN_ERROR_TEST_ARB_BUF_NUM, CAN_SEND_NORMAL );
-		if ( CAN_OK != ret)
+		uxRet = xCanArbTestFunction( &xPacket0, &xPacket1, CAN_ERROR_TEST_ARB_BUF_NUM, CAN_SEND_NORMAL );
+		if ( CAN_OK != uxRet )
 		{
-			DebugMsg("send failed, ret is 0x%x \r\n", ret);
+			DebugMsg( "send failed, uxRet is 0x%x \r\n", uxRet );
 			if( CAN_OK != xCanAbortTxBufferN( CAN_PORT0, CAN_ERROR_TEST_ARB_BUF_NUM ) )
-				DebugMsg("abort tx message failed \r\n");
+				DebugMsg( "abort tx message failed \r\n" );
 			if( CAN_OK != xCanAbortTxBufferN( CAN_PORT1, CAN_ERROR_TEST_ARB_BUF_NUM ) )
-				DebugMsg("abort tx message failed \r\n");
+				DebugMsg( "abort tx message failed \r\n" );
 		}
-		DebugMsg("test time(%d) \r\n", i);
+		DebugMsg( "test time(%d) \r\n", uxN );
 		vTaskDelayUntil( &xLastWakeTime, CAN_ERROR_TEST_TIMEOUT );
 	}
 }
 
-void canbus_core_test_error_detect_arb(void *pvParameters)
+static void prvCanbusCoreTestErrorDetectArb( void *pvParameters )
 {
-	for(;;)
+	for( ; ; )
 	{
-		DebugMsg("can 0 is high priority...\r\n");
-		DebugMsg("normal id:\r\n");
-		canbus_0_error_detect_test_arb(0);
-		DebugMsg("extend id:\r\n");
-		canbus_0_error_detect_test_arb(1);
-		DebugMsg("can 1 is high priority...\r\n");
-		DebugMsg("normal id:\r\n");
-		canbus_1_error_detect_test_arb(0);
-		DebugMsg("extend id:\r\n");
-		canbus_1_error_detect_test_arb(1);
-		DebugMsg("can arb error detect finish.\r\n");
-		for(;;);
+		DebugMsg( "can 0 is high priority...\r\n" );
+		DebugMsg( "normal id:\r\n" );
+		prvCanbus0ErrorDetectTestArb( 0 );
+		DebugMsg( "extend id:\r\n" );
+		prvCanbus0ErrorDetectTestArb( 1 );
+		DebugMsg( "can 1 is high priority...\r\n" );
+		DebugMsg( "normal id:\r\n" );
+		prvCanbus1ErrorDetectTestArb( 0 );
+		DebugMsg( "extend id:\r\n" );
+		prvCanbus1ErrorDetectTestArb( 1 );
+		DebugMsg( "can arb error detect finish.\r\n" );
+		for( ; ; );
 	}
 }
 
-bool canbus_core_test_error_detect_arb_start(void)
+void vCanbusCoreTestErrorDetectArbStart( void )
 {
-	DebugMsg("can arb error detect start.\r\n");
-	if( !xCanSWErrorArbTask )
-		xTaskCreate( canbus_core_test_error_detect_arb, 0, configMINIMAL_STACK_SIZE,
-			NULL, tskIDLE_PRIORITY + 1 , &xCanSWErrorArbTask );
-	return true;
+	DebugMsg( "can arb error detect start.\r\n" );
+	if( !s_xCanCoreErrorArbTask )
+		xTaskCreate( prvCanbusCoreTestErrorDetectArb, 0, configMINIMAL_STACK_SIZE,
+			NULL, tskIDLE_PRIORITY + 1 , &s_xCanCoreErrorArbTask );
 }
 
 
-static void canbus_0_error_detect_test_sst( int ide )
+static void prvCanbus0ErrorDetectTestSst( UINT8 ucIde )
 {
 	portTickType xLastWakeTime = xTaskGetTickCount();
-	CAN_MSGOBJECT packet0, packet1;
-	int ret, i;
+	CAN_MSGOBJECT xPacket0, xPacket1;
+	UINT32 uxRet, uxN;
 
-	for( i = 0; i < CAN_ERROR_DETECT_TEST_NUM; i++ )
+	for( uxN = 0; uxN < CAN_ERROR_DETECT_TEST_NUM; uxN++ )
 	{
-		packet0.ide = 0;
-		packet0.rtr = 0;
-		if(1 == ide)
-			packet0.id = rand_ul()%CAN_BUS_TEST_EXT_ID_MAX;
+		xPacket0.ide = 0;
+		xPacket0.rtr = 0;
+		if( true == ucIde )
+			xPacket0.id = rand_ul() % CAN_BUS_TEST_EXT_ID_MAX;
 		else
-			packet0.id = rand_ul()%CAN_BUS_TEST_NORMAL_ID_MAX;
-		DebugMsg("can 0 id(0x%x) \r\n", packet0.id);
-		//packet0.id = 0x11;
-		if(packet0.id > CAN_BUS_TEST_NORMAL_ID_MAX)
-			packet0.ide = 1;
-		packet0.dlc = rand_ul()%9;
-		packet0.dataHigh = rand_ul();
-		packet0.dataLow = rand_ul();
-		//DebugMsg("can 0 data(0x%x) (0x%x) \r\n", packet0.dataHigh, packet0.dataLow);
+			xPacket0.id = rand_ul() % CAN_BUS_TEST_NORMAL_ID_MAX;
+		DebugMsg( "can 0 id(0x%x) \r\n", xPacket0.id );
+		if( xPacket0.id > CAN_BUS_TEST_NORMAL_ID_MAX )
+			xPacket0.ide = 1;
+		xPacket0.dlc = rand_ul() % 9;
+		xPacket0.dataHigh = rand_ul();
+		xPacket0.dataLow = rand_ul();
 
-		packet1.id = packet0.id + 1;
-		DebugMsg("can 1 id(0x%x) \r\n", packet1.id);
-		packet1.rtr = 0;
-		packet1.ide = packet0.ide;
-		packet1.dlc = rand_ul()%9;
-		packet1.dataHigh = rand_ul();
-		packet1.dataLow = rand_ul();
+		xPacket1.id = xPacket0.id + 1;
+		DebugMsg( "can 1 id(0x%x) \r\n", xPacket1.id );
+		xPacket1.rtr = 0;
+		xPacket1.ide = xPacket0.ide;
+		xPacket1.dlc = rand_ul() % 9;
+		xPacket1.dataHigh = rand_ul();
+		xPacket1.dataLow = rand_ul();
 
-		ret = xCanArbTestFunction( &packet0, &packet1, CAN_ERROR_TEST_SST_BUF_NUM, CAN_SEND_SST );
-		if ( CAN_OK != ret)
-			DebugMsg("send failed, ret is 0x%x \r\n", ret);
-		DebugMsg("test time(%d) \r\n", i);
+		uxRet = xCanArbTestFunction( &xPacket0, &xPacket1, CAN_ERROR_TEST_SST_BUF_NUM, CAN_SEND_SST );
+		if ( CAN_OK != uxRet )
+			DebugMsg( "send failed, uxRet is 0x%x \r\n", uxRet );
+		DebugMsg( "test time(%d) \r\n", uxN );
 		vTaskDelayUntil( &xLastWakeTime, CAN_ERROR_TEST_TIMEOUT );
 	}
 }
 
-static void canbus_1_error_detect_test_sst( int ide )
+static void prvCanbus1ErrorDetectTestSst( UINT8 ucIde )
 {
 	portTickType xLastWakeTime = xTaskGetTickCount();
-	CAN_MSGOBJECT packet0, packet1;
-	int ret, i;
+	CAN_MSGOBJECT xPacket0, xPacket1;
+	UINT32 uxRet, uxN;
 
-	for( i = 0; i < CAN_ERROR_DETECT_TEST_NUM; i++ )
+	for( uxN = 0; uxN < CAN_ERROR_DETECT_TEST_NUM; uxN++ )
 	{
-		packet0.ide = 0;
-		packet0.rtr = 0;
-		if(1 == ide)
-			packet0.id = rand_ul()%CAN_BUS_TEST_EXT_ID_MAX;
+		xPacket0.ide = 0;
+		xPacket0.rtr = 0;
+		if(1 == ucIde)
+			xPacket0.id = rand_ul()%CAN_BUS_TEST_EXT_ID_MAX;
 		else
-			packet0.id = rand_ul()%CAN_BUS_TEST_NORMAL_ID_MAX;
-		if(packet0.id > CAN_BUS_TEST_NORMAL_ID_MAX)
-			packet0.ide = 1;
-		packet0.dlc = rand_ul()%9;
-		packet0.dataHigh = rand_ul();
-		packet0.dataLow = rand_ul();
+			xPacket0.id = rand_ul()%CAN_BUS_TEST_NORMAL_ID_MAX;
+		if(xPacket0.id > CAN_BUS_TEST_NORMAL_ID_MAX)
+			xPacket0.ide = 1;
+		xPacket0.dlc = rand_ul()%9;
+		xPacket0.dataHigh = rand_ul();
+		xPacket0.dataLow = rand_ul();
 
-		packet1.id = packet0.id - 1;
-		packet1.ide = packet0.ide;
-		packet1.rtr = 0;
-		packet1.dlc = rand_ul()%9;
-		packet1.dataHigh = rand_ul();
-		packet1.dataLow = rand_ul();
+		xPacket1.id = xPacket0.id - 1;
+		xPacket1.ide = xPacket0.ide;
+		xPacket1.rtr = 0;
+		xPacket1.dlc = rand_ul()%9;
+		xPacket1.dataHigh = rand_ul();
+		xPacket1.dataLow = rand_ul();
 
-		ret = xCanArbTestFunction( &packet0, &packet1, CAN_ERROR_TEST_SST_BUF_NUM, CAN_SEND_SST );
-		if ( CAN_OK != ret)
-			DebugMsg("send failed, ret is 0x%x \r\n", ret);
-		DebugMsg("test time(%d) \r\n", i);
+		uxRet = xCanArbTestFunction( &xPacket0, &xPacket1, CAN_ERROR_TEST_SST_BUF_NUM, CAN_SEND_SST );
+		if ( CAN_OK != uxRet)
+			DebugMsg( "send failed, uxRet is 0x%x \r\n", uxRet);
+		DebugMsg( "test time(%d) \r\n", uxN);
 		vTaskDelayUntil( &xLastWakeTime, CAN_ERROR_TEST_TIMEOUT );
 	}
 }
 
-void canbus_core_test_error_detect_sst(void *pvParameters)
+static void prvCanbusCoreTestErrorDetectSst( void *pvParameters )
 {
-	for(;;)
+	for( ; ; )
 	{
-		DebugMsg("can 0 is high priority...\r\n");
-		DebugMsg("normal id:\r\n");
-		canbus_0_error_detect_test_sst(0);
-		DebugMsg("extend id:\r\n");
-		canbus_0_error_detect_test_sst(1);
-		DebugMsg("can 1 is high priority...\r\n");
-		DebugMsg("normal id:\r\n");
-		canbus_1_error_detect_test_sst(0);
-		DebugMsg("extend id:\r\n");
-		canbus_1_error_detect_test_sst(1);
-		DebugMsg("can sst error detect finish.\r\n");
-		for(;;);
+		DebugMsg( "can 0 is high priority...\r\n" );
+		DebugMsg( "normal id:\r\n" );
+		prvCanbus0ErrorDetectTestSst( 0 );
+		DebugMsg( "extend id:\r\n" );
+		prvCanbus0ErrorDetectTestSst( 1 );
+		DebugMsg( "can 1 is high priority...\r\n" );
+		DebugMsg( "normal id:\r\n" );
+		prvCanbus1ErrorDetectTestSst( 0 );
+		DebugMsg( "extend id:\r\n" );
+		prvCanbus1ErrorDetectTestSst( 1 );
+		DebugMsg( "can sst error detect finish.\r\n" );
+		for( ; ; );
 	}
 }
 
-bool canbus_core_test_error_detect_sst_start(void)
+void vCanbusCoreTestErrordetectSstStart( void )
 {
-	DebugMsg("can sst error detect start.\r\n");
-	if( !xCanSWErrorSSTTask )
-		xTaskCreate( canbus_core_test_error_detect_sst, 0, configMINIMAL_STACK_SIZE,
-			NULL, tskIDLE_PRIORITY + 1 ,&xCanSWErrorSSTTask );
-	return true;
+	DebugMsg( "can sst error detect start.\r\n" );
+	if( !s_xCanCoreErrorSSTTask )
+		xTaskCreate( prvCanbusCoreTestErrorDetectSst, 0, configMINIMAL_STACK_SIZE,
+			NULL, tskIDLE_PRIORITY + 1 ,&s_xCanCoreErrorSSTTask );
 }
 
-static void canbus_core_test_overload_detect_rx( void* pvPort )
+static void prvCanbusCoreTestOverloadDetectRx( void* pvPort )
 {
 	portTickType xLastWakeTime = xTaskGetTickCount();
-	CAN_MSGOBJECT rx_packet;
-	CAN_FILTEROBJECT Filter;
-	int port = ( int ) pvPort;
+	CAN_MSGOBJECT xRxPacket;
+	CAN_FILTEROBJECT xFilter;
+	UINT32 uxPort = ( UINT32 ) pvPort;
 
-	Filter.amr.l = 0xffffffff;
-	Filter.amr.normal_id = CAN_ID_FOR_OVER_LOAD;
-	Filter.acr.l = 0;
-	Filter.acr.normal_id = CAN_ID_FOR_OVER_LOAD;
-	Filter.amcr_d.mask = 0xffff;
-	Filter.amcr_d.code = 0;
+	xFilter.amr.l = 0xffffffff;
+	xFilter.amr.normal_id = CAN_ID_FOR_OVER_LOAD;
+	xFilter.acr.l = 0;
+	xFilter.acr.normal_id = CAN_ID_FOR_OVER_LOAD;
+	xFilter.amcr_d.mask = 0xffff;
+	xFilter.amcr_d.code = 0;
 
-	xQueueHandle queue = xCanReceiveQueueCreate( port, &Filter, CAN_ERROR_TEST_OVER_LOAD_BUF_NUM, 1);
-	if(queue == NULL)
+	xQueueHandle xQueue = xCanReceiveQueueCreate( uxPort, &xFilter, CAN_ERROR_TEST_OVER_LOAD_BUF_NUM, 1 );
+	if( xQueue == NULL )
 	{
 		DebugMsg( "receive function create queue failed.\r\n" );
-		while(1);
+		while( 1 );
 	}
-	for( ;; )
+	for( ; ; )
 	{
-		xQueueReceive(queue, &rx_packet, portMAX_DELAY);
-		DebugMsg( "can(%d) receive id is 0x%x, data is 0x%x, 0x%x\r\n", port,
-			rx_packet.id, rx_packet.dataHigh, rx_packet.dataLow );
+		xQueueReceive( xQueue, &xRxPacket, portMAX_DELAY );
+		DebugMsg( "can(%d) receive id is 0x%x, data is 0x%x, 0x%x\r\n", uxPort,
+			xRxPacket.id, xRxPacket.dataHigh, xRxPacket.dataLow );
 		vTaskDelayUntil( &xLastWakeTime, 200 );
 	}
 }
 
-static void canbus_core_test_overload_detect_tx( void* pvPort )
+static void prvCanbusCoreTestOverloadDetectTx( void* pvPort )
 {
-	CAN_MSGOBJECT packet;
-	int ret;
-	int port = ( int ) pvPort;
+	CAN_MSGOBJECT xPacket;
+	UINT32 uxRet;
+	UINT32 uxPort = ( UINT32 ) pvPort;
 
-	packet.ide = 0;
-	packet.id = CAN_ID_FOR_OVER_LOAD;
+	xPacket.ide = 0;
+	xPacket.id = CAN_ID_FOR_OVER_LOAD;
 
-    	for( ;; )
+    	for( ; ; )
 	{
-		packet.dlc = rand_ul()%9;
-		packet.dataHigh = rand_ul();
-		packet.dataLow = rand_ul();
-		ret = xCanSend( port, &packet, CAN_ERROR_TEST_OVER_LOAD_BUF_NUM, CAN_SEND_NORMAL );
-		if ( CAN_OK != ret)
-			DebugMsg("send failed, ret is 0x%x \r\n", ret);
+		xPacket.dlc = rand_ul()%9;
+		xPacket.dataHigh = rand_ul();
+		xPacket.dataLow = rand_ul();
+		uxRet = xCanSend( uxPort, &xPacket, CAN_ERROR_TEST_OVER_LOAD_BUF_NUM, CAN_SEND_NORMAL );
+		if ( CAN_OK != uxRet )
+			DebugMsg( "send failed, uxRet is 0x%x \r\n", uxRet);
 	}
 }
 
-bool canbus_core_test_overload_detect_start(void)
+void vCanbusCoreTestOverloadDetectStart( void )
 {
-	DebugMsg("can over load message detect start.\r\n");
-	if( !xCan0SWOverloadRxTask )
-		xTaskCreate( canbus_core_test_overload_detect_rx, 0, configMINIMAL_STACK_SIZE,
-			( void* )CAN_PORT0, tskIDLE_PRIORITY + 1 , &xCan0SWOverloadRxTask );
-	if( !xCan0SWOverloadTxTask )
-		xTaskCreate( canbus_core_test_overload_detect_tx, 0, configMINIMAL_STACK_SIZE,
-			( void* )CAN_PORT0, tskIDLE_PRIORITY + 1 , &xCan0SWOverloadTxTask );
-	if( !xCan1SWOverloadRxTask )
-		xTaskCreate( canbus_core_test_overload_detect_rx, 0, configMINIMAL_STACK_SIZE,
-			( void* )CAN_PORT1, tskIDLE_PRIORITY + 1 , &xCan1SWOverloadRxTask );
-	if( !xCan1SWOverloadTxTask )
-		xTaskCreate( canbus_core_test_overload_detect_tx, 0, configMINIMAL_STACK_SIZE,
-			( void* )CAN_PORT1, tskIDLE_PRIORITY + 1 , &xCan1SWOverloadTxTask );
-	return true;
+	DebugMsg( "can over load message detect start.\r\n" );
+	if( !s_xCan0CoreOverloadRxTask )
+		xTaskCreate( prvCanbusCoreTestOverloadDetectRx, 0, configMINIMAL_STACK_SIZE,
+			( void* )CAN_PORT0, tskIDLE_PRIORITY + 1 , &s_xCan0CoreOverloadRxTask );
+	if( !s_xCan0CoreOverloadTxTask )
+		xTaskCreate( prvCanbusCoreTestOverloadDetectTx, 0, configMINIMAL_STACK_SIZE,
+			( void* )CAN_PORT0, tskIDLE_PRIORITY + 1 , &s_xCan0CoreOverloadTxTask );
+	if( !s_xCan1CoreOverloadRxTask )
+		xTaskCreate( prvCanbusCoreTestOverloadDetectRx, 0, configMINIMAL_STACK_SIZE,
+			( void* )CAN_PORT1, tskIDLE_PRIORITY + 1 , &s_xCan1CoreOverloadRxTask );
+	if( !s_xCan1CoreOverloadTxTask )
+		xTaskCreate( prvCanbusCoreTestOverloadDetectTx, 0, configMINIMAL_STACK_SIZE,
+			( void* )CAN_PORT1, tskIDLE_PRIORITY + 1 , &s_xCan1CoreOverloadTxTask );
 }
 
-bool canbus_core_test_error_detect_start(void)
+void vCanbusCoreTestErrorDetectStart( void )
 {
-	if( !xCan0ReceiveTask )
-		xTaskCreate( receive_function, 	0, configMINIMAL_STACK_SIZE,
-			( void* )CAN_PORT0, tskIDLE_PRIORITY + 1 , &xCan0ReceiveTask );
-	if( !xCan1ReceiveTask )
-		xTaskCreate( receive_function, 	0, configMINIMAL_STACK_SIZE,
-			( void* )CAN_PORT1, tskIDLE_PRIORITY + 1 , &xCan1ReceiveTask );
-	return true;
+	if( !s_xCan0ReceiveTask )
+		xTaskCreate( vCanbusReceiveFunction, 	0, configMINIMAL_STACK_SIZE,
+			( void* )CAN_PORT0, tskIDLE_PRIORITY + 1 , &s_xCan0ReceiveTask );
+	if( !s_xCan1ReceiveTask )
+		xTaskCreate( vCanbusReceiveFunction, 	0, configMINIMAL_STACK_SIZE,
+			( void* )CAN_PORT1, tskIDLE_PRIORITY + 1 , &s_xCan1ReceiveTask );
 }
 
-void canbus_core_test_error_detect_stop( void )
+void vCanbusCoreTestErrorDetectStop( void )
 {
-	if( xCan0ReceiveTask )
+	if( s_xCan0ReceiveTask )
 	{
-		vTaskDelete( xCan0ReceiveTask );
-		xCan0ReceiveTask = NULL;
+		vTaskDelete( s_xCan0ReceiveTask );
+		s_xCan0ReceiveTask = NULL;
 	}
 
-	if( xCan1ReceiveTask )
+	if( s_xCan1ReceiveTask )
 	{
-		vTaskDelete( xCan1ReceiveTask );
-		xCan1ReceiveTask = NULL;
+		vTaskDelete( s_xCan1ReceiveTask );
+		s_xCan1ReceiveTask = NULL;
 	}
 
-	if( xCanSWErrorArbTask )
+	if( s_xCanCoreErrorArbTask )
 	{
-		vTaskDelete( xCanSWErrorArbTask );
-		xCanSWErrorArbTask = NULL;
+		vTaskDelete( s_xCanCoreErrorArbTask );
+		s_xCanCoreErrorArbTask = NULL;
 	}
 
-	if( xCanSWErrorSSTTask )
+	if( s_xCanCoreErrorSSTTask )
 	{
-		vTaskDelete( xCanSWErrorSSTTask );
-		xCanSWErrorSSTTask = NULL;
+		vTaskDelete( s_xCanCoreErrorSSTTask );
+		s_xCanCoreErrorSSTTask = NULL;
 	}
 
-	if( xCan0SWOverloadRxTask )
+	if( s_xCan0CoreOverloadRxTask )
 	{
-		vTaskDelete( xCan0SWOverloadRxTask );
-		xCan0SWOverloadRxTask = NULL;
+		vTaskDelete( s_xCan0CoreOverloadRxTask );
+		s_xCan0CoreOverloadRxTask = NULL;
 	}
 
-	if( xCan0SWOverloadTxTask )
+	if( s_xCan0CoreOverloadTxTask )
 	{
-		vTaskDelete( xCan0SWOverloadTxTask );
-		xCan0SWOverloadTxTask = NULL;
+		vTaskDelete( s_xCan0CoreOverloadTxTask );
+		s_xCan0CoreOverloadTxTask = NULL;
 	}
 
-	if( xCan1SWOverloadRxTask )
+	if( s_xCan1CoreOverloadRxTask )
 	{
-		vTaskDelete( xCan1SWOverloadRxTask );
-		xCan1SWOverloadRxTask = NULL;
+		vTaskDelete( s_xCan1CoreOverloadRxTask );
+		s_xCan1CoreOverloadRxTask = NULL;
 	}
 
-	if( xCan1SWOverloadTxTask )
+	if( s_xCan1CoreOverloadTxTask )
 	{
-		vTaskDelete( xCan1SWOverloadTxTask );
-		xCan1SWOverloadTxTask = NULL;
+		vTaskDelete( s_xCan1CoreOverloadTxTask );
+		s_xCan1CoreOverloadTxTask = NULL;
 	}
 
 	xCanStop( CAN_PORT0 );

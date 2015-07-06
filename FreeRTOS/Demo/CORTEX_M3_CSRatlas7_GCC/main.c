@@ -161,10 +161,10 @@ void prvSetupHardware( void )
 	else
 		vCanbusInitialize( CAN_PORT0, CAN_SPEED_40M_1M );
 
-	vCanbusInitialize(CAN_PORT1, CAN_SPEED_48M_1M);
+	vCanbusInitialize( CAN_PORT1, CAN_SPEED_48M_1M );
 
 #ifdef CONFIG_ENABLE_CANBUS_DEMO
-	canbus_demo_start();
+	vCanbusDemoStart();
 #endif
 }
 
