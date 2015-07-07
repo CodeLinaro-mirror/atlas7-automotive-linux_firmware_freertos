@@ -50,7 +50,7 @@ void check_and_boost_indep_mode(void)
 
 	boot_mode = pm_check_boot_mode();
 	if (PM_BOOT_INDEPENDENT == boot_mode)
-		qspi_boost();
+		vQspiBoost();
 }
 
 /*-----------------------------------------------------------*/

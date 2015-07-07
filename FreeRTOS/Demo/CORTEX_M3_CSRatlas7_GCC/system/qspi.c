@@ -24,16 +24,15 @@
 #define __RUN_SECTION
 #endif
 /* QSPI control register defines */
-#define QSPI_CLK_DELAY(x)	(((x) & 0xFF) << 0)
-#define QSPI_RX_FIFO_THD(x)	(((x) & 0xFF) << 8)
-#define QSPI_TX_FIFO_THD(x)	(((x) & 0xFF) << 16)
+#define QSPI_CLK_DELAY(x)	( ( ( x ) & 0xFF ) << 0 )
+#define QSPI_RX_FIFO_THD(x)	( ( ( x ) & 0xFF ) << 8 )
+#define QSPI_TX_FIFO_THD(x)	( ( ( x ) & 0xFF ) << 16 )
 #define QSPI_ENTER_DPM		BIT24
 /* SPI MODE: 1: CPOL=1, CPHA=1; 0: CPOL=0, CPHA=0 */
 #define QSPI_SPI_MODE		BIT25
 #define QSPI_SOFT_RESET		BIT26
 #define QSPI_CLK_DIV_MASK	0xF
-#define QSPI_CLK_DIV(x)		(((x) &\
-				QSPI_CLK_DIV_MASK) << 28)
+#define QSPI_CLK_DIV(x)		( ( ( x ) & QSPI_CLK_DIV_MASK ) << 28 )
 
 /* QSPI status register defines */
 #define QSPI_DATA_OUT_AV	BIT0
@@ -51,38 +50,36 @@
 #define QSPI_READ4O		3
 #define QSPI_READ4IO		4
 #define QSPI_READ_OPCODE_MASK	0x7
-#define QSPI_DEF_MEM_READ_OPCODE(x)	(((x) &\
-				QSPI_READ_OPCODE_MASK) << 0)
+#define QSPI_DEF_MEM_READ_OPCODE(x)	( ( ( x ) & QSPI_READ_OPCODE_MASK) << 0 )
 #define QSPI_PP			0
 #define QSPI_PP2O		1
 #define QSPI_PP4O		2
 #define QSPI_PP4IO		3
 #define QSPI_WRITE_OPCODE_MASK	0x7
 #define QSPI_WRITE_OPCODE_OFFSET 3
-#define QSPI_DEF_MEM_WRITE_OPCODE(x)	(((x) &\
-				QSPI_WRITE_OPCODE_MASK) << 3)
+#define QSPI_DEF_MEM_WRITE_OPCODE(x)	( ( ( x ) & QSPI_WRITE_OPCODE_MASK) << 3 )
 #define QSPI_DEF_MEM_ATTR_32	BIT6
 #define QSPI_DEF_MEM_ATTR_DPM	BIT7
-#define QSPI_DEF_MEM_CHIP_SELECT(x)	(((x) & 0x7) << 8)
+#define QSPI_DEF_MEM_CHIP_SELECT(x)	( ( ( x ) & 0x7) << 8 )
 #define QSPI_DEF_MEM_AUTO_ID	BIT11
 
 /* QSPI custom instruction setup register defines */
-#define QSPI_CI_OPCODE(x)	(((x) & 0xFF) << 0)
-#define QSPI_CI_LENGTH(x)	(((x + 1) & 0xF) << 8)
-#define QSPI_CI_SPI_WPN		BIT(12)
-#define QSPI_CI_SPI_HOLDN	BIT(13)
-#define QSPI_CI_CHECK_WIP	BIT(14)
-#define QSPI_CI_WREN		BIT(15)
+#define QSPI_CI_OPCODE(x)	( (  (x ) & 0xFF ) << 0 )
+#define QSPI_CI_LENGTH(x)	( ( ( x + 1 ) & 0xF ) << 8 )
+#define QSPI_CI_SPI_WPN		BIT( 12 )
+#define QSPI_CI_SPI_HOLDN	BIT( 13 )
+#define QSPI_CI_CHECK_WIP	BIT( 14 )
+#define QSPI_CI_WREN		BIT( 15 )
 
 /* QSPI read dummy cycles register defines */
 #define QSPI_RX_DELAY_MAX	0x7
-#define QSPI_RDC_READ2IO(x)	(((x) & 0xF) << 0)
-#define QSPI_RDC_READ4IO(x)	(((x) & 0xF) << 4)
-#define QSPI_RX_DELAY(x)	(((x) & 0x7) << 8)
+#define QSPI_RDC_READ2IO(x)	( ( ( x ) & 0xF ) << 0 )
+#define QSPI_RDC_READ4IO(x)	( ( ( x ) & 0xF ) << 4 )
+#define QSPI_RX_DELAY(x)	( ( ( x ) & 0x7 ) << 8 )
 
 /* QSPI XOTF enable register defines */
-#define QSPI_XOTF_DEACTIVATED	(0x0 << 0)
-#define QSPI_XOTF_ACTIVATED	(0x1 << 0)
+#define QSPI_XOTF_DEACTIVATED	( 0x0 << 0 )
+#define QSPI_XOTF_ACTIVATED	( 0x1 << 0 )
 
 #define QSPI_SOUCRCE_CLK	160000000
 
@@ -91,111 +88,117 @@ struct nor_flash_info {
 	char            *name;
 	/*
 	 * JEDEC id zero means "no ID" (most older chips); otherwise it has
-	 * a high byte of zero plus three data bytes: the manufacturer id,
+	 * a high byte of zero plus three uxData bytes: the manufacturer id,
 	 * then a two byte device id.
 	 */
-	u32             jedec_id;
+	UINT32             jedec_id;
 	u16             ext_id;
 	/*
 	 * dummy_2b is for read2io dummy cycles
 	 * dummy_4b is for read4io dummy cycles
 	 */
-	u8		dummy_2b;
-	u8		dummy_4b;
-	int		(*quad_enable)();
+	UINT8		dummy_2b;
+	UINT8		dummy_4b;
+	UINT32		( *quad_enable )();
 };
 
-static void qspi_nor_macronix_quad_enable();
+static void prvQspiNorMacronixQuadEnable();
 
 struct nor_flash_info flash_types[] = {
 	/* default */
-	{ "default", 0, 0, 8, 8, 0},
+	{ "default", 0, 0, 8, 8, 0 },
 	/* Micron n25xxx */
-	{ "n25q256a", 0x20ba19, 0, 8, 10, 0},
+	{ "n25q256a", 0x20ba19, 0, 8, 10, 0 },
 	/*Micronix mx25xx */
-	{ "mx25l25635f", 0xc22019, 0, 4, 6, (void *)qspi_nor_macronix_quad_enable},
+	{ "mx25l25635f", 0xc22019, 0, 4, 6, ( void * )prvQspiNorMacronixQuadEnable },
 	/* Sentinel */
 	{},
 };
 
 
-static inline void qspi_ready_wait(void)
+static inline void prvQspiReadyWait( void )
 {
-	while ((SOC_REG(A7DA_QSPI_STAT) & QSPI_REQUEST_RDY) == 0);
+	while ( ( SOC_REG( A7DA_QSPI_STAT ) & QSPI_REQUEST_RDY ) == 0 );
 }
 
-void __RUN_SECTION qspi_custom_out(u32 command, u8 *data_buf, u32 size)
+static void __RUN_SECTION prvQspiCustomOut( UINT32 uxCommand, UINT8 * pcDataBuf, UINT32 uxSize )
 {
-	u8 *buf = data_buf;
-	u32 data = 0;
-	int len = size;
-	int idx = 0;
+	UINT8 * pcBuf = pcDataBuf;
+	UINT32 uxData = 0;
+	UINT32 uxLen = uxSize;
+	UINT32 uxIdx = 0;
 
-	qspi_ready_wait();
+	prvQspiReadyWait();
 
-	if (len > 0) {
-		idx = 0;
-		data = 0;
-		while((len > 0) && (idx < 4)) {
-			data |= buf[idx] << (idx * 8);
-			idx++;
-			len--;
+	if( uxLen > 0 )
+	{
+		uxIdx = 0;
+		uxData = 0;
+		while( ( uxLen > 0 ) && ( uxIdx < 4 ) )
+		{
+			uxData |= pcBuf[ uxIdx ] << ( uxIdx * 8 );
+			uxIdx++;
+			uxLen--;
 		}
-		SOC_REG(A7DA_QSPI_CIDR0) = data;
+		SOC_REG( A7DA_QSPI_CIDR0 ) = uxData;
 	}
-	if (len > 0) {
-		idx = 0;
-		data = 0;
-		buf += sizeof(u32);
-		while((len > 0) && (idx < 4)) {
-			data |= buf[idx] << (idx * 8);
-			idx++;
-			len--;
+	if( uxLen > 0 )
+	{
+		uxIdx = 0;
+		uxData = 0;
+		pcBuf += sizeof( UINT32 );
+		while( ( uxLen > 0 ) && ( uxIdx < 4 ) )
+		{
+			uxData |= pcBuf[ uxIdx ] << ( uxIdx * 8 );
+			uxIdx++;
+			uxLen--;
 		}
-		SOC_REG(A7DA_QSPI_CIDR1) = data;
+		SOC_REG( A7DA_QSPI_CIDR1 ) = uxData;
 	}
-	SOC_REG(A7DA_QSPI_CICFG) = QSPI_CI_OPCODE(command) |
-			QSPI_CI_LENGTH(size) | QSPI_CI_SPI_HOLDN |
+	SOC_REG( A7DA_QSPI_CICFG ) = QSPI_CI_OPCODE( uxCommand ) |
+			QSPI_CI_LENGTH( uxSize ) | QSPI_CI_SPI_HOLDN |
 			QSPI_CI_CHECK_WIP;
 
-	qspi_ready_wait();
+	prvQspiReadyWait();
 }
 
-void __RUN_SECTION qspi_custom_in(u32 command, u8 *data_buf, u32 size)
+static void __RUN_SECTION prvQspiCustomIn( UINT32 uxCommand, UINT8 * pcDataBuf, UINT32 uxSize )
 {
-	u8 *buf = data_buf;
-	u32 data = 0;
-	u32 len = size;
-	int idx = 0;
-	u8 *pbytes = (u8 *)&data;
+	UINT8 * pcBuf = pcDataBuf;
+	UINT32 uxData = 0;
+	UINT32 uxLen = uxSize;
+	UINT32 uxIdx = 0;
+	UINT8 *pcByte = ( UINT8 *)&uxData;
 
-	qspi_ready_wait();
+	prvQspiReadyWait();
 
-	SOC_REG(A7DA_QSPI_CICFG) = QSPI_CI_OPCODE(command) |
-			QSPI_CI_LENGTH(size) | QSPI_CI_SPI_HOLDN |
+	SOC_REG( A7DA_QSPI_CICFG ) = QSPI_CI_OPCODE( uxCommand ) |
+			QSPI_CI_LENGTH( uxSize ) | QSPI_CI_SPI_HOLDN |
 			QSPI_CI_CHECK_WIP;
 
-	qspi_ready_wait();
+	prvQspiReadyWait();
 
-	if (len > 0) {
-		data = SOC_REG(A7DA_QSPI_CIDR0);
-		idx = 0;
-		while((len > 0) && (idx < 4))
+	if( uxLen > 0 )
+	{
+		uxData = SOC_REG( A7DA_QSPI_CIDR0 );
+		uxIdx = 0;
+		while( ( uxLen > 0 ) && ( uxIdx < 4 ) )
 		{
-			buf[idx] = pbytes[idx];
-			idx++;
-			len--;
+			pcBuf[ uxIdx ] = pcByte[ uxIdx ];
+			uxIdx++;
+			uxLen--;
 		}
 	}
-	if (len > 0) {
-		buf += sizeof(u32);
-		data = SOC_REG(A7DA_QSPI_CIDR1);
-		idx = 0;
-		while((len > 0) && (idx < 4))
+	if( uxLen > 0 )
+	{
+		pcBuf += sizeof( UINT32 );
+		uxData = SOC_REG( A7DA_QSPI_CIDR1 );
+		uxIdx = 0;
+		while( ( uxLen > 0 ) && ( uxIdx < 4 ) )
 		{
-			buf[idx] = pbytes[idx];
-			idx++;
-			len--;
+			pcBuf[ uxIdx ] = pcByte[ uxIdx ];
+			uxIdx++;
+			uxLen--;
 		}
 	}
 }
@@ -204,362 +207,362 @@ void __RUN_SECTION qspi_custom_in(u32 command, u8 *data_buf, u32 size)
 #define SPINOR_OP_WREN		0x06	/* Write enable */
 #define SPINOR_OP_RDSR		0x05	/* Read status register */
 #define SPINOR_OP_WRSR		0x01	/* Write status register 1 byte */
-#define QSPI_MACRONIX_QUAD_EN_BIT	(0x1<<6)
-void __RUN_SECTION qspi_nor_macronix_quad_enable()
+#define QSPI_MACRONIX_QUAD_EN_BIT	( 0x1<<6)
+static void __RUN_SECTION prvQspiNorMacronixQuadEnable( void )
 {
-	u8 val = 0;
+	UINT8 ucVal = 0;
 
-	qspi_custom_in(SPINOR_OP_RDSR, &val, 1);
+	prvQspiCustomIn( SPINOR_OP_RDSR, &ucVal, 1 );
 
-	qspi_custom_out(SPINOR_OP_WREN, 0, 0);
+	prvQspiCustomOut( SPINOR_OP_WREN, 0, 0 );
 
-	val |= QSPI_MACRONIX_QUAD_EN_BIT;
-	qspi_custom_out(SPINOR_OP_WRSR, &val, 1);
+	ucVal|= QSPI_MACRONIX_QUAD_EN_BIT;
+	prvQspiCustomOut( SPINOR_OP_WRSR, &ucVal, 1 );
 
-	val = 0;
-	qspi_custom_in(SPINOR_OP_RDSR, &val, 1);
+	ucVal = 0;
+	prvQspiCustomIn( SPINOR_OP_RDSR, &ucVal, 1 );
 #ifndef __M3_INDEPENDENT__
-	if (!(val > 0 && (val & QSPI_MACRONIX_QUAD_EN_BIT)))
-		DebugMsg("Macronix Quad bit not set\r\n");
+	if( ! ( ucVal > 0 && ( ucVal & QSPI_MACRONIX_QUAD_EN_BIT ) ) )
+		DebugMsg( "Macronix Quad bit not set\r\n" );
 #endif
 }
 
 #define SPINOR_OP_RDID		0x9f	/* Read JEDEC ID */
-void __RUN_SECTION qspi_nor_read_jedec(u8 *jedec, u32 size)
+static void __RUN_SECTION prvQspiNorReadJedec( UINT8 * pcJedec, UINT32 uxSize )
 {
-	u8 cmd = SPINOR_OP_RDID;
+	UINT8 ucCmd = SPINOR_OP_RDID;
 
-	qspi_custom_out(cmd, 0, 0);
-	qspi_custom_in(cmd, jedec, size);
+	prvQspiCustomOut( ucCmd, 0, 0 );
+	prvQspiCustomIn( ucCmd, pcJedec, uxSize );
 }
 
-struct nor_flash_info * __RUN_SECTION qspi_nor_jedec_probe(void)
+struct nor_flash_info * __RUN_SECTION xQspiNorJedecProbe( void )
 {
-	struct nor_flash_info	*info;
-	u16                     ext_jedec;
-	u32			jedec;
-	u8			id[5];
+	struct nor_flash_info	*pxInfo;
+	UINT16			usExtJedec;
+	UINT32			uxJedec;
+	UINT8			ucId[ 5 ];
 
-	qspi_nor_read_jedec(id, 5);
+	prvQspiNorReadJedec( ucId, 5 );
 
-	jedec     = id[0] << 16 | id[1] << 8 | id[2];
+	uxJedec     = ucId[ 0 ] << 16 | ucId[ 1 ] << 8 | ucId[ 2 ];
 	/*
 	 * JEDEC also defines an optional "extended device information"
-	 * string for after vendor-specific data, after the three bytes
+	 * string for after vendor-specific uxData, after the three bytes
 	 * we use here. Supporting some chips might require using it.
 	 */
-	ext_jedec = id[3] << 8  | id[4];
+	usExtJedec = ucId[ 3 ] << 8  | ucId[ 4 ];
 
 #ifndef __M3_INDEPENDENT__
-	DebugMsg("JEDEC =  0x%x [%x %x %x %x %x]\r\n",
-		jedec, id[0], id[1], id[2], id[3], id[4]);
+	DebugMsg( "JEDEC =  0x%x [%x %x %x %x %x]\r\n",
+		uxJedec, ucId[ 0 ], ucId[ 1 ], ucId[ 2 ], ucId[ 3 ], ucId[ 4 ] );
 #endif
-	for (info = flash_types; info->name; info++) {
-		if (info->jedec_id == jedec) {
-			if (info->ext_id && info->ext_id != ext_jedec)
+	for( pxInfo = flash_types; pxInfo->name; pxInfo++ )
+	{
+		if( pxInfo->jedec_id == uxJedec )
+		{
+			if (pxInfo->ext_id && pxInfo->ext_id != usExtJedec )
 				continue;
-			return info;
+			return pxInfo;
 		}
 	}
 #ifndef __M3_INDEPENDENT__
-	DebugMsg("Unrecognized JEDEC id %06x\r\n", jedec);
+	DebugMsg( "Unrecognized JEDEC id %06x\r\n", uxJedec );
 #endif
 	return NULL;
 }
 
-void qspi_set_clock(int clk)
+void vQspiSetClock( UINT32 uxClk )
 {
-	u32 regval = SOC_REG(A7DA_QSPI_CTRL);
-	u32 speed_hz, clk_delay;
+	UINT32 uxReg = SOC_REG( A7DA_QSPI_CTRL );
+	UINT32 uxSpeedHz, uxClkDelay;
 
-	regval &= 0x0fffff00;
-	regval |= clk << 28;
+	uxReg &= 0x0fffff00;
+	uxReg |= uxClk << 28;
 
-	speed_hz = QSPI_SOUCRCE_CLK / (2 * (clk + 1));
- 	clk_delay = 9 * (1000000000 / speed_hz);
-	if( clk_delay < 100)
-		clk_delay = 100;
-	clk_delay = clk_delay / (1000000000/ QSPI_SOUCRCE_CLK);
-	if( clk_delay > 255)
-		clk_delay = 255;
+	uxSpeedHz = QSPI_SOUCRCE_CLK / ( 2 * ( uxClk + 1 ) );
+ 	uxClkDelay = 9 * ( 1000000000 / uxSpeedHz );
+	if( uxClkDelay < 100 )
+		uxClkDelay = 100;
+	uxClkDelay = uxClkDelay / ( 1000000000 / QSPI_SOUCRCE_CLK );
+	if( uxClkDelay > 255 )
+		uxClkDelay = 255;
 
-	regval |= clk_delay;
-	SOC_REG(A7DA_QSPI_CTRL) = regval;
-	/*
-	DebugMsg("qspi controll register is 0x%x\r\n", (UINT32)SOC_REG(A7DA_QSPI_CTRL));
-	*/
+	uxReg |= uxClkDelay;
+	SOC_REG( A7DA_QSPI_CTRL ) = uxReg;
 }
 
-void qspi_set_mode(int mode)
+void vQspiSetMode( UINT32 uxMode )
 {
-	u32 regval = SOC_REG(A7DA_QSPI_CTRL);
+	UINT32 uxReg = SOC_REG( A7DA_QSPI_CTRL );
 
-	regval &= 0xf5ffffff;
-	regval |= mode << 25;
-	SOC_REG(A7DA_QSPI_CTRL) = regval;
-	/*DebugMsg("qspi controll register is 0x%x\r\n", (UINT32)SOC_REG(A7DA_QSPI_CTRL));*/
+	uxReg &= 0xf5ffffff;
+	uxReg |= ( uxMode & 0x1 ) << 25;
+	SOC_REG( A7DA_QSPI_CTRL ) = uxMode;
 }
 
-void qspi_set_clk_delay(int clk_delay)
+void vQspiSetClkDelay( UINT32 uxClkDelay )
 {
-	u32 regval = SOC_REG(A7DA_QSPI_CTRL);
+	UINT32 uxReg = SOC_REG( A7DA_QSPI_CTRL );
 
-	regval &= 0xffffff00;
-	regval |= (clk_delay & 0xff);
-	SOC_REG(A7DA_QSPI_CTRL) = regval;
-	/*DebugMsg("qspi controll register is 0x%x\r\n", (UINT32)SOC_REG(A7DA_QSPI_CTRL));*/
+	uxReg &= 0xffffff00;
+	uxReg |= ( uxClkDelay & 0xff );
+	SOC_REG( A7DA_QSPI_CTRL ) = uxReg;
 }
 
-void qspi_set_work_mode(int rd_op, int wrt_op, int ext_addr)
+void vQspiSetWorkMode( UINT32 uxRdOp, UINT32 uxWrtOp, UINT32 uxExtAddr )
 {
-	SOC_REG(A7DA_QSPI_DEFMEM) =
-		(rd_op & 0x7) | (wrt_op & 0x7) << 3 | ext_addr << 6;
+	SOC_REG( A7DA_QSPI_DEFMEM ) =
+		( uxRdOp & 0x7) | ( uxWrtOp & 0x7) << 3 | uxExtAddr << 6;
 }
 
-void qspi_set_dummy(int r2io, int r4io)
+void vQspiSetDummy( UINT32 uxR2IO, UINT32 uxR4IO )
 {
-	u32 regval = SOC_REG(A7DA_QSPI_RDC);
+	UINT32 uxReg = SOC_REG( A7DA_QSPI_RDC );
 
-	regval &= 0x700;
-	regval |= (r2io & 0xf) | (r4io & 0xf) << 4;
-	SOC_REG(A7DA_QSPI_RDC) = regval;
-	/*DebugMsg("qspi dummy register is 0x%x\r\n", (UINT32)SOC_REG(A7DA_QSPI_RDC));*/
+	uxReg &= 0x700;
+	uxReg |= ( uxR2IO & 0xf ) | ( uxR4IO & 0xf ) << 4;
+	SOC_REG( A7DA_QSPI_RDC ) = uxReg;
 }
 
-void qspi_set_rx_delay(int rx_delay)
+void vQspiSetRxDelay( UINT32 uxRxDelay )
 {
-	u32 regval = SOC_REG(A7DA_QSPI_RDC);
+	UINT32 uxReg = SOC_REG( A7DA_QSPI_RDC );
 
-	regval &= 0xff;
-	regval |= (rx_delay & 0x7) << 8;
-	SOC_REG(A7DA_QSPI_RDC) = regval;
-	/*DebugMsg("qspi dummy register is 0x%x\r\n", (UINT32)SOC_REG(A7DA_QSPI_RDC));*/
+	uxReg &= 0xff;
+	uxReg |= ( uxRxDelay & 0x7 ) << 8;
+	SOC_REG( A7DA_QSPI_RDC ) = uxReg;
 }
 
-void qspi_enter_dpm(void)
+void vQspiEnterDpm( void )
 {
-	u32 regval = SOC_REG(A7DA_QSPI_CTRL);
+	UINT32 uxReg = SOC_REG( A7DA_QSPI_CTRL );
 
-	SOC_REG(A7DA_QSPI_DEFMEM) = 1<<7;
+	SOC_REG( A7DA_QSPI_DEFMEM ) = 1 << 7;
 
-	regval |= QSPI_ENTER_DPM;
-	qspi_ready_wait();
-	DebugMsg("qspi ctl register is 0x%x\r\n", (UINT32)SOC_REG(A7DA_QSPI_CTRL));
-	DebugMsg("qspi ddpm register is 0x%x\r\n", (UINT32)SOC_REG(A7DA_QSPI_DDPM));
-	SOC_REG(A7DA_QSPI_CTRL) = regval;
-	DebugMsg("qspi ctl register is 0x%x\r\n", (UINT32)SOC_REG(A7DA_QSPI_CTRL));
+	uxReg |= QSPI_ENTER_DPM;
+	prvQspiReadyWait();
+	DebugMsg( "qspi ctl register is 0x%x\r\n", (UINT32 )SOC_REG( A7DA_QSPI_CTRL ) );
+	DebugMsg( "qspi ddpm register is 0x%x\r\n", (UINT32 )SOC_REG( A7DA_QSPI_DDPM ) );
+	SOC_REG( A7DA_QSPI_CTRL ) = uxReg;
+	DebugMsg( "qspi ctl register is 0x%x\r\n", (UINT32 )SOC_REG( A7DA_QSPI_CTRL ) );
 }
 
-void qspi_leave_dpm(void)
+void vQspiLeaveDpm( void )
 {
-	u32 regval = SOC_REG(A7DA_QSPI_CTRL);
+	UINT32 uxReg = SOC_REG( A7DA_QSPI_CTRL );
 
-	regval &= ~QSPI_ENTER_DPM;
-	SOC_REG(A7DA_QSPI_CTRL) = regval;
-	DebugMsg("qspi ctl register is 0x%x\r\n", (UINT32)SOC_REG(A7DA_QSPI_CTRL));
+	uxReg &= ~QSPI_ENTER_DPM;
+	SOC_REG( A7DA_QSPI_CTRL ) = uxReg;
+	DebugMsg( "qspi ctl register is 0x%x\r\n", (UINT32 )SOC_REG( A7DA_QSPI_CTRL ) );
 }
 
-void qspi_enter_32addr(void)
+void vQspiEnter32addr( void )
 {
-	qspi_ready_wait();
-	SOC_REG(A7DA_QSPI_CICFG) = 0xe1b7;
+	prvQspiReadyWait();
+	SOC_REG( A7DA_QSPI_CICFG ) = 0xe1b7;
 }
 
-void qspi_leave_32addr(void)
+void vQspiLeave32addr( void )
 {
-	qspi_ready_wait();
-	SOC_REG(A7DA_QSPI_CICFG) = 0xe1e9;
+	prvQspiReadyWait();
+	SOC_REG( A7DA_QSPI_CICFG ) = 0xe1e9;
 }
 
-void qspi_set_xip_base(int base)
+void vQspiSetXipBase( UINT32 uxBase )
 {
-	SOC_REG(A7DA_QSPI_XOTF_BASE) = base;
+	SOC_REG( A7DA_QSPI_XOTF_BASE ) = uxBase;
 }
 
-void qspi_switch_host(void)
+void vQspiSwitchHost( void )
 {
-	SOC_REG(A7DA_QSPI_XOTF_EN) = 0;
-	us_wait(10);
-	qspi_ready_wait();
+	SOC_REG( A7DA_QSPI_XOTF_EN ) = 0;
+	us_wait( 10 );
+	prvQspiReadyWait();
 }
 
-void qspi_switch_xotf(void)
+void vQspiSwitchXotf( void )
 {
-	qspi_ready_wait();
-	SOC_REG(A7DA_QSPI_XOTF_EN) = 1;
+	prvQspiReadyWait();
+	SOC_REG( A7DA_QSPI_XOTF_EN ) = 1;
 }
 
-void qspi_init(void)
+void vQspiInit( void )
 {
-	struct nor_flash_info *info;
+	struct nor_flash_info *pxInfo;
 	/*enable clock*/
-	DebugMsg("enable QSPI clock\r\n");
-	iobridge_register_write(A7DA_PWRC_SPI0_CLK_EN, 0x1);
+	DebugMsg( "enable QSPI clock\r\n" );
+	iobridge_register_write( A7DA_PWRC_SPI0_CLK_EN, 0x1 );
 
-	DebugMsg("Set QSPI IOC\r\n");
+	DebugMsg( "Set QSPI IOC\r\n" );
 	ioc_enable_qspi_mux();
 
 	/*config QSPI control register
 	set Default Memory Register
 	*/
-	SOC_REG(A7DA_QSPI_DEFMEM) = 0;
+	SOC_REG( A7DA_QSPI_DEFMEM ) = 0;
 
 	/*After write to DMR, need wait at least 4 clock cycles*/
-	us_wait(1);
+	us_wait( 1 );
 
 	/*Disable XOTF for safety
 	Wait QSPI controller ready for next command
 	*/
-	qspi_switch_host();
-	us_wait(1);
+	vQspiSwitchHost();
+	us_wait( 1 );
 	/*set Control Register, clock_div =7, 80/8=10MHz*/
-	SOC_REG(A7DA_QSPI_CTRL) = 0x70101080;
+	SOC_REG( A7DA_QSPI_CTRL ) = 0x70101080;
 
-	/*set rx_delay*/
-	SOC_REG(A7DA_QSPI_RDC) = 0xa8 | (0x7) << 8;
+	/*set uxRxDelay*/
+	SOC_REG( A7DA_QSPI_RDC ) = 0x7 << 8;
 
-	SOC_REG(A7DA_QSPI_DELAY_LINE) = 0;
+	SOC_REG( A7DA_QSPI_DELAY_LINE ) = 0;
 
-	info = qspi_nor_jedec_probe();
-	if(0 != info->quad_enable)
-		info->quad_enable();
+	pxInfo = xQspiNorJedecProbe();
+	if( 0 != pxInfo->quad_enable )
+		pxInfo->quad_enable();
+
+	SOC_REG( A7DA_QSPI_RDC ) = QSPI_RX_DELAY( 0x7 ) |
+				QSPI_RDC_READ4IO( pxInfo->dummy_4b ) |
+				QSPI_RDC_READ2IO( pxInfo->dummy_2b );
 }
 
-int qspi_erase_sector(u32 flash_addr)
+void vQspiEraseSector( UINT32 uxFlashAddr )
 {
-	qspi_ready_wait();
+	prvQspiReadyWait();
 
-	SOC_REG(A7DA_QSPI_ACCRR0) = flash_addr;
-	SOC_REG(A7DA_QSPI_ACCRR1) = 0;
-	SOC_REG(A7DA_QSPI_ACCRR2) = 0x2;
-	us_wait(10);
+	SOC_REG( A7DA_QSPI_ACCRR0 ) = uxFlashAddr;
+	SOC_REG( A7DA_QSPI_ACCRR1 ) = 0;
+	SOC_REG( A7DA_QSPI_ACCRR2 ) = 0x2;
+	us_wait( 10 );
 
-	qspi_ready_wait();
-
-    return 0;
+	prvQspiReadyWait();
 }
 
-void qspi_erase_flash(u32 flash_addr, int size)
+void vQspiEraseFlash( UINT32 uxFlashAddr, UINT32 uxSize )
 {
-	int i = 0;
-	int addr = flash_addr;
+	UINT32 uxN = 0;
+	UINT32 uxAddr = uxFlashAddr;
 
-	for (i=0; i < size;) {
-		qspi_erase_sector(addr);
-		i += 0x1000;
-		addr += 0x1000;
+	for ( uxN = 0; uxN < uxSize; )
+	{
+		vQspiEraseSector( uxAddr );
+		uxN += 0x1000;
+		uxAddr += 0x1000;
 	}
 }
 
 
-void qspi_io_write(u32 flash_addr, const u32 *source, u32 size)
+void vQspiIoWrite( UINT32 uxFlashAddr, const UINT32 * pxSource, UINT32 uxSize )
 {
-	int i;
+	UINT32 uxN;
 
-	qspi_ready_wait();
+	prvQspiReadyWait();
 
-	SOC_REG(A7DA_QSPI_ACCRR0) = flash_addr;
-	SOC_REG(A7DA_QSPI_ACCRR1) = size;
-	SOC_REG(A7DA_QSPI_ACCRR2) = 0x1;
+	SOC_REG( A7DA_QSPI_ACCRR0 ) = uxFlashAddr;
+	SOC_REG( A7DA_QSPI_ACCRR1 ) = uxSize;
+	SOC_REG( A7DA_QSPI_ACCRR2 ) = 0x1;
 
-	for (i = 0; i < size/sizeof(int); i++) {
-		while ((SOC_REG(A7DA_QSPI_STAT) & 0x2) == 0)
+	for( uxN = 0; uxN < uxSize / sizeof( UINT32 ); uxN++ )
+	{
+		while ( ( SOC_REG( A7DA_QSPI_STAT ) & 0x2 ) == 0 )
 			;
-		SOC_REG(A7DA_QSPI_RWDATA) = source[i];
+		SOC_REG( A7DA_QSPI_RWDATA ) = pxSource[ uxN ];
 	}
 }
 
-void qspi_io_read(u32 flash_addr, u32 *dest, u32 size)
+void vQspiIoRead( UINT32 uxFlashAddr, UINT32 *pxDest, UINT32 uxSize )
 {
-	int i;
+	UINT32 uxN;
 
-	qspi_ready_wait();
+	prvQspiReadyWait();
 
-	SOC_REG(A7DA_QSPI_ACCRR0) = flash_addr;
-	SOC_REG(A7DA_QSPI_ACCRR1) = size;
-	SOC_REG(A7DA_QSPI_ACCRR2) = 0x0;
+	SOC_REG( A7DA_QSPI_ACCRR0 ) = uxFlashAddr;
+	SOC_REG( A7DA_QSPI_ACCRR1 ) = uxSize;
+	SOC_REG( A7DA_QSPI_ACCRR2 ) = 0x0;
 
-	for (i = 0; i < size/sizeof(int); i++) {
-		while ((SOC_REG(A7DA_QSPI_STAT) & 0x1) == 0)
+	for ( uxN = 0; uxN < uxSize / sizeof( UINT32 ); uxN++ )
+	{
+		while ( ( SOC_REG( A7DA_QSPI_STAT ) & 0x1 ) == 0 )
 			;
-		dest[i] = SOC_REG(A7DA_QSPI_RWDATA);
+		pxDest[ uxN ] = SOC_REG( A7DA_QSPI_RWDATA );
 	}
 }
 
-void __on_retain qspi_enable_xip_from_wakeup(void)
+void __on_retain vQspiEnableXipFromWakeup( void )
 {
-	iobridge_register_write(A7DA_PWRC_SPI0_CLK_EN, 0x1);
+	iobridge_register_write(A7DA_PWRC_SPI0_CLK_EN, 0x1 );
 	ioc_enable_qspi_mux();
 
 	/* Disable QSPI XOTF mode */
-	SOC_REG(A7DA_QSPI_XOTF_EN) &= ~QSPI_XOTF_ACTIVATED;
-	SOC_REG(A7DA_QSPI_XOTF_EN) |= QSPI_XOTF_DEACTIVATED;
+	SOC_REG( A7DA_QSPI_XOTF_EN ) &= ~QSPI_XOTF_ACTIVATED;
+	SOC_REG( A7DA_QSPI_XOTF_EN ) |= QSPI_XOTF_DEACTIVATED;
 
 	/* Restore QSPI configuration registers */
-	SOC_REG(A7DA_QSPI_CTRL) = MEM(PM_ARG_QSPI_REG_CTRL);
-	SOC_REG(A7DA_QSPI_RDC) = MEM(PM_ARG_QSPI_REG_RDC);
-	SOC_REG(A7DA_QSPI_DEFMEM) = MEM(PM_ARG_QSPI_REG_DEFMEM);
-	SOC_REG(A7DA_QSPI_DELAY_LINE) = MEM(PM_ARG_QSPI_REG_DELAY_LINE);
+	SOC_REG( A7DA_QSPI_CTRL ) = MEM( PM_ARG_QSPI_REG_CTRL );
+	SOC_REG( A7DA_QSPI_RDC ) = MEM( PM_ARG_QSPI_REG_RDC );
+	SOC_REG( A7DA_QSPI_DEFMEM ) = MEM( PM_ARG_QSPI_REG_DEFMEM );
+	SOC_REG( A7DA_QSPI_DELAY_LINE ) = MEM( PM_ARG_QSPI_REG_DELAY_LINE );
 
 	/* Check for ready */
-	qspi_ready_wait();
+	prvQspiReadyWait();
 
 	/* Enable XOTF */
-	SOC_REG(A7DA_QSPI_XOTF_EN) |= QSPI_XOTF_ACTIVATED;
+	SOC_REG( A7DA_QSPI_XOTF_EN ) |= QSPI_XOTF_ACTIVATED;
 }
 
-void __on_spram qspi_boost(void)
+void __on_spram vQspiBoost( void )
 {
-	u32 to_us;
-	struct nor_flash_info	*info;
+	UINT32 uxToUs;
+	struct nor_flash_info	*pxInfo;
 
 	/* Disable QSPI XOTF mode */
-	SOC_REG(A7DA_QSPI_XOTF_EN) &= ~QSPI_XOTF_ACTIVATED;
-	SOC_REG(A7DA_QSPI_XOTF_EN) |= QSPI_XOTF_DEACTIVATED;
+	SOC_REG( A7DA_QSPI_XOTF_EN ) &= ~QSPI_XOTF_ACTIVATED;
+	SOC_REG( A7DA_QSPI_XOTF_EN ) |= QSPI_XOTF_DEACTIVATED;
 
 	/* Wait 10 us for QSPI controller ready */
-	to_us = os_get_current_tick() + 11;
-	while (os_get_current_tick() < to_us);
+	uxToUs = os_get_current_tick() + 11;
+	while( os_get_current_tick() < uxToUs );
 
-	info = qspi_nor_jedec_probe();
-	if (!info)  {
+	pxInfo = xQspiNorJedecProbe();
+	if( !pxInfo )  {
 		/* keep 1 bit and default clock, re-rnable XIP */
-		SOC_REG(A7DA_QSPI_XOTF_EN) |= QSPI_XOTF_ACTIVATED;
+		SOC_REG( A7DA_QSPI_XOTF_EN ) |= QSPI_XOTF_ACTIVATED;
 		return;
 	}
 
 	/* Check for ready */
-	qspi_ready_wait();
+	prvQspiReadyWait();
 
 	/* Wait 1 us for QSPI controller ready */
-	to_us = os_get_current_tick() + 2;
-	while (os_get_current_tick() < to_us);
+	uxToUs = os_get_current_tick() + 2;
+	while( os_get_current_tick() < uxToUs );
 
 	/* Configure QSPI Registers, save for Power Management Wake up */
 	/* set Control Register, clock_div =0, 160/2=80MHz*/
-	MEM(PM_ARG_QSPI_REG_CTRL) = QSPI_CLK_DIV(0) | QSPI_TX_FIFO_THD(0x10) |
-				QSPI_RX_FIFO_THD(0x10) | QSPI_CLK_DELAY(0x12);
-	SOC_REG(A7DA_QSPI_CTRL) = MEM(PM_ARG_QSPI_REG_CTRL);
+	MEM( PM_ARG_QSPI_REG_CTRL ) = QSPI_CLK_DIV( 0 ) | QSPI_TX_FIFO_THD( 0x10 ) |
+				QSPI_RX_FIFO_THD( 0x10 ) | QSPI_CLK_DELAY( 0x12 );
+	SOC_REG( A7DA_QSPI_CTRL ) = MEM( PM_ARG_QSPI_REG_CTRL );
 
-	/* set rx_delay*/
-	MEM(PM_ARG_QSPI_REG_RDC) = QSPI_RX_DELAY(0x1) |
-				QSPI_RDC_READ4IO(info->dummy_4b) |
-				QSPI_RDC_READ2IO(info->dummy_2b);
-	SOC_REG(A7DA_QSPI_RDC) = MEM(PM_ARG_QSPI_REG_RDC);
+	/* set uxRxDelay*/
+	MEM( PM_ARG_QSPI_REG_RDC ) = QSPI_RX_DELAY( 0x1 ) |
+				QSPI_RDC_READ4IO( pxInfo->dummy_4b ) |
+				QSPI_RDC_READ2IO( pxInfo->dummy_2b );
+	SOC_REG( A7DA_QSPI_RDC ) = MEM( PM_ARG_QSPI_REG_RDC );
 
 	/* enable 4 bit mode */
-	MEM(PM_ARG_QSPI_REG_DEFMEM) = QSPI_DEF_MEM_READ_OPCODE(QSPI_READ4IO);
-	SOC_REG(A7DA_QSPI_DEFMEM) = MEM(PM_ARG_QSPI_REG_DEFMEM);
+	MEM( PM_ARG_QSPI_REG_DEFMEM ) = QSPI_DEF_MEM_READ_OPCODE( QSPI_READ4IO );
+	SOC_REG( A7DA_QSPI_DEFMEM ) = MEM( PM_ARG_QSPI_REG_DEFMEM );
 
-	MEM(PM_ARG_QSPI_REG_DELAY_LINE) = 0;
-	SOC_REG(A7DA_QSPI_DELAY_LINE) = MEM(PM_ARG_QSPI_REG_DELAY_LINE);
+	MEM( PM_ARG_QSPI_REG_DELAY_LINE ) = 0;
+	SOC_REG( A7DA_QSPI_DELAY_LINE ) = MEM( PM_ARG_QSPI_REG_DELAY_LINE );
 
-	if(0 != info->quad_enable)
-		info->quad_enable();
+	if( 0 != pxInfo->quad_enable )
+		pxInfo->quad_enable();
 
 	/* Check for ready */
-	qspi_ready_wait();
+	prvQspiReadyWait();
 
         /* Enable XIP */
-        SOC_REG(A7DA_QSPI_XOTF_EN) |= QSPI_XOTF_ACTIVATED;
+        SOC_REG( A7DA_QSPI_XOTF_EN ) |= QSPI_XOTF_ACTIVATED;
 }

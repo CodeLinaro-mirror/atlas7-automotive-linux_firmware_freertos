@@ -34,7 +34,7 @@ static portBASE_TYPE prvQspiXipTestCommand( char *pcWriteBuffer,
 static portBASE_TYPE prvQspiInitCommand( char *pcWriteBuffer,
 		size_t xWriteBufferLen, const char *pcCommandString )
 {
-	qspi_init();
+	vQspiInit();
 	return 0;
 }
 
@@ -60,10 +60,10 @@ static portBASE_TYPE prvQspiDpmTestCommand( char *pcWriteBuffer,
 	DebugMsg( "qspi %s dmp mode.\r\n", type == 0? "leave":"enter");
 
 	if(type == DPM_LEAVE)
-		qspi_leave_dpm();
+		vQspiLeaveDpm();
 	else
 	{
-		qspi_enter_dpm();
+		vQspiEnterDpm();
 	}
 	return 0;
 }

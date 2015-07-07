@@ -276,7 +276,7 @@ void __on_retain wake_up_entry(void)
 				clkc_get_m3_wakeup_flag())
 			__WFI();
 	} else
-		qspi_enable_xip_from_wakeup();
+		vQspiEnableXipFromWakeup();
 
 	asm volatile (
 		"mov r3, %0\n\t"

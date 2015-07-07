@@ -172,16 +172,16 @@ int qspi_test_stuck_address(ulv *bufa, size_t count, size_t xip_base)
 	for (j = 0; j < 2; j++) {
 		off = (ul)bufa - L2_MEMORY_QSPI + xip_base;
 		p1 = (ulv *) (bufa);
-		qspi_switch_host();
-		qspi_erase_flash(off,count*4);
+		vQspiSwitchHost();
+		vQspiEraseFlash(off,count*4);
 		for (i = 0; i < count; i++) {
 			data = ((j + i) % 2) == 0 ? (ul) p1 : ~((ul) p1);
-			qspi_io_write(off, (const u32 *)&data, 4);
+			vQspiIoWrite(off, (const u32 *)&data, 4);
 			off += 4;
 			p1++;
 		}
 
-		qspi_switch_xotf();
+		vQspiSwitchXotf();
 		p1 = (ulv *) (bufa);
 		for (i = 0; i < count; i++, p1++) {
 			if (*p1 != (((j + i) % 2) == 0 ?
@@ -203,17 +203,17 @@ int qspi_test_random_value(ulv *bufa, ulv *bufb, size_t count, size_t xip_base)
 	size_t i;
 	ul data;
 
-	qspi_switch_host();
-	qspi_erase_flash(offa,count*4);
-	qspi_erase_flash(offb,count*4);
+	vQspiSwitchHost();
+	vQspiEraseFlash(offa,count*4);
+	vQspiEraseFlash(offb,count*4);
 	for (i = 0; i < count; i++) {
 		data = rand_ul();
-		qspi_io_write(offa, (const u32 *)&data, 4);
-		qspi_io_write(offb, (const u32 *)&data, 4);
+		vQspiIoWrite(offa, (const u32 *)&data, 4);
+		vQspiIoWrite(offb, (const u32 *)&data, 4);
 		offa += 4;
 		offb += 4;
 	}
-	qspi_switch_xotf();
+	vQspiSwitchXotf();
 	if (0 != qspi_compare_regions(bufa, bufb, count))
 		return -1;
 	return 0;
@@ -228,16 +228,16 @@ int qspi_test_seqinc_comparison(ulv *bufa, ulv *bufb, size_t count)
 	ul q = rand_ul();
 	ul data;
 
-	qspi_switch_host();
-	qspi_erase_flash(offa,count*4);
-	qspi_erase_flash(offb,count*4);
+	vQspiSwitchHost();
+	vQspiEraseFlash(offa,count*4);
+	vQspiEraseFlash(offb,count*4);
 	for (i = 0; i < count; i++) {
 
 		data = i + q;
-		qspi_io_write(offa, (const u32 *)&data, 4);
-		qspi_io_write(offb, (const u32 *)&data, 4);
+		vQspiIoWrite(offa, (const u32 *)&data, 4);
+		vQspiIoWrite(offb, (const u32 *)&data, 4);
 	}
-	qspi_switch_xotf();
+	vQspiSwitchXotf();
 	if (0 != qspi_compare_regions(bufa, bufb, count))
 		return -1;
 	return 0;
@@ -254,15 +254,15 @@ int qspi_test_solidbits_comparison(ulv *bufa, ulv *bufb, size_t count)
 
 	for (j = 0; j < 64; j++) {
 		q = (j % 2) == 0 ? UL_ONEBITS : 0;
-		qspi_switch_host();
-		qspi_erase_flash(offa,count*4);
-		qspi_erase_flash(offb,count*4);
+		vQspiSwitchHost();
+		vQspiEraseFlash(offa,count*4);
+		vQspiEraseFlash(offb,count*4);
 		for (i = 0; i < count; i++) {
 			data = (i % 2) == 0 ? q : ~q;
-			qspi_io_write(offa, (const u32 *)&data, 4);
-			qspi_io_write(offb, (const u32 *)&data, 4);
+			vQspiIoWrite(offa, (const u32 *)&data, 4);
+			vQspiIoWrite(offb, (const u32 *)&data, 4);
 		}
-		qspi_switch_xotf();
+		vQspiSwitchXotf();
 		printf("testing %d success\n", j);
 
 		if (0 != qspi_compare_regions(bufa, bufb, count))
@@ -282,15 +282,15 @@ int qspi_test_checkerboard_comparison(ulv *bufa, ulv *bufb, size_t count)
 
 	for (j = 0; j < 64; j++) {
 		q = (j % 2) == 0 ? CHECKERBOARD1 : CHECKERBOARD2;
-		qspi_switch_host();
-		qspi_erase_flash(offa,count*4);
-		qspi_erase_flash(offb,count*4);
+		vQspiSwitchHost();
+		vQspiEraseFlash(offa,count*4);
+		vQspiEraseFlash(offb,count*4);
 		for (i = 0; i < count; i++) {
 			data = (i % 2) == 0 ? q : ~q;
-			qspi_io_write(offa, (const u32 *)&data, 4);
-			qspi_io_write(offb, (const u32 *)&data, 4);
+			vQspiIoWrite(offa, (const u32 *)&data, 4);
+			vQspiIoWrite(offb, (const u32 *)&data, 4);
 		}
-		qspi_switch_xotf();
+		vQspiSwitchXotf();
 		if (0 != qspi_compare_regions(bufa, bufb, count))
 			return -1;
 	}
@@ -306,15 +306,15 @@ int qspi_test_blockseq_comparison(ulv *bufa, ulv *bufb, size_t count)
 	ul data;
 
 	for (j = 0; j < 256; j++) {
-		qspi_switch_host();
-		qspi_erase_flash(offa,count*4);
-		qspi_erase_flash(offb,count*4);
+		vQspiSwitchHost();
+		vQspiEraseFlash(offa,count*4);
+		vQspiEraseFlash(offb,count*4);
 		for (i = 0; i < count; i++) {
 			data = (ul) UL_BYTE(j);
-			qspi_io_write(offa, (const u32 *)&data, 4);
-			qspi_io_write(offb, (const u32 *)&data, 4);
+			vQspiIoWrite(offa, (const u32 *)&data, 4);
+			vQspiIoWrite(offb, (const u32 *)&data, 4);
 		}
-		qspi_switch_xotf();
+		vQspiSwitchXotf();
 		if (0 != qspi_compare_regions(bufa, bufb, count))
 			return -1;
 	}
@@ -330,19 +330,19 @@ int qspi_test_walkbits0_comparison(ulv *bufa, ulv *bufb, size_t count)
 	ul data;
 
 	for (j = 0; j < UL_LEN * 2; j++) {
-		qspi_switch_host();
-		qspi_erase_flash(offa,count*4);
-		qspi_erase_flash(offb,count*4);
+		vQspiSwitchHost();
+		vQspiEraseFlash(offa,count*4);
+		vQspiEraseFlash(offb,count*4);
 		for (i = 0; i < count; i++) {
 			if (j < UL_LEN)	{/* Walk it up. */
 				data = ONE << j;
 			} else {	/* Walk it back down. */
 				data = ONE << (UL_LEN * 2 - j - 1);
 			}
-			qspi_io_write(offa, (const u32 *)&data, 4);
-			qspi_io_write(offb, (const u32 *)&data, 4);
+			vQspiIoWrite(offa, (const u32 *)&data, 4);
+			vQspiIoWrite(offb, (const u32 *)&data, 4);
 		}
-		qspi_switch_xotf();
+		vQspiSwitchXotf();
 		if (0 != qspi_compare_regions(bufa, bufb, count))
 			return -1;
 	}
@@ -358,9 +358,9 @@ int qspi_test_walkbits1_comparison(ulv *bufa, ulv *bufb, size_t count)
 	ul data;
 
 	for (j = 0; j < UL_LEN * 2; j++) {
-		qspi_switch_host();
-		qspi_erase_flash(offa,count*4);
-		qspi_erase_flash(offb,count*4);
+		vQspiSwitchHost();
+		vQspiEraseFlash(offa,count*4);
+		vQspiEraseFlash(offb,count*4);
 		for (i = 0; i < count; i++) {
 			if (j < UL_LEN) {	/* Walk it up. */
 				data = UL_ONEBITS ^ (ONE << j);
@@ -368,10 +368,10 @@ int qspi_test_walkbits1_comparison(ulv *bufa, ulv *bufb, size_t count)
 				data = UL_ONEBITS ^
 					(ONE << (UL_LEN * 2 - j - 1));
 
-			qspi_io_write(offa, (const u32 *)&data, 4);
-			qspi_io_write(offb, (const u32 *)&data, 4);
+			vQspiIoWrite(offa, (const u32 *)&data, 4);
+			vQspiIoWrite(offb, (const u32 *)&data, 4);
 		}
-		qspi_switch_xotf();
+		vQspiSwitchXotf();
 		if (0 != qspi_compare_regions(bufa, bufb, count))
 			return -1;
 	}
@@ -387,9 +387,9 @@ int qspi_test_bitspread_comparison(ulv *bufa, ulv *bufb, size_t count)
 	ul data;
 
 	for (j = 0; j < UL_LEN * 2; j++) {
-		qspi_switch_host();
-		qspi_erase_flash(offa,count*4);
-		qspi_erase_flash(offb,count*4);
+		vQspiSwitchHost();
+		vQspiEraseFlash(offa,count*4);
+		vQspiEraseFlash(offb,count*4);
 		for (i = 0; i < count; i++) {
 			if (j < UL_LEN) {	/* Walk it up. */
 				data = (i % 2 == 0)
@@ -406,10 +406,10 @@ int qspi_test_bitspread_comparison(ulv *bufa, ulv *bufb, size_t count)
 						    | (ONE <<
 						       (UL_LEN * 2 + 1 - j)));
 			}
-			qspi_io_write(offa, (const u32 *)&data, 4);
-			qspi_io_write(offb, (const u32 *)&data, 4);
+			vQspiIoWrite(offa, (const u32 *)&data, 4);
+			vQspiIoWrite(offb, (const u32 *)&data, 4);
 		}
-		qspi_switch_xotf();
+		vQspiSwitchXotf();
 		if (0 != qspi_compare_regions(bufa, bufb, count))
 			return -1;
 	}
@@ -429,15 +429,15 @@ int qspi_test_bitflip_comparison(ulv *bufa, ulv *bufb, size_t count)
 		q = ONE << k;
 		for (j = 0; j < 8; j++) {
 			q = ~q;
-			qspi_switch_host();
-			qspi_erase_flash(offa,count*4);
-			qspi_erase_flash(offb,count*4);
+			vQspiSwitchHost();
+			vQspiEraseFlash(offa,count*4);
+			vQspiEraseFlash(offb,count*4);
 			for (i = 0; i < count; i++) {
 				data = (i % 2) == 0 ? q : ~q;
-				qspi_io_write(offa, (const u32 *)&data, 4);
-				qspi_io_write(offb, (const u32 *)&data, 4);
+				vQspiIoWrite(offa, (const u32 *)&data, 4);
+				vQspiIoWrite(offb, (const u32 *)&data, 4);
 			}
-			qspi_switch_xotf();
+			vQspiSwitchXotf();
 			if (0 != qspi_compare_regions(bufa, bufb, count))
 				return -1;
 		}
@@ -468,34 +468,34 @@ static int qspi_xip_mem(int addr, int size, int xip_base, int ext_addr)
 	bufa = (ulv *) aligned;
 	bufb = (ulv *) ((int) aligned + halflen);
 
-	qspi_switch_host();
+	vQspiSwitchHost();
 	if (ext_addr == 0)
-		qspi_leave_32addr();
+		vQspiLeave32addr();
 	else
-		qspi_enter_32addr();
+		vQspiEnter32addr();
 
-	qspi_set_xip_base(xip_base);
+	vQspiSetXipBase(xip_base);
 
 	for (clk = 0; clk < 16; clk++) {
 		for (mod = 0; mod < 2; mod++) {
 			for (rd_op = 0; rd_op < 5; rd_op++) {
 				wr_op = 3;
 				printf("clock div is 0x%x\r\n", clk);
-				qspi_switch_host();
-				qspi_set_dummy(4, 6);
-				qspi_set_clock(clk);
+				vQspiSwitchHost();
+				vQspiSetDummy(4, 6);
+				vQspiSetClock( clk );
 				if( 0 == clk )
-					qspi_set_rx_delay(1);
+					vQspiSetRxDelay(1);
 				else if( 7 < clk )
-					qspi_set_rx_delay(7);
+					vQspiSetRxDelay(7);
 				else
-					qspi_set_rx_delay(clk);
+					vQspiSetRxDelay(clk);
 				printf("spi mode is 0x%x\r\n", mod);
-				qspi_set_mode(mod);
+				vQspiSetMode(mod);
 				if(wr_op == 1)
 					wr_op = 3;
 				printf("read op is (0x%x), write op is (0x%x)\r\n", rd_op, wr_op);
-				qspi_set_work_mode(rd_op, wr_op, ext_addr);
+				vQspiSetWorkMode(rd_op, wr_op, ext_addr);
 				printf("count is 0x%x\r\n", count);
 				printf("%s: ", "Stuck Address");
 				if (!qspi_test_stuck_address(aligned, bufsize / sizeof(ul), xip_base))
@@ -525,7 +525,7 @@ void qspi_xip_test(void *pvParameters)
 {
 	int result = 0;
 
-	qspi_init();
+	vQspiInit();
 	/* RETAIN_SRAM */
 	DebugMsg("begin Retain mem test!\r\n");
 	DebugMsg("24 bit address test\r\n");

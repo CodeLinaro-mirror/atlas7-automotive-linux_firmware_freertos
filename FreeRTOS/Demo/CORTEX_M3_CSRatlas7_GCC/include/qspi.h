@@ -7,25 +7,25 @@
 #ifndef __QSPI_H__
 #define __QSPI_H__
 
-void qspi_set_clock(int clk);
-void qspi_set_mode(int mode);
-void qspi_set_clk_delay(int clk_delay);
-void qspi_set_work_mode(int rd_op, int wrt_op, int ext_addr);
-void qspi_set_dummy(int r2io, int r4io);
-void qspi_set_rx_delay(int rx_delay);
-void qspi_enter_dpm(void);
-void qspi_leave_dpm(void);
-void qspi_enter_32addr(void);
-void qspi_leave_32addr(void);
-void qspi_set_xip_base(int base);
-void qspi_switch_host(void);
-void qspi_switch_xotf(void);
-void qspi_init(void);
-int qspi_erase_sector(u32 flash_addr);
-void qspi_erase_flash(u32 flash_addr, int size);
-void qspi_io_write(u32 flash_addr, const u32 *source, u32 size);
-void qspi_io_read(u32 flash_addr, u32 *dest, u32 size);
-void qspi_boost(void);
-void qspi_enable_xip_from_wakeup(void);
+void vQspiSetClock( UINT32 uxClk );
+void vQspiSetMode(UINT32 uxMode);
+void vQspiSetClkDelay( UINT32 uxClkDelay );
+void vQspiSetWorkMode( UINT32 uxRdOp, UINT32 uxWrtOp, UINT32 uxExtAddr );
+void vQspiSetDummy( UINT32 uxR2IO, UINT32 uxR4IO );
+void vQspiSetRxDelay( UINT32 uxRxDelay );
+void vQspiEnterDpm( void );
+void vQspiLeaveDpm( void );
+void vQspiEnter32addr( void );
+void vQspiLeave32addr( void );
+void vQspiSetXipBase( UINT32 uxBase);
+void vQspiSwitchHost( void );
+void vQspiSwitchXotf( void );
+void vQspiInit( void );
+void vQspiEraseSector( UINT32 uxFlashAddr );
+void vQspiEraseFlash( UINT32 uxFlashAddr, UINT32 uxSize);
+void vQspiIoWrite( UINT32 uxFlashAddr, const UINT32 * pxSource, UINT32 uxSize );
+void vQspiIoRead( UINT32 uxFlashAddr, UINT32 *pxDest, UINT32 uxSize );
+void vQspiBoost( void );
+void vQspiEnableXipFromWakeup( void );
 
 #endif	/* __QSPI_H__ */
