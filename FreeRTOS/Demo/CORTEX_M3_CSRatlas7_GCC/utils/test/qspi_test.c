@@ -26,7 +26,7 @@
 static portBASE_TYPE prvQspiXipTestCommand( char *pcWriteBuffer,
 		size_t xWriteBufferLen, const char *pcCommandString )
 {
-	xTaskCreate( qspi_xip_test, 0, configMINIMAL_STACK_SIZE + 100,
+	xTaskCreate( vQspiXipTestStart, 0, configMINIMAL_STACK_SIZE + 128,
 		NULL, tskIDLE_PRIORITY + 1 , NULL );
 	return 0;
 }
@@ -51,15 +51,15 @@ static portBASE_TYPE prvQspiDpmTestCommand( char *pcWriteBuffer,
 
 	pcParameter1 = ( char * )FreeRTOS_CLIGetParameter( pcCommandString,
 				1, &xParameter1StringLength );
-	if(NULL != pcParameter1)
+	if( NULL != pcParameter1 )
 	{
 		pcParameter1[ xParameter1StringLength ] = 0x00;
-		type = (uint32_t)strtoul(pcParameter1, NULL, 0);
+		type = ( uint32_t )strtoul( pcParameter1, NULL, 0 );
 	}
 
-	DebugMsg( "qspi %s dmp mode.\r\n", type == 0? "leave":"enter");
+	DebugMsg( "qspi %s dmp mode.\r\n", type == 0? "leave":"enter" );
 
-	if(type == DPM_LEAVE)
+	if( type == DPM_LEAVE )
 		vQspiLeaveDpm();
 	else
 	{

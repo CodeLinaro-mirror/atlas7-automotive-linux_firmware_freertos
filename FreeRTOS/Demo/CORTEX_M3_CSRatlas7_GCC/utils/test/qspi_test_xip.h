@@ -17,5 +17,5 @@ struct qspi_test {
 
 
 /* Function declaration. */
-void qspi_xip_test(void *pvParameters);
+void vQspiXipTestStart( void *pvParameters );
 #endif /* __QSPI_MEM_LIB_H__ */
