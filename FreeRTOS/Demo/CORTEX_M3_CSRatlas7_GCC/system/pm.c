@@ -203,8 +203,8 @@ void pm_enable_can_wakup( u32 type )
 				PWRC_CAN_PRE_WAKEUP_TRANSCEIVER |
 				PWRC_CAN_WAKEUP_EN |
 				PWRC_CAN_PRE_WAKEUP_MODE_M3PD);
-		gpio_set_direction_output(GPIO_RTC_0, 0);
-		gpio_set_direction_output(GPIO_RTC_2, 1);
+		vGpioSetDirectionOutput( eGpioRtcm, GPIO_RTC_0, 0 );
+		vGpioSetDirectionOutput( eGpioRtcm, GPIO_RTC_2, 1 );
 		break;
 	case PM_CAN_WAKEUP_TRANSCEIVER1:
 		iobridge_register_write(A7DA_PWRC_RTC_CAN_CTRL,

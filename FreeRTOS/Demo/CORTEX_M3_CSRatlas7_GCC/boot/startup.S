@@ -88,6 +88,13 @@ Reset_Handler:
 .extern INT_UART6_Handler
 .extern INT_CBUS0_Handler
 .extern INT_CBUS1_Handler
+.extern INT_GPIO_MEDIAM_0_Handler
+.extern INT_GPIO_MEDIAM_1_Handler
+.extern INT_GPIO_VDIFM_0_Handler
+.extern INT_GPIO_VDIFM_1_Handler
+.extern INT_GPIO_VDIFM_2_Handler
+.extern INT_GPIO_VDIFM_3_Handler
+.extern INT_GPIO_RTCM_Handler
 
 	.section .Vector,"a",%progbits
 	.align 7

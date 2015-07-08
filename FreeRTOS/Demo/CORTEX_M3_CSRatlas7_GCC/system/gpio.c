@@ -4,113 +4,407 @@
  * Copyright Cambridge Silicon Radio Limited 2015.
  *
  ******************************************************************************/
+/* FreeRTOS includes. */
 #include "FreeRTOS.h"
+#include "task.h"
 #include "semphr.h"
 
 #include "ctypes.h"
 #include "debug.h"
 #include "errno.h"
+
+#include "soc_irq.h"
+#include "core_cm3.h"
 #include "soc_gpio.h"
 
-static SemaphoreHandle_t s_gpio_mutex;
-
-void gpio_set_direction_input(u32 gpio)
+typedef struct GPIO_CHIP_INFO
 {
-	u32 ctrl_reg;
-	volatile u32 val;
+	uint8_t ucIrq;
+	uint8_t ucGpioNum;
+	uint32_t uxRegBase;
+} xGpioChipInfo;
 
-	xSemaphoreTake(s_gpio_mutex, portMAX_DELAY);
+typedef struct GPIO_CHIP
+{
+	SemaphoreHandle_t xLock;
+	void *pxPinIsrDataList[ GPIO_MAX_PIN ];
+	xGpioPinISR *pxPinIsrList[ GPIO_MAX_PIN ];
+	volatile xGpioChipInfo *pxHwInfo;
+} xGpioChip;
 
-	ctrl_reg = A7DA_GPIO_RTCM_CTRL(gpio);
+/* The GPIO Control Register */
+#define GPIO_CTRL_REG( chip, idx )	( ( chip )->pxHwInfo->uxRegBase + 0x04 * ( idx ) )
 
-	val = SOC_REG(ctrl_reg);
-	val &= ~A7DA_GPIO_CTL_OUT_EN_MASK;
+/* The GPIO interrupt status */
+#define GPIO_INTR_STATUS( chip )	( ( chip )->pxHwInfo->uxRegBase + 0x8C )
 
-	SOC_REG(ctrl_reg) = val;
+/* The IRQ number of GPIO */
+#define GPIO_IRQ_NUMBER( chip )		( ( chip )->pxHwInfo->ucIrq )
 
-	xSemaphoreGive(s_gpio_mutex);
+/* The number of GPIO PINs */
+#define GPIO_PINS_NUMBER( chip )	( ( chip )->pxHwInfo->ucGpioNum )
+
+/* Definition of GPIO API types */
+#define GPIO_API_SAFE	1
+#define GPIO_API_UNSAFE	0
+
+static xGpioChip *pxGpioChipList[ eGpioChipMax ];
+static xGpioChipInfo xGpioChipHwInfoList[ eGpioChipMax ] =
+{
+	{ 47, GPIO_RTCM_PINS, GPIO_RTCM_BASE },
+	{ 13, GPIO_MEDIAM_LVDS_PINS, GPIO_MEDIAM_LVDS_BASE },
+	{ 14, GPIO_MEDIAM_UART_NAND_PINS, GPIO_MEDIAM_UART_NAND_BASE },
+	{ 43, GPIO_VDIFM_GNSS_PINS, GPIO_VDIFM_GNSS_BASE },
+	{ 44, GPIO_VDIFM_LCD_VIP_PINS, GPIO_VDIFM_LCD_VIP_BASE },
+	{ 45, GPIO_VDIFM_SDIO_I2S_PINS, GPIO_VDIFM_SDIO_I2S_BASE },
+	{ 46, GPIO_VDIFM_SP_RGMII_PINS, GPIO_VDIFM_SP_RGMII_BASE },
+};
+
+static void prvGpioIrqAck( xGpioChip *pxGpioChip, uint8_t ucGpioIdx )
+{
+	uint32_t uxVal;
+
+	uxVal = SOC_REG( GPIO_CTRL_REG( pxGpioChip, ucGpioIdx ) );
+	/* clear interrupt status */
+	SOC_REG( GPIO_CTRL_REG( pxGpioChip, ucGpioIdx ) ) = uxVal;
 }
 
-void gpio_set_direction_output(u32 gpio, u32 value)
+static void prvGpioIrqMask( xGpioChip *pxGpioChip, uint8_t ucGpioIdx )
 {
-	u32 ctrl_reg;
-	volatile u32 out_ctrl;
+	uint32_t uxVal;
 
-	xSemaphoreTake(s_gpio_mutex, portMAX_DELAY);
-
-	ctrl_reg = A7DA_GPIO_RTCM_CTRL(gpio);
-
-	out_ctrl = SOC_REG(ctrl_reg);
-	if (value)
-		out_ctrl |= A7DA_GPIO_CTL_DATAOUT_MASK;
-	else
-		out_ctrl &= ~A7DA_GPIO_CTL_DATAOUT_MASK;
-
-	out_ctrl &= ~A7DA_GPIO_CTL_INTR_EN_MASK;
-	out_ctrl |= A7DA_GPIO_CTL_OUT_EN_MASK;
-
-	SOC_REG(ctrl_reg) = out_ctrl;
-
-	xSemaphoreGive(s_gpio_mutex);
+	uxVal = SOC_REG( GPIO_CTRL_REG( pxGpioChip, ucGpioIdx ) );
+	uxVal &= ~( GPIO_BIT_INTR_EN_MASK | GPIO_BIT_INTR_STATUS_MASK );
+	SOC_REG( GPIO_CTRL_REG( pxGpioChip, ucGpioIdx ) ) = uxVal;
 }
 
-
-void __on_retain retain_gpio_set_direction_output(u32 gpio, u32 value)
+static void prvGpioIrqUnmask( xGpioChip *pxGpioChip, uint8_t ucGpioIdx )
 {
-	u32 ctrl_reg;
-	volatile u32 out_ctrl;
+	uint32_t uxVal;
 
-	ctrl_reg = A7DA_GPIO_RTCM_CTRL(gpio);
-
-	out_ctrl = SOC_REG(ctrl_reg);
-	if (value)
-		out_ctrl |= A7DA_GPIO_CTL_DATAOUT_MASK;
-	else
-		out_ctrl &= ~A7DA_GPIO_CTL_DATAOUT_MASK;
-
-	out_ctrl &= ~A7DA_GPIO_CTL_INTR_EN_MASK;
-	out_ctrl |= A7DA_GPIO_CTL_OUT_EN_MASK;
-
-	SOC_REG(ctrl_reg) = out_ctrl;
+	uxVal = SOC_REG( GPIO_CTRL_REG( pxGpioChip, ucGpioIdx ) );
+	uxVal &= ~GPIO_BIT_INTR_STATUS_MASK;
+	uxVal |= GPIO_BIT_INTR_EN_MASK;
+	SOC_REG( GPIO_CTRL_REG( pxGpioChip, ucGpioIdx ) ) = uxVal;
 }
 
-u32 gpio_get_value(u32 gpio)
+static int32_t prvGpioSetIrqType( xGpioChip *pxGpioChip, uint8_t ucGpioIdx, eGpioIrqType eType )
 {
-	volatile u32 val;
+	int32_t xRet = 0;
+	uint32_t uxVal;
 
-	xSemaphoreTake(s_gpio_mutex, portMAX_DELAY);
+	uxVal = SOC_REG( GPIO_CTRL_REG( pxGpioChip, ucGpioIdx ) );
+	uxVal &= ~( GPIO_BIT_INTR_STATUS_MASK | GPIO_BIT_INTR_EN_MASK );
 
-	val = SOC_REG(A7DA_GPIO_RTCM_CTRL(gpio));
+	switch ( eType )
+	{
+	case eGpioIrqTypeEdgeRising:
+		uxVal |= GPIO_BIT_INTR_HIGH_MASK | GPIO_BIT_INTR_TYPE_MASK;
+		uxVal &= ~GPIO_BIT_INTR_LOW_MASK;
+		break;
 
-	xSemaphoreGive(s_gpio_mutex);
+	case eGpioIrqTypeEdgeFalling:
+		uxVal &= ~GPIO_BIT_INTR_HIGH_MASK;
+		uxVal |= GPIO_BIT_INTR_LOW_MASK | GPIO_BIT_INTR_TYPE_MASK;
+		break;
 
-	return !!(val & A7DA_GPIO_CTL_DATAIN_MASK);
-}
+	case eGpioIrqTypeEdgeBoth:
+		uxVal |= GPIO_BIT_INTR_HIGH_MASK | GPIO_BIT_INTR_LOW_MASK | GPIO_BIT_INTR_TYPE_MASK;
+		break;
 
-void gpio_set_value(u32 gpio, u32 value)
-{
-	volatile u32 ctrl;
+	case eGpioIrqTypeLevelLow:
+		uxVal &= ~( GPIO_BIT_INTR_HIGH_MASK | GPIO_BIT_INTR_TYPE_MASK );
+		uxVal |= GPIO_BIT_INTR_LOW_MASK;
+		break;
 
-	xSemaphoreTake(s_gpio_mutex, portMAX_DELAY);
+	case eGpioIrqTypeLevelHigh:
+		uxVal |= GPIO_BIT_INTR_HIGH_MASK;
+		uxVal &= ~( GPIO_BIT_INTR_LOW_MASK | GPIO_BIT_INTR_TYPE_MASK );
+		break;
 
-	ctrl = SOC_REG(A7DA_GPIO_RTCM_CTRL(gpio));
-	if (value)
-		ctrl |= A7DA_GPIO_CTL_DATAOUT_MASK;
-	else
-		ctrl &= ~A7DA_GPIO_CTL_DATAOUT_MASK;
-
-	SOC_REG(A7DA_GPIO_RTCM_CTRL(gpio)) = ctrl;
-
-	xSemaphoreGive(s_gpio_mutex);
-}
-
-int atlas7_gpio_rtcm_init(void)
-{
-	s_gpio_mutex = xSemaphoreCreateMutex();
-	if (s_gpio_mutex == NULL) {
-		LOG("create remoteproc mutex failed!\r\n");
-		return -EINVAL;
+	case eGpioIrqTypeNone:
+	default:
+		xRet = -EINVAL;
+		break;
 	}
 
+	SOC_REG( GPIO_CTRL_REG( pxGpioChip, ucGpioIdx ) ) = uxVal;
+
+	return xRet;
+}
+
+void vGpioChipISR( eChipId )
+{
+	uint8_t ucGpioIdx;
+	uint32_t uxIntrStatus;
+	xGpioPinISR *pxIsrCallback;
+	void *pxIsrData;
+	xGpioChip *pxGpioChip = pxGpioChipList[ eChipId ];
+
+	uxIntrStatus = SOC_REG( GPIO_INTR_STATUS( pxGpioChip ) );
+	for ( ucGpioIdx = 0; ucGpioIdx < GPIO_MAX_PIN; ucGpioIdx++ )
+	{
+		if ( uxIntrStatus & ( 1 << ucGpioIdx ) )
+		{
+			prvGpioIrqMask( pxGpioChip, ucGpioIdx );
+			prvGpioIrqAck( pxGpioChip, ucGpioIdx );
+			pxIsrCallback = pxGpioChip->pxPinIsrList[ ucGpioIdx ];
+			if ( pxIsrCallback != NULL )
+			{
+				pxIsrData = pxGpioChip->pxPinIsrDataList[ ucGpioIdx ];
+				pxIsrCallback( eChipId, ucGpioIdx, pxIsrData );
+			}
+			prvGpioIrqUnmask( pxGpioChip, ucGpioIdx );
+		}
+	}
+}
+
+void INT_GPIO_RTCM_Handler( void )
+{
+	vGpioChipISR( eGpioRtcm );
+}
+
+void INT_GPIO_MEDIAM_0_Handler( void )
+{
+	vGpioChipISR( eGpioMediamLvds );
+}
+
+void INT_GPIO_MEDIAM_1_Handler( void )
+{
+	vGpioChipISR( eGpioMediamUartNand );
+}
+
+void INT_GPIO_VDIFM_0_Handler( void )
+{
+	vGpioChipISR( eGpioVdifmGnss );
+}
+
+void INT_GPIO_VDIFM_1_Handler( void )
+{
+	vGpioChipISR( eGpioVdifmLcdVip );
+}
+
+void INT_GPIO_VDIFM_2_Handler( void )
+{
+	vGpioChipISR( eGpioVdifmSdioI2s );
+}
+
+void INT_GPIO_VDIFM_3_Handler( void )
+{
+	vGpioChipISR( eGpioVdifmSpRgmii );
+}
+
+static void __on_retain prvGpioSetDirectionInput( xGpioChip *pxGpioChip, uint8_t ucGpioIdx, uint8_t ucApiType )
+{
+	volatile uint32_t uxVal;
+
+	if ( ucApiType == GPIO_API_SAFE )
+		xSemaphoreTake( pxGpioChip->xLock, portMAX_DELAY );
+
+	uxVal = SOC_REG( GPIO_CTRL_REG( pxGpioChip, ucGpioIdx ) );
+	uxVal &= ~GPIO_BIT_OUT_EN_MASK;
+
+	SOC_REG( GPIO_CTRL_REG( pxGpioChip, ucGpioIdx ) ) = uxVal;
+
+	if ( ucApiType == GPIO_API_SAFE )
+		xSemaphoreGive( pxGpioChip->xLock );
+}
+
+static void __on_retain prvGpioSetDirectionOutput( xGpioChip *pxGpioChip, uint8_t ucGpioIdx, uint8_t ucValue, uint8_t ucApiType )
+{
+	volatile uint32_t uxRegVal;
+
+	if ( ucApiType == GPIO_API_SAFE )
+		xSemaphoreTake( pxGpioChip->xLock, portMAX_DELAY );
+
+	uxRegVal = SOC_REG( GPIO_CTRL_REG( pxGpioChip, ucGpioIdx ) );
+	if ( ucValue )
+		uxRegVal |= GPIO_BIT_DATAOUT_MASK;
+	else
+		uxRegVal &= ~GPIO_BIT_DATAOUT_MASK;
+
+	uxRegVal &= ~GPIO_BIT_INTR_EN_MASK;
+	uxRegVal |= GPIO_BIT_OUT_EN_MASK;
+
+	SOC_REG( GPIO_CTRL_REG( pxGpioChip, ucGpioIdx ) ) = uxRegVal;
+
+	if ( ucApiType == GPIO_API_SAFE )
+		xSemaphoreGive( pxGpioChip->xLock );
+}
+
+static void __on_retain prvGpioSetValue( xGpioChip *pxGpioChip, uint8_t ucGpioIdx, uint8_t ucValue, uint8_t ucApiType )
+{
+	volatile uint32_t uxRegVal;
+
+	if ( ucApiType == GPIO_API_SAFE )
+		xSemaphoreTake( pxGpioChip->xLock, portMAX_DELAY );
+
+	uxRegVal = SOC_REG( GPIO_CTRL_REG( pxGpioChip, ucGpioIdx ) );
+	if ( ucValue )
+		uxRegVal |= GPIO_BIT_DATAOUT_MASK;
+	else
+		uxRegVal &= ~GPIO_BIT_DATAOUT_MASK;
+
+	SOC_REG( GPIO_CTRL_REG( pxGpioChip, ucGpioIdx ) ) = uxRegVal;
+
+	if ( ucApiType == GPIO_API_SAFE )
+		xSemaphoreGive( pxGpioChip->xLock );
+}
+
+static uint32_t __on_retain prvGpioGetValue( xGpioChip *pxGpioChip, uint8_t ucGpioIdx, uint8_t ucApiType )
+{
+	volatile uint32_t uxRegVal;
+
+	if ( ucApiType == GPIO_API_SAFE )
+		xSemaphoreTake( pxGpioChip->xLock, portMAX_DELAY );
+
+	uxRegVal = SOC_REG( GPIO_CTRL_REG( pxGpioChip, ucGpioIdx ) );
+
+	if ( ucApiType == GPIO_API_SAFE )
+		xSemaphoreGive( pxGpioChip->xLock );
+
+	return !!( uxRegVal & GPIO_BIT_DATAIN_MASK );
+}
+
+/* Functions can be used in ISR and sleep wakeup */
+void __on_retain vRetainGpioSetDirectionInputUnsafe( eGpioChipId eChipId, uint8_t ucGpioIdx )
+{
+	prvGpioSetDirectionInput( pxGpioChipList[ eChipId ], ucGpioIdx, GPIO_API_UNSAFE );
+}
+
+void __on_retain vRetainGpioSetDirectionOutputUnsafe( eGpioChipId eChipId, uint8_t ucGpioIdx, uint8_t ucValue )
+{
+	 prvGpioSetDirectionOutput( pxGpioChipList[ eChipId ], ucGpioIdx, ucValue, GPIO_API_UNSAFE);
+}
+
+void __on_retain vRetainGpioSetValueUnsafe( eGpioChipId eChipId, uint8_t ucGpioIdx, uint8_t ucValue )
+{
+	prvGpioSetValue( pxGpioChipList[ eChipId ], ucGpioIdx, ucValue, GPIO_API_UNSAFE);
+}
+
+uint32_t __on_retain uxRetainGpioGetValueUnsafe( eGpioChipId eChipId, uint8_t ucGpioIdx )
+{
+	return prvGpioGetValue( pxGpioChipList[ eChipId ], ucGpioIdx, GPIO_API_UNSAFE);
+}
+
+/* Functions can be used in normal scenes */
+void vGpioEnableIrq( eGpioChipId eChipId, uint8_t ucGpioIdx )
+{
+	prvGpioIrqUnmask( pxGpioChipList[ eChipId ], ucGpioIdx );
+}
+
+void vGpioDisableIrq( eGpioChipId eChipId, uint8_t ucGpioIdx )
+{
+	prvGpioIrqMask( pxGpioChipList[ eChipId ], ucGpioIdx );
+}
+
+void vGpioSetDirectionInput( eGpioChipId eChipId, uint8_t ucGpioIdx )
+{
+	prvGpioSetDirectionInput( pxGpioChipList[ eChipId ], ucGpioIdx, GPIO_API_SAFE);
+}
+
+void vGpioSetDirectionOutput( eGpioChipId eChipId, uint8_t ucGpioIdx, uint8_t ucValue )
+{
+	 prvGpioSetDirectionOutput( pxGpioChipList[ eChipId ], ucGpioIdx, ucValue, GPIO_API_SAFE);
+}
+
+void vGpioSetValue( eGpioChipId eChipId, uint8_t ucGpioIdx, uint8_t ucValue )
+{
+	prvGpioSetValue( pxGpioChipList[ eChipId ], ucGpioIdx, ucValue, GPIO_API_SAFE);
+}
+
+uint32_t uxGpioGetValue( eGpioChipId eChipId, uint8_t ucGpioIdx )
+{
+	return prvGpioGetValue( pxGpioChipList[ eChipId ], ucGpioIdx, GPIO_API_SAFE);
+}
+
+int32_t xGpioChipInitialize( eGpioChipId eChipId )
+{
+	int xRet;
+	xGpioChip *pxGpioChip;
+
+	if ( eChipId >= eGpioChipMax )
+	{
+		configASSERT( 0 );
+		return -ENODEV;
+	}
+
+	pxGpioChip = ( xGpioChip * )pvPortMalloc( sizeof( xGpioChip ) );
+	if ( pxGpioChip == NULL )
+	{
+		configASSERT( 0 );
+		xRet = -ENOMEM;
+		goto failed;
+	}
+
+	pxGpioChip->xLock = xSemaphoreCreateMutex();
+	if ( pxGpioChip->xLock == NULL )
+	{
+		configASSERT( 0 );
+		xRet = -EINVAL;
+		goto freedev;
+	}
+
+	pxGpioChip->pxHwInfo = &xGpioChipHwInfoList[ eChipId ];
+	pxGpioChipList[ eChipId ] = pxGpioChip;
+
+	NVIC_EnableIRQ( GPIO_IRQ_NUMBER( pxGpioChip ) );
+	NVIC_SetPriority( GPIO_IRQ_NUMBER( pxGpioChip ), API_SAFE_INTR_PRIO_0 );
+
 	return 0;
+
+freedev:
+	vPortFree( pxGpioChip );
+
+failed:
+
+	return xRet;
+}
+
+void vGpioUnRegisterInterrupt( eGpioChipId eChipId, uint8_t ucGpioIdx )
+{
+	xGpioChip *pxGpioChip = pxGpioChipList[ eChipId ];
+
+	configASSERT( pxGpioChip );
+	configASSERT( ucGpioIdx < GPIO_PINS_NUMBER( pxGpioChip ) );
+
+	xSemaphoreTake( pxGpioChip->xLock, portMAX_DELAY );
+
+	prvGpioIrqMask( pxGpioChip, ucGpioIdx );
+	prvGpioIrqAck( pxGpioChip, ucGpioIdx );
+
+	pxGpioChip->pxPinIsrList[ ucGpioIdx ] = NULL;
+	pxGpioChip->pxPinIsrDataList[ ucGpioIdx ] = NULL;
+
+	xSemaphoreGive( pxGpioChip->xLock );
+}
+
+int32_t xGpioRegisterInterrupt( xGpioPinISR *pxGpioIsr, eGpioChipId eChipId, uint8_t ucGpioIdx, eGpioIrqType eIntrType, void *pxData )
+{
+	int32_t xRet;
+	xGpioChip *pxGpioChip = pxGpioChipList[ eChipId ];
+
+	configASSERT( pxGpioChip );
+	configASSERT( ucGpioIdx < GPIO_PINS_NUMBER( pxGpioChip ) );
+
+	xSemaphoreTake( pxGpioChip->xLock, portMAX_DELAY );
+
+	prvGpioIrqMask( pxGpioChip, ucGpioIdx );
+	prvGpioSetDirectionInput( pxGpioChip, ucGpioIdx, GPIO_API_UNSAFE );
+	xRet = prvGpioSetIrqType( pxGpioChip, ucGpioIdx, eIntrType );
+	if ( xRet != 0 )
+	{
+		configASSERT( 0 );
+		goto xFailed;
+	}
+
+	pxGpioChip->pxPinIsrList[ ucGpioIdx ] = pxGpioIsr;
+	pxGpioChip->pxPinIsrDataList[ ucGpioIdx ] = pxData;
+
+	prvGpioIrqUnmask( pxGpioChip, ucGpioIdx );
+
+xFailed:
+	xSemaphoreGive( pxGpioChip->xLock );
+
+	return xRet;
 }

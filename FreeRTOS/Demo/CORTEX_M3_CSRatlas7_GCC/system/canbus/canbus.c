@@ -345,7 +345,7 @@ INT32 xCanInit( UINT8 ucPortNum, UINT32 uxBitRate, PCAN_CONFIG_REG pxCanConfig,
 
 	s_pxCanHandle[ ucPortNum ] = pxCanHandle;
 
-	xTaskCreate( prvCanHandlerTask, cTaskName, ( configMINIMAL_STACK_SIZE * 2 ), 
+	xTaskCreate( prvCanHandlerTask, cTaskName, ( configMINIMAL_STACK_SIZE * 2 ),
 		( void* )pxCanHandle, tskIDLE_PRIORITY + 2, &pxCanHandle->xCanISTHandle );
 	configASSERT( pxCanHandle->xCanISTHandle );
 
@@ -962,8 +962,8 @@ INT32 xCanSuspend( UINT8 ucPort, PCAN_FILTEROBJECT pxFilter, UINT8 ucN )
 
 	CANmod3_ConfigBufferN( &pxCanHandle->CanMod3Instance, ucN, &xMod3RxMsg );
 	/*
-	gpio_set_direction_output(GPIO_RTC_0, 0);
-	gpio_set_direction_output(GPIO_RTC_2, 0);
+	vGpioSetDirectionOutput( eGpioRtcm, GPIO_RTC_0, 0 );
+	vGpioSetDirectionOutput( eGpioRtcm, GPIO_RTC_2, 0 );
 	set_pwrc_register(PWRC_OFFSET_TRIGGER_EN_SET, (0x8<<6) | (0x1<<10) );
 	set_pwrc_register(PWRC_OFFSET_RTC_CAN_CTRL, 0x1 | (0x1<<22) | (0x1<<26)| (0x1<<27));
 	*/
@@ -992,8 +992,8 @@ UINT32 __on_retain xCanResume( void )
 	UINT8  ucMode;
 	UINT32 uxPwrcCanStatus;
 
-	retain_gpio_set_direction_output( GPIO_RTC_0, 1 );
-	retain_gpio_set_direction_output( GPIO_RTC_2, 1 );
+	vRetainGpioSetDirectionOutputUnsafe( eGpioRtcm, GPIO_RTC_0, 1 );
+	vRetainGpioSetDirectionOutputUnsafe( eGpioRtcm, GPIO_RTC_2, 1 );
 
 	uxPwrcCanStatus = iobridge_register_read( A7DA_PWRC_RTC_CAN_CTRL );
 	if( PWRC_CAN_PRE_WAKEUP_MODE_M3PD & uxPwrcCanStatus )

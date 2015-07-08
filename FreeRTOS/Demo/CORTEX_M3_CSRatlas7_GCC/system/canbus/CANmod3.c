@@ -272,9 +272,8 @@ CANmod3_Init(canmod3_instance_t* this_can,
 		ioc_enable_can_transceiver_mux();
 
 		/* setup gpio direction and value */
-		gpio_set_direction_output(GPIO_RTC_0, 1);
-		gpio_set_direction_output(GPIO_RTC_2, 1);
-
+		vGpioSetDirectionOutput( eGpioRtcm, GPIO_RTC_0, 1 );
+		vGpioSetDirectionOutput( eGpioRtcm, GPIO_RTC_2, 1 );
 		this_can->hw_reg = CAN0_REGISTER_ADDRESS;
 	}
 	else if (CANmod3_PORT1 == port_num)
