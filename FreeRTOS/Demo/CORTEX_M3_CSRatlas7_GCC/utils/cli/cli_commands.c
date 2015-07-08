@@ -43,6 +43,7 @@ extern CLI_Command_Definition_t *P_QSPI_DpmTest_CLI_Parameter;
 extern CLI_Command_Definition_t *P_QSPI_DpmPrintStatus_CLI_Parameter;
 extern CLI_Command_Definition_t *P_QSPI_XIPTest_CLI_Parameter;
 extern CLI_Command_Definition_t *P_VCAN_CLI_Parameter;
+extern CLI_Command_Definition_t *P_GPIO_INTR_CLI_Parameter;
 #endif
 
 extern CLI_Command_Definition_t *P_RunTimeStats_CLI_Parameter;
@@ -128,6 +129,10 @@ void vRegisterSampleCLICommands( void )
 
 #if configINCLUDE_TRACE_RELATED_CLI_COMMANDS == 1
 	FreeRTOS_CLIRegisterCommand( P_StartStopTrace_CLI_Parameter );
+#endif
+
+#ifdef CONFIG_ENABLE_GPIO_TEST
+	FreeRTOS_CLIRegisterCommand( P_GPIO_INTR_CLI_Parameter );
 #endif
 
 #endif

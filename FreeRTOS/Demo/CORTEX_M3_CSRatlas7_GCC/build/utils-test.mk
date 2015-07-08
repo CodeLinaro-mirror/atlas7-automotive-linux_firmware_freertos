@@ -70,3 +70,7 @@ OBJS += ${COMPILER}/qspi_test.o
 # Objects for clock test
 CFLAGS+=-D CONFIG_ENABLE_CLOCK_TEST
 OBJS += ${COMPILER}/m3_clock_test.o
+
+# Objects for clock test
+CFLAGS+=-D CONFIG_ENABLE_GPIO_TEST
+OBJS += ${COMPILER}/gpio_test.o
