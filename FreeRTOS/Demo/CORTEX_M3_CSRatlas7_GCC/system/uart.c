@@ -223,7 +223,7 @@ uint32_t uxUartDeviceHwInitialize( xUartDevice *pxUartDevice )
 	return 0;
 }
 
-int xUartDeviceInitliaze( uint8_t ucPort, uint8_t ucMode, uint32_t uxBaudRate, uint32_t uxIoClk )
+int xUartDeviceInitialize( uint8_t ucPort, uint8_t ucMode, uint32_t uxBaudRate, uint32_t uxIoClk )
 {
 	int xRet;
 	xUartDevice *pxUartDevice;

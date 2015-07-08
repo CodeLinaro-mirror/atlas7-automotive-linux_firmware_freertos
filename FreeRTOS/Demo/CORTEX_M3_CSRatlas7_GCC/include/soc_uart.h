@@ -108,7 +108,7 @@ enum {
 };
 
 /* Functions of uart initialize */
-int xUartDeviceInitliaze( uint8_t ucPort, uint8_t ucBlock, uint32_t uxBaudRate, uint32_t uxIoClk );
+int xUartDeviceInitialize( uint8_t ucPort, uint8_t ucBlock, uint32_t uxBaudRate, uint32_t uxIoClk );
 char uartReadByte(void);
 void uartWriteByte(u8 ch);
 

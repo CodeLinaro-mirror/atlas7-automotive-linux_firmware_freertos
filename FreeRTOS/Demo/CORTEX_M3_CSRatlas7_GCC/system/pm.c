@@ -394,7 +394,7 @@ void __on_spram goto_power_reset_a7(void)
 	 * in order to continue print debug message on M3, we have to re-initialize
 	 * Debug UART here.
 	 */
-	(void)xUartDeviceInitliaze( UART0, UART_MODE_INTR, configCLI_BAUD_RATE, configSOC_IO_CLK );
+	(void)xUartDeviceInitialize( UART0, UART_MODE_INTR, configCLI_BAUD_RATE, configSOC_IO_CLK );
 
 	DebugMsg("NoC Disconnect \r\n");
 	iobridge_register_write(0x3038, 0x49);
