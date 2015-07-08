@@ -24,9 +24,13 @@ void vGpioTestPinISR( eGpioChipId eChipId, uint8_t ucGpioIdx, void *pxData )
 {
 	const char *pxStr = pxData;
 
-	configASSERT( pxStr );
+	vGpioDisableInterrupt( eChipId, ucGpioIdx );
+	vGpioClearInterrupt( eChipId, ucGpioIdx );
+
 	DebugMsg( "%s\r\n", pxStr );
 	DebugMsg( "GPIO Interrupt, ChipId=%d PinIdx=%d\r\n", eChipId, ucGpioIdx, pxStr );
+
+	vGpioEnableInterrupt( eChipId, ucGpioIdx );
 }
 
 static portBASE_TYPE prvGpioIntrTestCmd( char *pcWriteBuffer,

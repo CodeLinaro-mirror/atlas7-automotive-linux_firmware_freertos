@@ -136,27 +136,49 @@ static int32_t prvGpioSetIrqType( xGpioChip *pxGpioChip, uint8_t ucGpioIdx, eGpi
 void vGpioChipISR( eChipId )
 {
 	uint8_t ucGpioIdx;
-	uint32_t uxIntrStatus;
+	uint32_t uxIntrStatus, uxCtrlReg;
 	xGpioPinISR *pxIsrCallback;
 	void *pxIsrData;
 	xGpioChip *pxGpioChip = pxGpioChipList[ eChipId ];
 
+	NVIC_DisableIRQ( GPIO_IRQ_NUMBER( pxGpioChip ) );
+	NVIC_ClearPendingIRQ( GPIO_IRQ_NUMBER( pxGpioChip ) );
+
 	uxIntrStatus = SOC_REG( GPIO_INTR_STATUS( pxGpioChip ) );
-	for ( ucGpioIdx = 0; ucGpioIdx < GPIO_MAX_PIN; ucGpioIdx++ )
+	if ( !uxIntrStatus )
 	{
-		if ( uxIntrStatus & ( 1 << ucGpioIdx ) )
+		DebugMsg("Bad GPIO Interrupt!\r\n" );
+		goto xExit;
+	}
+
+	ucGpioIdx = 0;
+	while ( uxIntrStatus )
+	{
+		uxCtrlReg = SOC_REG( GPIO_CTRL_REG( pxGpioChip, ucGpioIdx ) );
+
+		/*
+		 * Here we must check whether the corresponding GPIO's
+		 * interrupt has been enabled, otherwise just skip it
+		 */
+		if ( ( uxIntrStatus & 0x1 ) && ( uxCtrlReg & GPIO_BIT_INTR_EN_MASK ) )
 		{
-			prvGpioIrqMask( pxGpioChip, ucGpioIdx );
-			prvGpioIrqAck( pxGpioChip, ucGpioIdx );
+			LOG( "GpioChip#%d gpio:%d interrupt happens!\r\n", eChipId, ucGpioIdx );
 			pxIsrCallback = pxGpioChip->pxPinIsrList[ ucGpioIdx ];
 			if ( pxIsrCallback != NULL )
 			{
 				pxIsrData = pxGpioChip->pxPinIsrDataList[ ucGpioIdx ];
 				pxIsrCallback( eChipId, ucGpioIdx, pxIsrData );
 			}
-			prvGpioIrqUnmask( pxGpioChip, ucGpioIdx );
 		}
+
+		if ( ++ucGpioIdx >= GPIO_PINS_NUMBER( pxGpioChip ) )
+			break;
+
+		uxIntrStatus = uxIntrStatus >> 1;
 	}
+
+xExit:
+	NVIC_EnableIRQ( GPIO_IRQ_NUMBER( pxGpioChip ) );
 }
 
 void INT_GPIO_RTCM_Handler( void )
@@ -288,14 +310,19 @@ uint32_t __on_retain uxRetainGpioGetValueUnsafe( eGpioChipId eChipId, uint8_t uc
 }
 
 /* Functions can be used in normal scenes */
-void vGpioEnableIrq( eGpioChipId eChipId, uint8_t ucGpioIdx )
+void vGpioEnableInterrupt( eGpioChipId eChipId, uint8_t ucGpioIdx )
 {
 	prvGpioIrqUnmask( pxGpioChipList[ eChipId ], ucGpioIdx );
 }
 
-void vGpioDisableIrq( eGpioChipId eChipId, uint8_t ucGpioIdx )
+void vGpioDisableInterrupt( eGpioChipId eChipId, uint8_t ucGpioIdx )
 {
 	prvGpioIrqMask( pxGpioChipList[ eChipId ], ucGpioIdx );
+}
+
+void vGpioClearInterrupt( eGpioChipId eChipId, uint8_t ucGpioIdx )
+{
+	prvGpioIrqAck( pxGpioChipList[ eChipId ], ucGpioIdx );
 }
 
 void vGpioSetDirectionInput( eGpioChipId eChipId, uint8_t ucGpioIdx )

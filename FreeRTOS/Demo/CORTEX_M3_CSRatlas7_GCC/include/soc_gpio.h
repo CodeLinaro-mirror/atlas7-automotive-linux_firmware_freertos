@@ -244,8 +244,9 @@ typedef enum
 int32_t xGpioChipInitialize( eGpioChipId eChipId );
 
 /* Functions can be used in normal scenes */
-void vGpioEnableIrq( eGpioChipId eChipId, uint8_t ucGpioIdx );
-void vGpioDisableIrq( eGpioChipId eChipId, uint8_t ucGpioIdx );
+void vGpioEnableInterrupt( eGpioChipId eChipId, uint8_t ucGpioIdx );
+void vGpioDisableInterrupt( eGpioChipId eChipId, uint8_t ucGpioIdx );
+void vGpioClearInterrupt( eGpioChipId eChipId, uint8_t ucGpioIdx );
 void vGpioSetDirectionInput( eGpioChipId eChipId, uint8_t ucGpioIdx );
 void vGpioSetDirectionOutput( eGpioChipId eChipId, uint8_t ucGpioIdx, uint8_t ucValue );
 void vGpioSetValue( eGpioChipId eChipId, uint8_t ucGpioIdx, uint8_t ucValue );
