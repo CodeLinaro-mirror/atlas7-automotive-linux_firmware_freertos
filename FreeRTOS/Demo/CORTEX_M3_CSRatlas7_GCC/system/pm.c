@@ -29,6 +29,7 @@
 #include "soc_memc.h"
 #include "soc_timer.h"
 #include "soc_iobridge.h"
+#include "soc_ioc.h"
 #include "soc_uart.h"
 #include "pm.h"
 #include "soc_gpio.h"
@@ -170,10 +171,19 @@ void pm_enable_can_wakup( u32 type )
 		iobridge_register_write( A7DA_PWRC_RTC_CAN_CTRL,
 				PWRC_CAN_WAKEUP_EN );
 		break;
-	case PM_CAN_WAKEUP_LISTENER:
+	case PM_CAN_WAKEUP_LISTENER0:
 		iobridge_register_write(A7DA_PWRC_RTC_CAN_CTRL,
 				PWRC_CAN_LIST0_EN |
 				PWRC_CAN_PRE_WAKEUP_CAN0 |
+				PWRC_CAN_PRE_WAKEUP_MODE_M3PD |
+				PWRC_CAN_WAKEUP_EN);
+		break;
+	case PM_CAN_WAKEUP_LISTENER1:
+		SOC_REG(A7DA_IOCRTC_FUNC_SEL_0_REG_CLR) = 0x7 << 8;
+		SOC_REG(A7DA_IOCRTC_FUNC_SEL_0_REG_SET) = 0x2 << 8;
+		iobridge_register_write(A7DA_PWRC_RTC_CAN_CTRL,
+				PWRC_CAN_LIST1_EN |
+				PWRC_CAN_PRE_WAKEUP_CAN1 |
 				PWRC_CAN_PRE_WAKEUP_MODE_M3PD |
 				PWRC_CAN_WAKEUP_EN);
 		break;

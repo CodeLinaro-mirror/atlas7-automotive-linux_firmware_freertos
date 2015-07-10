@@ -156,12 +156,13 @@ CLI_Command_Definition_t xPwrcCanWakeupParameter =
 	"\r\npm_can <wakeup_source>\r\n \
 	wakeup_source: \r\n \
 	0 - partial-connect, CAN 0 is power on;\r\n \
-	1 - cAN linstener;\r\n \
-	2 - CAN controller 0;\r\n \
-	3 - CAN controller 1;\r\n \
-	4 - CAN controller 0 or 1;\r\n \
-	5 - CAN transceiver 0 interrupt;\r\n \
-	6 - CAN transceiver 1 interrupt;\r\n",
+	1 - CAN linstener0;\r\n \
+	2 - CAN linstener1;\r\n \
+	3 - CAN controller 0;\r\n \
+	4 - CAN controller 1;\r\n \
+	5 - CAN controller 0 or 1;\r\n \
+	6 - CAN transceiver 0 interrupt;\r\n \
+	7 - CAN transceiver 1 interrupt;\r\n",
 	prvPwrcCanWakeupCommand,
 	-1
 };

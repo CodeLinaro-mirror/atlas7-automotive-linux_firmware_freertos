@@ -19,6 +19,7 @@
 #include "soc_can.h"
 #include "soc_gpio.h"
 #include "soc_iobridge.h"
+#include "soc_ioc.h"
 
 #include "misclib.h"
 
@@ -991,6 +992,8 @@ UINT32 __on_retain xCanResume( void )
 	UINT32 uxRxId;
 	UINT8  ucMode;
 	UINT32 uxPwrcCanStatus;
+
+	SOC_REG(A7DA_IOCRTC_FUNC_SEL_0_REG_CLR) = 0x7 << 8;
 
 	vRetainGpioSetDirectionOutputUnsafe( eGpioRtcm, GPIO_RTC_0, 1 );
 	vRetainGpioSetDirectionOutputUnsafe( eGpioRtcm, GPIO_RTC_2, 1 );
