@@ -48,10 +48,7 @@ void INT_SYSRTC_ALARM1_Handler(void)
 void atlas7_m3_rtc_config(void)
 {
 	DebugMsg("start sysrtc test\r\n");
-
-	/* enable interrupt */
-	NVIC_EnableIRQ(INT_SYSRTC_ALARM1_IRQn);
-	NVIC_SetPriority(INT_SYSRTC_ALARM1_IRQn, API_SAFE_INTR_PRIO_0);
+	u32 value;
 
 	/* configure the clock switch registers to 0x3 */
 	iobridge_register_write(A7DA_SYSRTC_CLK_SWITCH, 0x3);
@@ -60,10 +57,18 @@ void atlas7_m3_rtc_config(void)
 	iobridge_register_write(A7DA_SYSRTC_DIV, 0x3FF);
 
 	iobridge_register_write(A7DA_SYSRTC_COUNTER, 0);
-	iobridge_register_write(A7DA_SYSRTC_ALARM1, 0x200);
+	iobridge_register_write(A7DA_SYSRTC_ALARM0, 0x30);
 
-	/* enable the RTC alarm0 alarm1 interrupt */
-	iobridge_register_write(A7DA_SYSRTC_STATUS, BIT6 | BIT4);
+	value = iobridge_register_read(A7DA_SYSRTC_STATUS);
+	value |= BIT0;
+	iobridge_register_write(A7DA_SYSRTC_STATUS, value);
+
+	/* enable interrupt */
+	NVIC_EnableIRQ(INT_SYSRTC_ALARM0_IRQn);
+	NVIC_SetPriority(INT_SYSRTC_ALARM0_IRQn, API_SAFE_INTR_PRIO_0);
+
+	/* enable the RTC alarm0 interrupt */
+	iobridge_register_write(A7DA_SYSRTC_STATUS, BIT2);
 
 	DebugMsg("end sysrtc test\r\n");
 }

@@ -440,6 +440,9 @@ void INT_IPC_TRGT2_INIT0_INTR2_Handler(void)
 		goto_power_saving_mode(event);
 		break;
 
+	case PM_RTC_WAKEUP:
+		atlas7_m3_rtc_config();
+		break;
 
 	case PM_RESET:
 		DebugMsg("Going to reset...\r\n");
