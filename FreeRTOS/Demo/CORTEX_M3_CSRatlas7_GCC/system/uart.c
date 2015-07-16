@@ -356,6 +356,12 @@ failed:
 	return xRet;
 }
 
+void vUartDeviceReHwInitialize( uint8_t ucPort )
+{
+	configASSERT( ucPort < SOC_UART_NUMBER );
+	uxUartDeviceHwInitialize( pxUartDeviceList[ ucPort ] );
+}
+
 static void vUartWriteByte( xUartDevice *pxUartDevice, uint8_t ucData )
 {
 	while ( SOC_REG( pxUartDevice->xRegisters.uxTxFifoStatus ) & UART_TXFIFO_FULL );

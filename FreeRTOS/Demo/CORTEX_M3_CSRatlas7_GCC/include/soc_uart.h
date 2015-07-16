@@ -111,5 +111,6 @@ enum {
 int xUartDeviceInitialize( uint8_t ucPort, uint8_t ucBlock, uint32_t uxBaudRate, uint32_t uxIoClk );
 char uartReadByte(void);
 void uartWriteByte(u8 ch);
+void vUartDeviceReHwInitialize( uint8_t ucPort );
 
 #endif /* __ATLAS7_UART_H__ */

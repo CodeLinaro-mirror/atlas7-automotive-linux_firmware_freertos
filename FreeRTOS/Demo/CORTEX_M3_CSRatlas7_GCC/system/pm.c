@@ -351,7 +351,6 @@ void __on_spram goto_power_reset_a7(void)
 {
 	int i;
 
-	DebugMsg("Disable DRAM self-refresh feature \r\n");
 	SOC_REG(A7DA_CLKC_RSTC_SREFRESN_EN) = 0;
 
 	/* set IO clock to 26MHz  */
@@ -389,14 +388,6 @@ void __on_spram goto_power_reset_a7(void)
 	SOC_REG(A7DA_CLKC_MEMPLL_AB_CTRL0) = 0x111;
 	SOC_REG(A7DA_CLKC_SYS_CLK_SEL) = 0;
 
-	/*
-	 * Because A7 has been reset, the IO on core domain has been reset too,
-	 * in order to continue print debug message on M3, we have to re-initialize
-	 * Debug UART here.
-	 */
-	(void)xUartDeviceInitialize( UART0, UART_MODE_INTR, configCLI_BAUD_RATE, configSOC_IO_CLK );
-
-	DebugMsg("NoC Disconnect \r\n");
 	iobridge_register_write(0x3038, 0x49);
 
 	/* wait for ack */
@@ -411,6 +402,13 @@ void __on_spram goto_power_reset_a7(void)
 
 	/* End reset */
 	iobridge_register_write(0x306c, 0x2);
+	clkc_check_a7_ready_flags();
+	/*
+	 * Because A7 has been reset, the IO on core domain has been reset too,
+	 * in order to continue print debug message on M3, we have to re-initialize
+	 * Debug UART here.
+	 */
+	vUartDeviceReHwInitialize( UART0 );
 }
 
 void INT_IPC_TRGT2_INIT0_INTR2_Handler(void)
