@@ -154,22 +154,22 @@ static INT32 prvQspiTestCompareRegions( ulv *pxBufA, ulv *pxBufB, size_t uxCount
 {
 	if( prvCompareRegionsByDword( pxBufA, pxBufB, uxCount ) )
 		return -1;
-	printf( "dword test success.\n" );
+	printf( "dword test success.\r\n" );
 	if( prvCompareRegionsByWord( pxBufA, pxBufB, uxCount ) )
 		return -1;
-	printf( "word test success.\n" );
+	printf( "word test success.\r\n" );
 	if( prvCompareRegionsByByte( pxBufA, pxBufB, uxCount ) )
 		return -1;
-	printf( "byte test success.\n" );
+	printf( "byte test success.\r\n" );
 	if( random_prvCompareRegionsByDword( pxBufA, pxBufB, uxCount ) )
 		return -1;
-	printf( "random dword test success.\n" );
+	printf( "random dword test success.\r\n" );
 	if( random_prvCompareRegionsByWord( pxBufA, pxBufB, uxCount ) )
 		return -1;
-	printf( "random word test success.\n" );
+	printf( "random word test success.\r\n" );
 	if( random_prvCompareRegionsByByte( pxBufA, pxBufB, uxCount ) )
 		return -1;
-	printf( "random byte test success.\n" );
+	printf( "random byte test success.\r\n" );
 	return 0;
 
 }
@@ -501,21 +501,18 @@ static INT32 prvQspiXipTest( UINT32 uxAddr, UINT32 uxSize, UINT32 uxXipBase, UIN
 		{
 			for( uxRdOp = 0; uxRdOp < 5; uxRdOp++ )
 			{
-				uxWrtOp = 3;
+				uxWrtOp = 0;
 				printf( "clock div is 0x%x\r\n", uxClk );
 				vQspiSwitchHost();
-				vQspiSetDummy(4, 6);
 				vQspiSetClock( uxClk );
-				if( 0 == uxClk )
-					vQspiSetRxDelay(1 );
+				if( uxClk < 2 )
+					vQspiSetRxDelay( 2 );
 				else if( 7 < uxClk )
 					vQspiSetRxDelay( 7 );
 				else
 					vQspiSetRxDelay( uxClk );
 				printf( "spi mode is 0x%x\r\n", uxMod );
 				vQspiSetMode( uxMod );
-				if( uxWrtOp == 1 )
-					uxWrtOp = 3;
 				printf( "read op is (0x%x), write op is (0x%x)\r\n", uxRdOp, uxWrtOp );
 				vQspiSetWorkMode( uxRdOp, uxWrtOp, uxExtAddr);
 				printf( "uxCount is 0x%x\r\n", uxCount );

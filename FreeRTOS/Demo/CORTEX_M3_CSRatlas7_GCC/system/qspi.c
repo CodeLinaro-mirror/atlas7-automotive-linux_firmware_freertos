@@ -91,8 +91,18 @@ struct nor_flash_info {
 	 * a high byte of zero plus three uxData bytes: the manufacturer id,
 	 * then a two byte device id.
 	 */
-	UINT32             jedec_id;
+	UINT32          jedec_id;
 	u16             ext_id;
+	/*
+	 * The max read opcode for nor flash, it should be follow the
+	 * qspi SPEC:
+	 * 0 - FAST_READ;
+	 * 1 - READ2O
+	 * 2 - READ2IO
+	 * 3 - READ4O
+	 * 4 - READ4IO
+	 */
+	u8		ucMaxRdOp;
 	/*
 	 * dummy_2b is for read2io dummy cycles
 	 * dummy_4b is for read4io dummy cycles
@@ -108,9 +118,10 @@ struct nor_flash_info flash_types[] = {
 	/* default */
 	{ "default", 0, 0, 8, 8, 0 },
 	/* Micron n25xxx */
-	{ "n25q256a", 0x20ba19, 0, 8, 10, 0 },
+	{ "n25q256a", 0x20ba19, 0, 4, 8, 10, 0 },
 	/*Micronix mx25xx */
-	{ "mx25l25635f", 0xc22019, 0, 4, 6, ( void * )prvQspiNorMacronixQuadEnable },
+	{ "mx25l25635f", 0xc22019, 0, 4, 4, 6,
+		( void * )prvQspiNorMacronixQuadEnable },
 	/* Sentinel */
 	{},
 };
@@ -391,7 +402,7 @@ void vQspiInit( void )
 {
 	struct nor_flash_info *pxInfo;
 	/*enable clock*/
-	DebugMsg( "enable QSPI clock\r\n" );
+	DebugMsg( "enable QSPI clock...\r\n" );
 	iobridge_register_write( A7DA_PWRC_SPI0_CLK_EN, 0x1 );
 
 	DebugMsg( "Set QSPI IOC\r\n" );
@@ -409,9 +420,11 @@ void vQspiInit( void )
 	Wait QSPI controller ready for next command
 	*/
 	vQspiSwitchHost();
-	us_wait( 1 );
+
 	/*set Control Register, clock_div =7, 80/8=10MHz*/
-	SOC_REG( A7DA_QSPI_CTRL ) = 0x70101080;
+	SOC_REG( A7DA_QSPI_CTRL ) = QSPI_RX_FIFO_THD( 0x10 ) | QSPI_TX_FIFO_THD( 0x10 );
+
+	vQspiSetClock(7);
 
 	/*set uxRxDelay*/
 	SOC_REG( A7DA_QSPI_RDC ) = 0x7 << 8;
@@ -422,6 +435,7 @@ void vQspiInit( void )
 	if( 0 != pxInfo->quad_enable )
 		pxInfo->quad_enable();
 
+	/*set uxRxDelay*/
 	SOC_REG( A7DA_QSPI_RDC ) = QSPI_RX_DELAY( 0x7 ) |
 				QSPI_RDC_READ4IO( pxInfo->dummy_4b ) |
 				QSPI_RDC_READ2IO( pxInfo->dummy_2b );
@@ -545,13 +559,13 @@ void __on_spram vQspiBoost( void )
 	SOC_REG( A7DA_QSPI_CTRL ) = MEM( PM_ARG_QSPI_REG_CTRL );
 
 	/* set uxRxDelay*/
-	MEM( PM_ARG_QSPI_REG_RDC ) = QSPI_RX_DELAY( 0x1 ) |
+	MEM( PM_ARG_QSPI_REG_RDC ) = QSPI_RX_DELAY( 0x2 ) |
 				QSPI_RDC_READ4IO( pxInfo->dummy_4b ) |
 				QSPI_RDC_READ2IO( pxInfo->dummy_2b );
 	SOC_REG( A7DA_QSPI_RDC ) = MEM( PM_ARG_QSPI_REG_RDC );
 
 	/* enable 4 bit mode */
-	MEM( PM_ARG_QSPI_REG_DEFMEM ) = QSPI_DEF_MEM_READ_OPCODE( QSPI_READ4IO );
+	MEM( PM_ARG_QSPI_REG_DEFMEM ) = QSPI_DEF_MEM_READ_OPCODE( pxInfo->ucMaxRdOp );
 	SOC_REG( A7DA_QSPI_DEFMEM ) = MEM( PM_ARG_QSPI_REG_DEFMEM );
 
 	MEM( PM_ARG_QSPI_REG_DELAY_LINE ) = 0;
