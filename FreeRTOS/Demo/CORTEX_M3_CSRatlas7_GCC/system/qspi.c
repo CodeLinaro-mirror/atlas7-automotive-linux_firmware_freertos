@@ -309,7 +309,7 @@ void vQspiSetMode( UINT32 uxMode )
 
 	uxReg &= 0xf5ffffff;
 	uxReg |= ( uxMode & 0x1 ) << 25;
-	SOC_REG( A7DA_QSPI_CTRL ) = uxMode;
+	SOC_REG( A7DA_QSPI_CTRL ) = uxReg;
 }
 
 void vQspiSetClkDelay( UINT32 uxClkDelay )
