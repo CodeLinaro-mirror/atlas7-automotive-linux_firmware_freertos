@@ -81,8 +81,6 @@
 #define QSPI_XOTF_DEACTIVATED	( 0x0 << 0 )
 #define QSPI_XOTF_ACTIVATED	( 0x1 << 0 )
 
-#define QSPI_SOUCRCE_CLK	160000000
-
 /* SPI Flash Device Table */
 struct nor_flash_info {
 	char            *name;
@@ -291,11 +289,11 @@ void vQspiSetClock( UINT32 uxClk )
 	uxReg &= 0x0fffff00;
 	uxReg |= uxClk << 28;
 
-	uxSpeedHz = QSPI_SOUCRCE_CLK / ( 2 * ( uxClk + 1 ) );
+	uxSpeedHz = configCPU_CLOCK_HZ / ( 2 * ( uxClk + 1 ) );
  	uxClkDelay = 9 * ( 1000000000 / uxSpeedHz );
 	if( uxClkDelay < 100 )
 		uxClkDelay = 100;
-	uxClkDelay = uxClkDelay / ( 1000000000 / QSPI_SOUCRCE_CLK );
+	uxClkDelay = uxClkDelay / ( 1000000000 / configCPU_CLOCK_HZ );
 	if( uxClkDelay > 255 )
 		uxClkDelay = 255;
 
