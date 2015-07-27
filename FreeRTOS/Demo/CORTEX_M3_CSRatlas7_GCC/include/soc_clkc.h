@@ -296,6 +296,12 @@ static inline void clkc_enable_canbus1_io(void)
     	SOC_REG(A7DA_CLKC_LEAF_CLK_EN3_SET) = BIT12;
 }
 
+/* enable TSADC clock */
+static inline void clkc_enable_tsadc( void )
+{
+	SOC_REG( A7DA_CLKC_LEAF_CLK_EN1_SET ) = BIT3 | BIT21;
+}
+
 /* set m3 wake up flags */
 static inline void clkc_set_m3_wakeup_flag(u32 flag)
 {
