@@ -105,7 +105,8 @@ struct nor_flash_info {
 	UINT32		( *quad_enable )();
 };
 
-static void prvQspiNorMacronixQuadEnable();
+static void prvQspiNorMacronixQuadEnable( void );
+static void prvQspiNorSpansionQuadEnable( void );
 
 struct nor_flash_info flash_types[] = {
 	/* default */
@@ -115,6 +116,12 @@ struct nor_flash_info flash_types[] = {
 	/*Micronix mx25xx */
 	{ "mx25l25635f", 0xc22019, 0, 4, 4, 6,
 		( void * )prvQspiNorMacronixQuadEnable },
+	{ "mx25l12835f", 0xc22018, 0, 4, 4, 6,
+		( void * )prvQspiNorMacronixQuadEnable },
+	/* Spansion s25flxx */
+	{ "s25fl164K", 0x014017, 0, 4, 4, 4,
+		( void * )prvQspiNorSpansionQuadEnable },
+
 	/* Sentinel */
 	{},
 };
@@ -210,6 +217,7 @@ static void __on_retain prvQspiCustomIn( UINT32 uxCommand, UINT8 * pcDataBuf, UI
 
 #define SPINOR_OP_WREN		0x06	/* Write enable */
 #define SPINOR_OP_RDSR		0x05	/* Read status register */
+#define SPINOR_OP_RDSR2		0x35	/* Read status register 2 */
 #define SPINOR_OP_WRSR		0x01	/* Write status register 1 byte */
 #define QSPI_MACRONIX_QUAD_EN_BIT	( 0x1<<6)
 static void __on_retain prvQspiNorMacronixQuadEnable( void )
@@ -222,9 +230,21 @@ static void __on_retain prvQspiNorMacronixQuadEnable( void )
 
 	ucVal|= QSPI_MACRONIX_QUAD_EN_BIT;
 	prvQspiCustomOut( SPINOR_OP_WRSR, &ucVal, 1 );
+}
 
-	ucVal = 0;
-	prvQspiCustomIn( SPINOR_OP_RDSR, &ucVal, 1 );
+#define ATLAS7_QSPI_SPANSION_QUAD_EN_BIT        (0x1<<1)
+static void __on_retain prvQspiNorSpansionQuadEnable( void )
+{
+	UINT8 ucVal[2];
+
+	prvQspiCustomIn( SPINOR_OP_RDSR, &ucVal[0], 1 );
+
+	prvQspiCustomIn( SPINOR_OP_RDSR2, &ucVal[1], 1 );
+
+	prvQspiCustomOut( SPINOR_OP_WREN, 0, 0 );
+
+	ucVal[1] |= ATLAS7_QSPI_SPANSION_QUAD_EN_BIT;
+	prvQspiCustomOut( SPINOR_OP_WRSR, ucVal, 2 );
 }
 
 #define SPINOR_OP_RDID		0x9f	/* Read JEDEC ID */
