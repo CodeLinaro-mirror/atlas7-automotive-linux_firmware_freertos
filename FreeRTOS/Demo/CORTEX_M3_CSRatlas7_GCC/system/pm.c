@@ -460,7 +460,11 @@ void INT_IPC_TRGT2_INIT0_INTR2_Handler(void)
 		/* Using hibernation to simulate shutdown */
 		goto_power_saving_mode(PM_HIBERNATION);
 		break;
-
+	case PM_M3_NOC_DISCONNECT:
+		DebugMsg("m3 noc clock disconnect and reconnect.\r\n");
+		noc_clk_disconnect();
+		noc_clk_reconnect_and_no_wait();
+		break;
 	default:
 		DebugMsg("Unknown Power Management opcode:%d\r\n", reg);
 		break;
