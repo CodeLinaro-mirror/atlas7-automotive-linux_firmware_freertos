@@ -73,7 +73,7 @@
 #define UP_ALIGN_12BYTES(x)			((x + 11) / 12 * 12)
 #define DOWN_ALIGN_12BYTES(x)			(x / 12 * 12)
 
-extern unsigned long _kas_firmware_header;
+extern unsigned long _kas_firmware_offset;
 
 struct kas_image_header
 {
@@ -210,7 +210,7 @@ void prvSetupKas( void )
 	u32 i;
 	struct firmware_code kas_code, *code;
 	struct kas_image_header *header;
-	u8 *ptmp = (void *)&_kas_firmware_header;
+	u8 *ptmp = (void *)&_kas_firmware_offset;
 
 	for (i = 0; i < 16; i++) {
 		if (ptmp[i] == 0x22 && ptmp[i + 1] == 0x18 &&
