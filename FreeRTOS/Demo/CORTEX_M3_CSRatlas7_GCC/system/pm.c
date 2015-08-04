@@ -249,10 +249,7 @@ void __on_retain wake_up_entry(void)
 {
 	asm volatile(
 		"ldr sp, =_stack_top_addr \n\t"
-		"mov r9, %0\n\t"
-		:
-		:"r"(MEM(PM_ARG_PIC_GOT_ADDR))
-		:
+		"ldr r9, =_m3_got_table_addr\n\t"
 	);
 
 	u32 boot_mode;

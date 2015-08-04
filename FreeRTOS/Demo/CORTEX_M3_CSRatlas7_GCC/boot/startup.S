@@ -15,7 +15,6 @@
 	.type Reset_Handler, %function
 
 	.equ PM_ARG_BOOT_ENTRY, 0x17E0FFC0
-	.equ PM_ARG_PIC_GOT_ADDR, 0x17E0FFD8
 .extern memset
 .extern memcpy
 .extern vRelocateVectorTable
@@ -110,10 +109,6 @@ Reset_Handler:
 
 	# Set Global offset table address to PIC register
 	ldr r9, =_m3_got_table_addr
-
-	# Save global offset table address for wake up
-	ldr r0, =PM_ARG_PIC_GOT_ADDR
-	str r9, [r0]
 
 	# Enable m3 icache
 	blx enable_icache

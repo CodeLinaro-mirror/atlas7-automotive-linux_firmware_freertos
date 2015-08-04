@@ -80,7 +80,7 @@ _m3_databss_max_size = 0x7000; /* 28K for data and bss area */
 
 /* Place global offset table on retain memory */
 _m3_got_table_addr = _m3_retain_start_addr;
-_m3_got_table_size = 0x500;
+_m3_got_table_size = 0x1000;
 
 /* Wake up code & recovery data are placed on RETAIN */
 _m3_retain_section_addr = _m3_got_table_addr + _m3_got_table_size;
@@ -158,3 +158,5 @@ SECTIONS
 	_retain_load_offset = LOADADDR(.retain) - _m3_rom_start_addr;
 	_kas_firmware_offset = _retain_load_offset + _retain_size;
 }
+
+ASSERT((_m3_got_table_size >=_gotbl_size), "The .gotbl section is too large!");

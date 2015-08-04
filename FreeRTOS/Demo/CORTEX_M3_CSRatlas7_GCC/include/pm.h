@@ -51,7 +51,6 @@ enum {
 #define PM_ARG_QSPI_REG_DEFMEM		(PM_PARAM_ADDR + 0xC)
 #define PM_ARG_QSPI_REG_DELAY_LINE	(PM_PARAM_ADDR + 0x10)
 #define PM_ARG_CAN_TRIGGER_REARVIEW	(PM_PARAM_ADDR + 0x14)
-#define PM_ARG_PIC_GOT_ADDR		(PM_PARAM_ADDR + 0x18)
 #define PM_ARG_LAST_OFFSET		0x3C /* Could not exceed */
 
 /* The canbus wake up mode for pm*/
