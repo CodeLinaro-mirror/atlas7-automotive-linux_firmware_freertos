@@ -15,10 +15,6 @@
 #define __inline	inline
 #endif
 
-#ifndef __on_spram
-#define __on_spram __attribute__((section(".spram")))
-#endif
-
 #ifndef __on_retain
 #define __on_retain __attribute__((section(".retain")))
 #endif
