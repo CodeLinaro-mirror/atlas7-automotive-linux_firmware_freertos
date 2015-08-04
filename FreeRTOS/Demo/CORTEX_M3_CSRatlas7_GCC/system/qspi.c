@@ -18,11 +18,6 @@
 #include "soc_ioc.h"
 #include "soc_iobridge.h"
 
-#ifdef __M3_INDEPENDENT__
-#define __RUN_SECTION	__on_spram
-#else
-#define __RUN_SECTION
-#endif
 /* QSPI control register defines */
 #define QSPI_CLK_DELAY(x)	( ( ( x ) & 0xFF ) << 0 )
 #define QSPI_RX_FIFO_THD(x)	( ( ( x ) & 0xFF ) << 8 )
@@ -130,7 +125,7 @@ static inline void prvQspiReadyWait( void )
 	while ( ( SOC_REG( A7DA_QSPI_STAT ) & QSPI_REQUEST_RDY ) == 0 );
 }
 
-static void __RUN_SECTION prvQspiCustomOut( UINT32 uxCommand, UINT8 * pcDataBuf, UINT32 uxSize )
+static void __on_retain prvQspiCustomOut( UINT32 uxCommand, UINT8 * pcDataBuf, UINT32 uxSize )
 {
 	UINT8 * pcBuf = pcDataBuf;
 	UINT32 uxData = 0;
@@ -171,7 +166,7 @@ static void __RUN_SECTION prvQspiCustomOut( UINT32 uxCommand, UINT8 * pcDataBuf,
 	prvQspiReadyWait();
 }
 
-static void __RUN_SECTION prvQspiCustomIn( UINT32 uxCommand, UINT8 * pcDataBuf, UINT32 uxSize )
+static void __on_retain prvQspiCustomIn( UINT32 uxCommand, UINT8 * pcDataBuf, UINT32 uxSize )
 {
 	UINT8 * pcBuf = pcDataBuf;
 	UINT32 uxData = 0;
@@ -217,7 +212,7 @@ static void __RUN_SECTION prvQspiCustomIn( UINT32 uxCommand, UINT8 * pcDataBuf, 
 #define SPINOR_OP_RDSR		0x05	/* Read status register */
 #define SPINOR_OP_WRSR		0x01	/* Write status register 1 byte */
 #define QSPI_MACRONIX_QUAD_EN_BIT	( 0x1<<6)
-static void __RUN_SECTION prvQspiNorMacronixQuadEnable( void )
+static void __on_retain prvQspiNorMacronixQuadEnable( void )
 {
 	UINT8 ucVal = 0;
 
@@ -230,14 +225,10 @@ static void __RUN_SECTION prvQspiNorMacronixQuadEnable( void )
 
 	ucVal = 0;
 	prvQspiCustomIn( SPINOR_OP_RDSR, &ucVal, 1 );
-#ifndef __M3_INDEPENDENT__
-	if( ! ( ucVal > 0 && ( ucVal & QSPI_MACRONIX_QUAD_EN_BIT ) ) )
-		DebugMsg( "Macronix Quad bit not set\r\n" );
-#endif
 }
 
 #define SPINOR_OP_RDID		0x9f	/* Read JEDEC ID */
-static void __RUN_SECTION prvQspiNorReadJedec( UINT8 * pcJedec, UINT32 uxSize )
+static void __on_retain prvQspiNorReadJedec( UINT8 * pcJedec, UINT32 uxSize )
 {
 	UINT8 ucCmd = SPINOR_OP_RDID;
 
@@ -245,7 +236,7 @@ static void __RUN_SECTION prvQspiNorReadJedec( UINT8 * pcJedec, UINT32 uxSize )
 	prvQspiCustomIn( ucCmd, pcJedec, uxSize );
 }
 
-struct nor_flash_info * __RUN_SECTION xQspiNorJedecProbe( void )
+struct nor_flash_info * __on_retain xQspiNorJedecProbe( void )
 {
 	struct nor_flash_info	*pxInfo;
 	UINT16			usExtJedec;
@@ -254,18 +245,13 @@ struct nor_flash_info * __RUN_SECTION xQspiNorJedecProbe( void )
 
 	prvQspiNorReadJedec( ucId, 5 );
 
-	uxJedec     = ucId[ 0 ] << 16 | ucId[ 1 ] << 8 | ucId[ 2 ];
+	uxJedec = ucId[ 0 ] << 16 | ucId[ 1 ] << 8 | ucId[ 2 ];
 	/*
 	 * JEDEC also defines an optional "extended device information"
 	 * string for after vendor-specific uxData, after the three bytes
 	 * we use here. Supporting some chips might require using it.
 	 */
 	usExtJedec = ucId[ 3 ] << 8  | ucId[ 4 ];
-
-#ifndef __M3_INDEPENDENT__
-	DebugMsg( "JEDEC =  0x%x [%x %x %x %x %x]\r\n",
-		uxJedec, ucId[ 0 ], ucId[ 1 ], ucId[ 2 ], ucId[ 3 ], ucId[ 4 ] );
-#endif
 	for( pxInfo = flash_types; pxInfo->name; pxInfo++ )
 	{
 		if( pxInfo->jedec_id == uxJedec )
@@ -275,9 +261,7 @@ struct nor_flash_info * __RUN_SECTION xQspiNorJedecProbe( void )
 			return pxInfo;
 		}
 	}
-#ifndef __M3_INDEPENDENT__
-	DebugMsg( "Unrecognized JEDEC id %06x\r\n", uxJedec );
-#endif
+
 	return NULL;
 }
 
@@ -523,7 +507,7 @@ void __on_retain vQspiEnableXipFromWakeup( void )
 	SOC_REG( A7DA_QSPI_XOTF_EN ) |= QSPI_XOTF_ACTIVATED;
 }
 
-void __on_spram vQspiBoost( void )
+void __on_retain vQspiBoost( void )
 {
 	UINT32 uxToUs;
 	struct nor_flash_info	*pxInfo;
