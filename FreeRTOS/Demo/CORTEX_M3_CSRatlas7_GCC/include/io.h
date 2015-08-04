@@ -17,11 +17,10 @@
 #define TO_MCU_REG(addr) (SOC_SYSTEM_MAP + addr)
 
 /* Access MCU(M3) Registers */
-#define REG(addr)	(*((volatile ulong *)(addr)))
+#define REG(addr)	(*((volatile unsigned long *)(addr)))
 
 /* Access SoC Registers, must use the SOC_SYSTEM_MAP offset */
-#define SOC_REG(addr) (*((volatile ulong *)(TO_MCU_REG(addr))))
-
+#define SOC_REG(addr) (*((volatile unsigned long *)(TO_MCU_REG(addr))))
 
 /* Convert DRAM in SoC address space */
 #define TO_SOC_DRAM(addr) (addr + SOC_SYSTEM_MAP)
@@ -30,10 +29,11 @@
 #define TO_MCU_DRAM(addr) (addr - SOC_SYSTEM_MAP)
 
 /* Access memory in MCU address space */
-#define MEM(addr) (*((volatile ulong *)(addr)))
+#define MEM(addr) (*((volatile unsigned long *)(addr)))
+#define CH8(addr) (*((volatile char *)(addr)))
 
 /* Access DRAM in SoC address space */
-#define SOC_DRAM(addr) (*((volatile ulong *)(TO_MCU_DRAM(addr))))
+#define SOC_DRAM(addr) (*((volatile unsigned long *)(TO_MCU_DRAM(addr))))
 
 /* The Address in which area */
 #define IS_IN_DRAM(x)	((x) < L2_MEMORY_DRAM_SZ)
@@ -47,30 +47,30 @@
 #define BIT_WORD(nr)	((nr) / BITS_PER_LONG)
 #define BIT_MASK(nr)	(1UL << ((nr) % BITS_PER_LONG))
 
-static inline void __set_bit(int nr, volatile ulong *addr)
+static inline void __set_bit(int nr, volatile unsigned long *addr)
 {
-	ulong mask = BIT_MASK(nr);
-	ulong *p = ((ulong *)addr) + BIT_WORD(nr);
+	unsigned long mask = BIT_MASK(nr);
+	unsigned long *p = ((unsigned long *)addr) + BIT_WORD(nr);
 
 	*p  |= mask;
 }
 
-static inline void __clear_bit(int nr, volatile ulong *addr)
+static inline void __clear_bit(int nr, volatile unsigned long *addr)
 {
-	ulong mask = BIT_MASK(nr);
-	ulong *p = ((ulong *)addr) + BIT_WORD(nr);
+	unsigned long mask = BIT_MASK(nr);
+	unsigned long *p = ((unsigned long *)addr) + BIT_WORD(nr);
 
 	*p &= ~mask;
 }
 
-static inline int __test_bit(int nr, const volatile ulong *addr)
+static inline int __test_bit(int nr, const volatile unsigned long *addr)
 {
         return 1UL & (addr[BIT_WORD(nr)] >> (nr & (BITS_PER_LONG-1)));
 }
 
-#define set_bit(nr, v)		__set_bit(nr, (volatile ulong *)&(v))
-#define test_bit(nr, v)		__test_bit(nr, (volatile ulong *)&(v))
-#define clear_bit(nr, v)	__clear_bit(nr, (volatile ulong *)&(v))
+#define set_bit(nr, v)		__set_bit(nr, (volatile unsigned long *)&(v))
+#define test_bit(nr, v)		__test_bit(nr, (volatile unsigned long *)&(v))
+#define clear_bit(nr, v)	__clear_bit(nr, (volatile unsigned long *)&(v))
 
 #define SHIFT_L(v, s)	((v) << (s))
 #define SHIFT_R(v, s)	((v) >> (s))
