@@ -26,6 +26,5 @@ OBJS += ${COMPILER}/list.o
 OBJS += ${COMPILER}/queue.o
 OBJS += ${COMPILER}/tasks.o
 OBJS += ${COMPILER}/croutine.o
-OBJS += ${COMPILER}/port.o
 OBJS += ${COMPILER}/heap_4.o
 
