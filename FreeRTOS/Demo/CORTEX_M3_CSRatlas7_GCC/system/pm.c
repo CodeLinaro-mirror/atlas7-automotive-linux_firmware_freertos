@@ -37,8 +37,6 @@
 #include "qspi.h"
 #include "canbus.h"
 
-extern unsigned long _m3_rom_start_addr;
-
 #define configSYSTICK_CLOCK_HZ			configCPU_CLOCK_HZ
 #define portNVIC_SYSTICK_CTRL_REG		( * ( ( volatile uint32_t * ) 0xe000e010 ) )
 #define portNVIC_SYSTICK_LOAD_REG		( * ( ( volatile uint32_t * ) 0xe000e014 ) )
@@ -59,7 +57,6 @@ void __on_retain vNoOsDelayTicks(u32 uxTicks)
 		portNVIC_SYSTICK_CTRL_REG = 0;
 	}
 }
-
 
 #define RESET_LATCH_FLAG	0x3C1A
 #define RESET_LATCH_STANDALONE	0x00BA
@@ -250,7 +247,13 @@ void __on_retain m3_sw_power_off(void)
 
 void __on_retain wake_up_entry(void)
 {
-	asm volatile("ldr sp, =_stack_top_addr");
+	asm volatile(
+		"ldr sp, =_stack_top_addr \n\t"
+		"mov r9, %0\n\t"
+		:
+		:"r"(MEM(PM_ARG_PIC_GOT_ADDR))
+		:
+	);
 
 	u32 boot_mode;
 	u32 wakeup_src;
@@ -324,9 +327,6 @@ void __on_retain goto_power_saving_mode(int pm_level)
 
 	xCanSuspend( CAN_PORT0, &Filter, 0 );
 #endif
-	/* save context for wake up */
-	MEM(PM_ARG_BOOT_ENTRY) = (ulong)&_m3_rom_start_addr;
-
 	if (pm_level == PM_DEEP_SLEEP || pm_level == PM_DEEP_SLEEP_M3) {
 		/* make ddr enter self-reflesh */
 		clkc_set_ddrm_idle();
