@@ -40,6 +40,56 @@
 #include "utils/test/canbus_demo_lib.h"
 #endif
 
+#define RELOCATE_FLAG	( 0xFC << 24 )
+#define RELOCATE_MASK	( 0xFF << 24 )
+void vRelocateVectorTable( UBaseType_t uxPicOffset, UBaseType_t *pxVtbl, UBaseType_t uxTblSzInBytes )
+{
+	uint32_t uxIdx, uxTblSz;
+	UBaseType_t *pxVectorEntry;
+
+	uxTblSz = uxTblSzInBytes >> 2;
+	for( uxIdx = 1; uxIdx < uxTblSz; uxIdx++ )
+	{
+		pxVectorEntry = pxVtbl + uxIdx;
+		if( *pxVectorEntry != 0 )
+		{
+			*pxVectorEntry = ( *pxVectorEntry  & ~RELOCATE_MASK ) + uxPicOffset;
+		}
+	}
+}
+
+void vRelocateGlobalOffsetTable( UBaseType_t uxPicOffset, UBaseType_t *pxGotbl, UBaseType_t uxTblSzInBytes )
+{
+	uint32_t uxIdx, uxTblSz;
+	UBaseType_t *pxGotEntry;
+
+	uxTblSz = uxTblSzInBytes >> 2;
+	for( uxIdx = 0; uxIdx < uxTblSz; uxIdx++ )
+	{
+		pxGotEntry = pxGotbl + uxIdx;
+		if( (*pxGotEntry & RELOCATE_MASK ) == RELOCATE_FLAG )
+		{
+			*pxGotEntry = ( *pxGotEntry  & ~RELOCATE_MASK ) + uxPicOffset;
+		}
+	}
+}
+
+void vRelocateDataRel( UBaseType_t uxPicOffset, UBaseType_t *pxDataRel, UBaseType_t uxTblSzInBytes )
+{
+	uint32_t uxIdx, uxTblSz;
+	UBaseType_t *pxDataEntry;
+
+	uxTblSz = uxTblSzInBytes >> 2;
+	for( uxIdx = 0; uxIdx < uxTblSz; uxIdx++ )
+	{
+		pxDataEntry = pxDataRel + uxIdx;
+		if( (*pxDataEntry & RELOCATE_MASK ) == RELOCATE_FLAG )
+		{
+			*pxDataEntry = ( *pxDataEntry  & ~RELOCATE_MASK ) + uxPicOffset;
+		}
+	}
+}
+
 void check_and_boost_indep_mode(void)
 {
 	u32 wake_src, boot_mode;
@@ -139,17 +189,6 @@ void prvSetupHardware( void )
 	NVIC_SetPriority(INT_IPC_TRGT2_INIT0_INTR2_IRQn, API_SAFE_INTR_PRIO_0);
 	NVIC_EnableIRQ(INT_IPC_TRGT2_INIT0_INTR2_IRQn);
 
-	/* tell A7, M3 is ready */
-	clkc_set_m3_ready_flags();
-#if 1
-	/* Wait A7 ready */
-	clkc_check_a7_ready_flags();
-#endif
-
-	/* clear flag register */
-	clkc_clr_m3_ready_flags();
-	clkc_clr_a7_ready_flags();
-
 	xGpioChipInitialize( eGpioRtcm );
 	xUartDeviceInitialize( UART0, UART_MODE_INTR, configCLI_BAUD_RATE, configSOC_IO_CLK );
 
@@ -227,13 +266,28 @@ static void vChangeCpuClock192Mhz(void)
 	}
 }
 
-extern unsigned int debugRecorderDataPtr;
+void vHandshakeWithCa7( void )
+{
+	/* tell A7, M3 is ready */
+	clkc_set_m3_ready_flags();
+#if 1
+	/* Wait A7 ready */
+	clkc_check_a7_ready_flags();
+#endif
+	/* clear flag register */
+	clkc_clr_m3_ready_flags();
+	clkc_clr_a7_ready_flags();
+}
 
+extern unsigned int debugRecorderDataPtr;
 void Main(void)
 {
+	vHandshakeWithCa7();
+
 #if configINCLUDE_TRACE_RELATED_CLI_COMMANDS == 1
 	vTraceInitTraceData();
 #endif
+
 	if( configCPU_CLOCK_HZ == 192000000 )
 		vChangeCpuClock192Mhz();
 
