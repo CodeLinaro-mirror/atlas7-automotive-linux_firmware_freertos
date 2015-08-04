@@ -55,27 +55,24 @@ CC=${CROSS_COMPILE}gcc
 
 #
 # The flags passed to the assembler.
-#
-AFLAGS=-mthumb         \
+AFLAGS=-mthumb -fpie -pie -mno-pic-data-is-text-relative -mpic-register=r9 -msingle-pic-base -mlong-calls \
        -mcpu=cortex-m3 \
        -MD             \
        -U__VFP_FP__    \
        -Wall           \
-       -D __NO_STRING_INLINES \
-       -fno-stack-protector
+       -D __NO_STRING_INLINES
 
 #
 # The flags passed to the compiler.
 #
-CFLAGS=-mthumb         \
+CFLAGS=-mthumb -fpie -pie -mno-pic-data-is-text-relative -mpic-register=r9 -msingle-pic-base -mlong-calls \
        -mcpu=cortex-m3 \
        -nostdlib       \
        -O2             \
        -MD             \
        -U__VFP_FP__    \
        -Wall           \
-       -D __NO_STRING_INLINES \
-       -fno-stack-protector
+       -D __NO_STRING_INLINES
 
 #
 # The command for calling the library archiver.
@@ -90,7 +87,7 @@ LD=${CROSS_COMPILE}ld
 #
 # The flags passed to the linker.
 #
-LDFLAGS= -nostdlib -Map gcc/out.map
+LDFLAGS=-nostdlib -Map gcc/out.map
 
 #
 # Get the location of libgcc.a from the GCC front-end.
@@ -124,7 +121,7 @@ endif
 # variable is set.
 #
 #******************************************************************************
-ifdef DEBUG
+ifdef FREERTOS_DEBUG
 CFLAGS += -g
 endif
 

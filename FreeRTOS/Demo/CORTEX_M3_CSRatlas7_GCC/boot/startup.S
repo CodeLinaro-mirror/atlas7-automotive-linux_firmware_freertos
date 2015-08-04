@@ -14,56 +14,110 @@
 	.align 1
 	.type Reset_Handler, %function
 
-# --- Define entry point
+	.equ PM_ARG_BOOT_ENTRY, 0x17E0FFC0
+.extern memset
+.extern memcpy
+.extern vRelocateVectorTable
+.extern vRelocateGlobalOffsetTable
+.extern vRelocateDataRel
+.extern enable_icache
+.extern Main
+
+	# Default entry point
 Reset_Handler:
 	.global Reset_Handler
 
-	#Use a temp SP to clear real stack
+	# Dectect PIC execute address
+	adr r9, Reset_Handler
+
+	# save context for wake up
+	ldr r0, =PM_ARG_BOOT_ENTRY
+	str r9, [r0]
+
+	# Set SP to temporary stack
 	ldr sp, =_stack_top_addr_temp
 
-.extern memset
-	#Set parameters for memset, stack grows from high to low
+	# Set parameters for memset, stack grows from high to low
 	ldr r0, =_stack_bottom_addr
 	ldr r1, =0x0
 	ldr r2, =_m3_stack_size
 	blx memset
 
-	#Set real stack pointer
+	# Set real stack pointer
 	ldr sp, =_stack_top_addr
 
-.extern enable_icache
-	blx enable_icache
-
-.extern memcpy
-	ldr r0, =_data
+	# Clear left memory space
+	ldr r0, =_stack_top_addr
 	ldr r1, =0x0
-	ldr r2, =_data_bss_size
+	ldr r2, =_m3_memory_size
+	ldr r3, =_m3_stack_size
+	sub r2, r2, r3
 	blx memset
 
+	# Copy vector table to relocated address
+	ldr r0, =_m3_vector_table_addr
+	ldr r1, =_vtbl_load_offset
+	add r1,	r1, r9
+	ldr r2, =_vtbl_size
+	blx memcpy
+
+	# Adjust vector table with PIC execute address
+	mov r0, r9
+	ldr r1, =_m3_vector_table_addr;
+	ldr r2, =_vtbl_size
+	blx vRelocateVectorTable
+
+	# Copy global offset table to relocated address
+	ldr r0, =_m3_got_table_addr
+	ldr r1, =_gotbl_load_offset
+	add r1,	r1, r9
+	ldr r2, =_gotbl_size
+	blx memcpy
+
+	# Adjust global offset table with PIC execute address
+	mov r0, r9
+	ldr r1, =_m3_got_table_addr;
+	ldr r2, =_gotbl_size
+	blx vRelocateGlobalOffsetTable
+
+	# Copy data section to memory
 	ldr r0, =_data
-	ldr r1, =_data_load_start
+	ldr r1, =_data_load_offset
+	add r1,	r1, r9
 	ldr r2, =_data_size
 	blx memcpy
 
-# --- Copy data on spram section to spram
-	ldr r0, =_spram
-	ldr r1, =_spram_load_start
-	ldr r2, =_spram_size
+	# Copy data.rel section to memory
+	ldr r0, =_data_rel
+	ldr r1, =_data_rel_load_offset
+	add r1,	r1, r9
+	ldr r2, =_data_rel_size
 	blx memcpy
 
-# --- Copy data on retain section to retain
+	# Adjust data.rel with PIC execute address
+	mov r0, r9
+	ldr r1, =_data_rel;
+	ldr r2, =_data_rel_size
+	blx vRelocateDataRel
+
+	# Copy retain section to retain memory
 	ldr r0, =_retain
-	ldr r1, =_retain_load_start
+	ldr r1, =_retain_load_offset
+	add r1,	r1, r9
 	ldr r2, =_retain_size
 	blx memcpy
 
-# --- Walkaround Cortex M3 Errata#838469
+	# Set Global offset table address to PIC register
+	ldr r9, =_m3_got_table_addr
+
+	# Enable m3 icache
+	blx enable_icache
+
+	# Walkaround Cortex M3 Errata#838469
 	dsb
 
-.extern Main
-	ldr r0, =Main
-	bx  r0
-
+	# Start working
+	blx Main
 	b .
 	.size Reset_Handler, .-Reset_Handler
 

@@ -41,13 +41,9 @@ ifeq (${M3_TEST_ENABLE}, yes)
 	CFLAGS+=-D __M3_TEST_ENABLE__
 endif
 
-ifeq (${M3_MODE}, independent)
-	CFLAGS+=-D __M3_INDEPENDENT__
-endif
-
 CFLAGS+=${INC_DIR}
 
-SCATTER_RTOSDemo=CM3_CSRatlas7${M3_MODE}.lds
+SCATTER_RTOSDemo=CM3_CSRatlas7.lds
 
 #
 # The default rule, which causes init to be built.

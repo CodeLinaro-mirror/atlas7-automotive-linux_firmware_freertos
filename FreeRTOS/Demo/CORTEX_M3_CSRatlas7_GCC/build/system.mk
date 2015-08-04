@@ -12,6 +12,7 @@ CFLAGS+=-D CONFIG_SYSRTC_IO_BRIDGE -D CONFIG_PWRC_IO_BRIDGE
 VPATH += ${DIR_PROJECT}/system
 
 # Objects for device drivers
+OBJS += ${COMPILER}/atlas7_port.o
 OBJS += ${COMPILER}/handler.o
 OBJS += ${COMPILER}/sysrtc.o
 OBJS += ${COMPILER}/pm.o

@@ -364,7 +364,9 @@ void vUartDeviceReHwInitialize( uint8_t ucPort )
 
 static void vUartWriteByte( xUartDevice *pxUartDevice, uint8_t ucData )
 {
-	while ( SOC_REG( pxUartDevice->xRegisters.uxTxFifoStatus ) & UART_TXFIFO_FULL );
+	while ( SOC_REG( pxUartDevice->xRegisters.uxTxFifoStatus ) & UART_TXFIFO_FULL ) {
+		us_wait(100);
+	}
 
 	SOC_REG( pxUartDevice->xRegisters.uxTxFifoData ) = (ulong)ucData;
 }
