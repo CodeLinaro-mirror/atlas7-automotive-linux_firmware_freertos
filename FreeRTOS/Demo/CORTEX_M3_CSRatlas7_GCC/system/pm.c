@@ -28,6 +28,7 @@
 #include "soc_clkc.h"
 #include "soc_memc.h"
 #include "soc_timer.h"
+#include "soc_sysrtc.h"
 #include "soc_iobridge.h"
 #include "soc_ioc.h"
 #include "soc_uart.h"
@@ -107,7 +108,7 @@ void __on_retain pm_clear_wakeup_source(u32 val)
 	iobridge_register_write(A7DA_PWRC_PON_STATUS, reg);
 }
 
-void __on_spram noc_clk_reconnect(void)
+void __on_retain noc_clk_reconnect(void)
 {
 	iobridge_register_write(A7DA_PWRC_RTC_NOC_PWRCTL_CLR,
 					PWRC_NOC_REGI_IDLE_REQ);
@@ -129,7 +130,7 @@ void __on_spram noc_clk_reconnect(void)
 }
 
 /* reconnect RTCM's NOC, don't wait for the idle signals to clear. */
-static void __on_spram noc_clk_reconnect_and_no_wait(void)
+static void __on_retain noc_clk_reconnect_and_no_wait(void)
 {
 	iobridge_register_write(A7DA_PWRC_RTC_NOC_PWRCTL_CLR,
 					PWRC_NOC_REGI_IDLE_REQ);
@@ -142,7 +143,7 @@ static void __on_spram noc_clk_reconnect_and_no_wait(void)
 }
 
 /* disconnect RTCM's NOC */
-static void __on_spram noc_clk_disconnect(void)
+static void __on_retain noc_clk_disconnect(void)
 {
 	iobridge_register_write(A7DA_PWRC_RTC_NOC_PWRCTL_SET,
 					PWRC_NOC_REGI_IDLE_REQ);
@@ -299,19 +300,19 @@ void __on_retain wake_up_entry(void)
 }
 
 /* power-off without retention */
-static void __on_spram start_psaving_and_hibernation(void)
+static void __on_retain start_psaving_and_hibernation(void)
 {
 	iobridge_register_write(A7DA_PWRC_PDN_CTRL_SET, BIT0);
 }
 
 /* power-off with retention */
-static void __on_spram start_psaving_and_deep_sleep(void)
+static void __on_retain start_psaving_and_deep_sleep(void)
 {
 	iobridge_register_write(A7DA_PWRC_PDN_CTRL_SET, BIT1);
 	iobridge_register_write(A7DA_PWRC_PDN_CTRL_SET, BIT0);
 }
 
-void __on_spram goto_power_saving_mode(int pm_level)
+void __on_retain goto_power_saving_mode(int pm_level)
 {
 #ifdef CONFIG_ENABLE_CANBUS_DEMO
 	CAN_FILTEROBJECT Filter;
@@ -357,7 +358,7 @@ void __on_spram goto_power_saving_mode(int pm_level)
 		m3_sw_power_off();
 }
 
-void __on_spram goto_power_reset_a7(void)
+void __on_retain goto_power_reset_a7(void)
 {
 	int i;
 
