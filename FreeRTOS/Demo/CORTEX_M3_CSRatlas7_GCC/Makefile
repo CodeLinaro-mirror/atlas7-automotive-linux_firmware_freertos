@@ -37,10 +37,6 @@ include build/utils.mk
 # config file for main
 include build/main.mk
 
-ifeq (${M3_TEST_ENABLE}, yes)
-	CFLAGS+=-D __M3_TEST_ENABLE__
-endif
-
 CFLAGS+=${INC_DIR}
 
 SCATTER_RTOSDemo=CM3_CSRatlas7.lds
