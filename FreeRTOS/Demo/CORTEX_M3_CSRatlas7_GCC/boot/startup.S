@@ -20,7 +20,7 @@
 .extern vRelocateVectorTable
 .extern vRelocateGlobalOffsetTable
 .extern vRelocateDataRel
-.extern enable_icache
+.extern vEnableIcache
 .extern Main
 
 	# Default entry point
@@ -111,7 +111,7 @@ Reset_Handler:
 	ldr r9, =_m3_got_table_addr
 
 	# Enable m3 icache
-	blx enable_icache
+	blx vEnableIcache
 
 	# Walkaround Cortex M3 Errata#838469
 	dsb

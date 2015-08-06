@@ -207,19 +207,6 @@ void prvSetupHardware( void )
 #endif
 }
 
-void enable_icache(void)
-{
-	/*
-	 * enable icache to avoid QSPI XIP BUGS
-	 * http://jira.zoran.com/browse/AV-194
-	 * http://jira.zoran.com/browse/AV-54
-	 */
-	REG(0x2000A004) = 0x01;
-	while(REG(0x2000A004));
-	REG(0x2000A000) = 0x01;
-	__asm("ISB");
-}
-
 static void vChangeCpuClock192Mhz(void)
 {
 	volatile UINT32 uxRtcPllCtl, uxRtcPllCtlOld;
