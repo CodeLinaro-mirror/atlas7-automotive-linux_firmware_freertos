@@ -19,6 +19,19 @@
 
 #include "qspi_test_xip.h"
 
+#define NOR_24BIT_ADDRESS_SIZE		0x1000000
+
+static struct qspi_test_nor_info qspi_nor_types[] =
+{
+	{ "n25q256a", 4096 * 4096 * 2, 5, { 0, 1, 2, 3, 4 } },
+	{ "mx25l25635f", 4096 * 4096 * 2, 5, { 0, 1, 2, 3, 4 } },
+	{ "mx25l12835f", 4096 * 4096, 5, { 0, 1, 2, 3, 4 } },
+	{ "s25fl164K", 4096 * 2048, 5, { 0, 1, 2, 3, 4 } },
+	{},
+};
+
+struct qspi_test_nor_info *pxInfo = NULL;
+
 /* Function definitions. */
 
 static INT32 prvCompareRegionsByDword( ulv *pxBufA, ulv *pxBufB, UINT32 uxCount )
@@ -478,7 +491,7 @@ static INT32 prvQspiXipTest( UINT32 uxAddr, UINT32 uxSize, UINT32 uxXipBase, UIN
 	ulv *pxBufA, *pxBufB;
 	INT32 xExitCode = 0;
 	void volatile  *pAligned;
-	UINT32 uxClk, uxMod, uxRdOp, uxWrtOp;
+	UINT32 uxClk, uxMod, uxRdOpIndx, uxWrtOp;
 
 	pAligned = ( void * )uxAddr;
 	uxBufSize = uxSize;
@@ -499,7 +512,7 @@ static INT32 prvQspiXipTest( UINT32 uxAddr, UINT32 uxSize, UINT32 uxXipBase, UIN
 	{
 		for( uxMod = 0; uxMod < 2; uxMod++ )
 		{
-			for( uxRdOp = 0; uxRdOp < 5; uxRdOp++ )
+			for( uxRdOpIndx = 0; uxRdOpIndx < pxInfo->uRxOpNum; uxRdOpIndx++ )
 			{
 				uxWrtOp = 0;
 				printf( "clock div is 0x%x\r\n", uxClk );
@@ -513,8 +526,9 @@ static INT32 prvQspiXipTest( UINT32 uxAddr, UINT32 uxSize, UINT32 uxXipBase, UIN
 					vQspiSetRxDelay( uxClk );
 				printf( "spi mode is 0x%x\r\n", uxMod );
 				vQspiSetMode( uxMod );
-				printf( "read op is (0x%x), write op is (0x%x)\r\n", uxRdOp, uxWrtOp );
-				vQspiSetWorkMode( uxRdOp, uxWrtOp, uxExtAddr);
+				printf( "read op is (0x%x), write op is (0x%x)\r\n",
+						pxInfo->uRxOp[ uxRdOpIndx ], uxWrtOp );
+				vQspiSetWorkMode( pxInfo->uRxOp[ uxRdOpIndx ], uxWrtOp, uxExtAddr);
 				printf( "uxCount is 0x%x\r\n", uxCount );
 				printf( "%s: ", "Stuck Address" );
 				if(!prvQspiTestStuckAddress(pAligned, uxBufSize / sizeof( ul ), uxXipBase ) )
@@ -540,12 +554,35 @@ static INT32 prvQspiXipTest( UINT32 uxAddr, UINT32 uxSize, UINT32 uxXipBase, UIN
 	return xExitCode;
 }
 
+static struct qspi_test_nor_info * xQspiTestGetNorInfo( char * xNorName )
+{
+	struct qspi_test_nor_info *pInfo;
+
+	for( pInfo = qspi_nor_types; pInfo->pcNorName; pInfo++ )
+	{
+		if( !strcmp( xNorName, pInfo->pcNorName ) )
+			return pInfo;
+	}
+	return NULL;
+}
+
 #define QSPI_TEST_SIZE		0x1000
 void vQspiXipTestStart( void *pvParameters )
 {
 	UINT32 result = 0;
+	char xNorName[16];
 
 	vQspiInit();
+	xQspiGetNorName( xNorName );
+
+	DebugMsg( "nor name is %s!\r\n", xNorName );
+	pxInfo = xQspiTestGetNorInfo( xNorName );
+	if( NULL == pxInfo )
+	{
+		DebugMsg( "Find nor flash info failed.\r\n" );
+		while(1);
+	}
+	DebugMsg( "nor size is 0x%x!\r\n", pxInfo->uNorSize );
 	/* RETAIN_SRAM */
 	DebugMsg( "begin Retain mem test!\r\n" );
 	DebugMsg( "24 bit address test\r\n" );
@@ -555,25 +592,28 @@ void vQspiXipTestStart( void *pvParameters )
 		DebugMsg( "24 bit address test failed.\r\n" );
 	}
 
-	DebugMsg( "32 bit address test\r\n" );
-	if( QSPI_EXIT_FAIL == prvQspiXipTest(L2_MEMORY_QSPI, 2*QSPI_TEST_SIZE, 0, 1 ) )
-	{
-		result |= QSPI_EXIT_FAIL;
-		DebugMsg( "32 bit address test failed.\r\n" );
-	}
-
 	DebugMsg( "24 bit address xip base test\r\n" );
-	if( QSPI_EXIT_FAIL == prvQspiXipTest(L2_MEMORY_QSPI, QSPI_TEST_SIZE, 0x1000000, 0 ) )
+	if( QSPI_EXIT_FAIL == prvQspiXipTest(L2_MEMORY_QSPI, QSPI_TEST_SIZE, pxInfo->uNorSize / 2, 0 ) )
 	{
 		result |= QSPI_EXIT_FAIL;
 		DebugMsg( "24 bit address xip base test failed.\r\n" );
 	}
 
-	DebugMsg( "32 bit address xip base test\r\n" );
-	if( QSPI_EXIT_FAIL == prvQspiXipTest(L2_MEMORY_QSPI, QSPI_TEST_SIZE, 0x1000000, 1 ) )
+	if( pxInfo->uNorSize > NOR_24BIT_ADDRESS_SIZE )
 	{
-		result |= QSPI_EXIT_FAIL;
-		DebugMsg( "32 bit address xip base test failed.\r\n" );
+		DebugMsg( "32 bit address test\r\n" );
+		if( QSPI_EXIT_FAIL == prvQspiXipTest(L2_MEMORY_QSPI, 2*QSPI_TEST_SIZE, 0, 1 ) )
+		{
+			result |= QSPI_EXIT_FAIL;
+			DebugMsg( "32 bit address test failed.\r\n" );
+		}
+
+		DebugMsg( "32 bit address xip base test\r\n" );
+		if( QSPI_EXIT_FAIL == prvQspiXipTest(L2_MEMORY_QSPI, QSPI_TEST_SIZE, pxInfo->uNorSize / 2, 1 ) )
+		{
+			result |= QSPI_EXIT_FAIL;
+			DebugMsg( "32 bit address xip base test failed.\r\n" );
+		}
 	}
 
 	if( QSPI_EXIT_FAIL & result )

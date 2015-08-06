@@ -10,11 +10,19 @@
 
 #define QSPI_EXIT_FAIL	    0x01
 
-struct qspi_test {
+struct qspi_test
+{
 	char *name;
 	int (*fp) ();
 };
 
+struct qspi_test_nor_info
+{
+	char * pcNorName;
+	uint32_t uNorSize;
+	uint32_t uRxOpNum;
+	uint32_t uRxOp[5];
+};
 
 /* Function declaration. */
 void vQspiXipTestStart( void *pvParameters );
