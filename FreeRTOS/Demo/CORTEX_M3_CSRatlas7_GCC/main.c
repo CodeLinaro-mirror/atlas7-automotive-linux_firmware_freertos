@@ -298,7 +298,7 @@ void Main(void)
 
 	vTaskRemoteprocCreate();
 
-	vUARTCommandConsoleStart( mainUART_COMMAND_CONSOLE_STACK_SIZE,
+	vUARTCommandConsoleStart( mainUART_COMMAND_CONSOLE_STACK_SIZE + 8,
 				mainUART_COMMAND_CONSOLE_TASK_PRIORITY );
 	vRegisterSampleCLICommands();
 
