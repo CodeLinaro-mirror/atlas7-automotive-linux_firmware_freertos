@@ -59,6 +59,7 @@ clean:
 #
 ${COMPILER}:
 	@mkdir ${COMPILER}
+	@bash ${SCRIPTS_DIR}/lds.gen ${SCATTER_RTOSDemo}
 
 ${COMPILER}/${TARGET}.axf: ${INIT_OBJS} ${OBJS} ${LIBS}
 

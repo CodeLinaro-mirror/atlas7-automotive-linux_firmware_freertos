@@ -14,12 +14,12 @@
 	.align 1
 	.type Reset_Handler, %function
 
+#ifdef __PIC_ENABLE__
 	.equ PM_ARG_BOOT_ENTRY, 0x17E0FFC0
+#endif
+
 .extern memset
 .extern memcpy
-.extern vRelocateVectorTable
-.extern vRelocateGlobalOffsetTable
-.extern vRelocateDataRel
 .extern vEnableIcache
 .extern Main
 
@@ -29,10 +29,6 @@ Reset_Handler:
 
 	# Dectect PIC execute address
 	adr r9, Reset_Handler
-
-	# save context for wake up
-	ldr r0, =PM_ARG_BOOT_ENTRY
-	str r9, [r0]
 
 	# Set SP to temporary stack
 	ldr sp, =_stack_top_addr_temp
@@ -53,6 +49,30 @@ Reset_Handler:
 	ldr r3, =_m3_stack_size
 	sub r2, r2, r3
 	blx memset
+
+	# Copy data section to memory
+	ldr r0, =_data
+	ldr r1, =_data_load_offset
+	add r1,	r1, r9
+	ldr r2, =_data_size
+	blx memcpy
+
+	# Copy retain section to retain memory
+	ldr r0, =_retain
+	ldr r1, =_retain_load_offset
+	add r1,	r1, r9
+	ldr r2, =_retain_size
+	blx memcpy
+
+#ifdef __PIC_ENABLE__
+
+.extern vRelocateVectorTable
+.extern vRelocateGlobalOffsetTable
+.extern vRelocateDataRel
+
+	# save context for wake up
+	ldr r0, =PM_ARG_BOOT_ENTRY
+	str r9, [r0]
 
 	# Copy vector table to relocated address
 	ldr r0, =_m3_vector_table_addr
@@ -80,13 +100,6 @@ Reset_Handler:
 	ldr r2, =_gotbl_size
 	blx vRelocateGlobalOffsetTable
 
-	# Copy data section to memory
-	ldr r0, =_data
-	ldr r1, =_data_load_offset
-	add r1,	r1, r9
-	ldr r2, =_data_size
-	blx memcpy
-
 	# Copy data.rel section to memory
 	ldr r0, =_data_rel
 	ldr r1, =_data_rel_load_offset
@@ -100,15 +113,9 @@ Reset_Handler:
 	ldr r2, =_data_rel_size
 	blx vRelocateDataRel
 
-	# Copy retain section to retain memory
-	ldr r0, =_retain
-	ldr r1, =_retain_load_offset
-	add r1,	r1, r9
-	ldr r2, =_retain_size
-	blx memcpy
-
 	# Set Global offset table address to PIC register
 	ldr r9, =_m3_got_table_addr
+#endif
 
 	# Enable m3 icache
 	blx vEnableIcache

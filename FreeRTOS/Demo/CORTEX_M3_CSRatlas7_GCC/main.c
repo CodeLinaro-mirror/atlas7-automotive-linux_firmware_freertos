@@ -40,6 +40,7 @@
 #include "utils/test/canbus_demo_lib.h"
 #endif
 
+#ifdef __PIC_ENABLE__
 #define RELOCATE_FLAG	( 0xFC << 24 )
 #define RELOCATE_MASK	( 0xFF << 24 )
 void vRelocateVectorTable( UBaseType_t uxPicOffset, UBaseType_t *pxVtbl, UBaseType_t uxTblSzInBytes )
@@ -89,17 +90,22 @@ void vRelocateDataRel( UBaseType_t uxPicOffset, UBaseType_t *pxDataRel, UBaseTyp
 		}
 	}
 }
+#endif
 
-void check_and_boost_indep_mode(void)
+
+const static char *pcWakeSrcString[] = {
+	"Cold", "Warm", "CAN", "Watchdog"
+};
+static uint32_t uxWakeSrc, uxBootMode;
+void vCheckAndBoostIndepMode(void)
 {
-	u32 wake_src, boot_mode;
 
-	wake_src = pm_check_wakeup_source();
-	if( PM_WAKE_WARM_BOOT == wake_src || PM_WAKE_CAN == wake_src )
+	uxWakeSrc = pm_check_wakeup_source();
+	if( PM_WAKE_WARM_BOOT == uxWakeSrc || PM_WAKE_CAN == uxWakeSrc )
 		return;
 
-	boot_mode = pm_check_boot_mode();
-	if( PM_BOOT_INDEPENDENT == boot_mode )
+	uxBootMode = pm_check_boot_mode();
+	if( PM_BOOT_INDEPENDENT == uxBootMode )
 		vQspiBoost();
 }
 
@@ -159,10 +165,34 @@ void vApplicationMallocFailedHook( void )
 /*-----------------------------------------------------------*/
 extern unsigned int Vectors;
 /*-----------------------------------------------------------*/
+static void vClkcCheckCa7ReadyFlagsTimeOut(void)
+{
+	uint32_t uxCount = 1000;
+	while(SOC_REG(A7DA_CLKC_CLKC_SW_REG5) != BOOT_TEST_A7_READY)
+	{
+		if( uxCount-- == 0 )
+			break;
+		us_wait(100);
+	}
+}
+
+static void vHandshakeWithCa7( void )
+{
+	/* tell A7, M3 is ready */
+	clkc_set_m3_ready_flags();
+#if 1
+	/* Wait A7 ready */
+	vClkcCheckCa7ReadyFlagsTimeOut();
+#endif
+	/* clear flag register */
+	clkc_clr_m3_ready_flags();
+	clkc_clr_a7_ready_flags();
+}
+
 void prvSetupHardware( void )
 {
 	/* boost QSPI in independent mode */
-	check_and_boost_indep_mode();
+	vCheckAndBoostIndepMode();
 
 	/* IPC need this clk */
 	clkc_enable_audmscm_nocr();
@@ -253,24 +283,10 @@ static void vChangeCpuClock192Mhz(void)
 	}
 }
 
-void vHandshakeWithCa7( void )
-{
-	/* tell A7, M3 is ready */
-	clkc_set_m3_ready_flags();
-#if 1
-	/* Wait A7 ready */
-	clkc_check_a7_ready_flags();
-#endif
-	/* clear flag register */
-	clkc_clr_m3_ready_flags();
-	clkc_clr_a7_ready_flags();
-}
-
 extern unsigned int debugRecorderDataPtr;
 void Main(void)
 {
 	vHandshakeWithCa7();
-
 #if configINCLUDE_TRACE_RELATED_CLI_COMMANDS == 1
 	vTraceInitTraceData();
 #endif
@@ -281,7 +297,11 @@ void Main(void)
 	/* Setup the ports used by the demo and the clock. */
 	prvSetupHardware();
 
-	DebugMsg("FreeRTOS main entry\r\n");
+#ifdef __PIC_ENABLE__
+	DebugMsg("FreeRTOS-PIE main entry, %s boot, %s mode\r\n", pcWakeSrcString[uxWakeSrc], ( PM_BOOT_INDEPENDENT == uxBootMode ) ? "Independent" : "Dependent");
+#else
+	DebugMsg("FreeRTOS main entry, %s boot, %s mode\r\n", pcWakeSrcString[uxWakeSrc], ( PM_BOOT_INDEPENDENT == uxBootMode ) ? "Independent" : "Dependent");
+#endif
 
 	vTaskRemoteprocCreate();
 

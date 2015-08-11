@@ -36,9 +36,23 @@ INC_DIR=
 VPATH=
 OBJS=
 
+export SCRIPTS_DIR=${DIR_PROJECT}/scripts
+export PIC_ENABLE ?= no
+export STACK_SZ ?= 0x800
+export VECTOR_TBL_SZ ?= 0x300
+export GOT_TBL_SZ ?= 0x1000
+export DATA_BSS_SZ ?= 0x7000
+
 #
 # makedefs - Definitions common to all makefiles.
 #
+ifeq (${PIC_ENABLE}, yes)
+	export PIC_FLAGS=-fpie -pie \
+		-mno-pic-data-is-text-relative \
+		-mpic-register=r9 -msingle-pic-base -mlong-calls \
+		-D __PIC_ENABLE__
+endif
+
 include build/makedefs
 
 

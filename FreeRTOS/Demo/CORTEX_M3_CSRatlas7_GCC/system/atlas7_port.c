@@ -211,7 +211,9 @@ static void prvTaskExitError( void );
  */
 StackType_t *pxPortInitialiseStack( StackType_t *pxTopOfStack, TaskFunction_t pxCode, void *pvParameters )
 {
+#ifdef __PIC_ENABLE__
 	register volatile uint32_t *uxGotPtr asm ("r9");
+#endif
 
 	/* Simulate the stack frame as it would be created by a context switch
 	interrupt. */
@@ -223,10 +225,13 @@ StackType_t *pxPortInitialiseStack( StackType_t *pxTopOfStack, TaskFunction_t px
 	*pxTopOfStack = ( StackType_t ) portTASK_RETURN_ADDRESS;	/* LR */
 	pxTopOfStack -= 5;	/* R12, R3, R2 and R1. */
 	*pxTopOfStack = ( StackType_t ) pvParameters;	/* R0 */
+#ifdef __PIC_ENABLE__
 	pxTopOfStack -= 3;	/* R11, R10 and R9. */
 	*pxTopOfStack = ( StackType_t ) uxGotPtr;	/* Set GOT address to R9. */
 	pxTopOfStack -= 5;	/* R8, R7, R6, R5 and R4. */
-
+#else
+	pxTopOfStack -= 8;	/* R11, R10, R9, R8, R7, R6, R5 and R4. */
+#endif
 	return pxTopOfStack;
 }
 /*-----------------------------------------------------------*/

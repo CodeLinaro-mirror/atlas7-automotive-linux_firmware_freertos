@@ -1,0 +1,44 @@
+#!/bin/bash
+
+if [ $# -eq 1 ]
+then
+	LINK_FILE=$1
+else
+	echo "Please specify the linker file name!"
+	exit 1;
+fi
+
+if [ "$PIC_ENABLE" = "yes" ]
+then
+	export FLASH_ADDR=0xfc000000
+else
+
+	if [ "$M3_MODE" = "independent" ]
+	then
+		export FLASH_ADDR=0x18000218
+	else
+		export FLASH_ADDR=0x0fe00000
+	fi
+
+fi
+
+cat > expand << EOF
+echo 'cat <<END_OF_TEXT' >  temp.sh
+cat "\$1"                >> temp.sh
+echo 'END_OF_TEXT'       >> temp.sh
+bash temp.sh >> "\$2"
+rm temp.sh
+EOF
+
+echo "" > ${LINK_FILE}
+bash expand ${SCRIPTS_DIR}/header.lds ${LINK_FILE}
+echo "" >> ${LINK_FILE}
+
+if [ "$PIC_ENABLE" = "yes" ]
+then
+	bash expand ${SCRIPTS_DIR}/pic.lds ${LINK_FILE}
+else
+	bash expand ${SCRIPTS_DIR}/nopic.lds ${LINK_FILE}
+fi
+
+rm expand

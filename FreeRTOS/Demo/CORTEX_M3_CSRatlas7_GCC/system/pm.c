@@ -247,10 +247,16 @@ void __on_retain m3_sw_power_off(void)
 
 void __on_retain wake_up_entry(void)
 {
+#ifdef __PIC_ENABLE__
 	asm volatile(
 		"ldr sp, =_stack_top_addr \n\t"
-		"ldr r9, =_m3_got_table_addr\n\t"
+		"ldr r9, =_m3_got_table_addr \n\t"
 	);
+#else
+	asm volatile(
+		"ldr sp, =_stack_top_addr \n\t"
+	);
+#endif
 
 	u32 boot_mode;
 	u32 wakeup_src;
@@ -324,6 +330,13 @@ void __on_retain goto_power_saving_mode(int pm_level)
 
 	xCanSuspend( CAN_PORT0, &Filter, 0 );
 #endif
+
+#ifndef __PIC_ENABLE__
+	/* save context for wake up */
+	extern unsigned long _m3_rom_start_addr;
+	MEM(PM_ARG_BOOT_ENTRY) = (ulong)&_m3_rom_start_addr;
+#endif
+
 	if (pm_level == PM_DEEP_SLEEP || pm_level == PM_DEEP_SLEEP_M3) {
 		/* make ddr enter self-reflesh */
 		clkc_set_ddrm_idle();

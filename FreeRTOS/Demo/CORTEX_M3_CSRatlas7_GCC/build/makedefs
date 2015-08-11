@@ -55,7 +55,7 @@ CC=${CROSS_COMPILE}gcc
 
 #
 # The flags passed to the assembler.
-AFLAGS=-mthumb -fpie -pie -mno-pic-data-is-text-relative -mpic-register=r9 -msingle-pic-base -mlong-calls \
+AFLAGS=-mthumb ${PIC_FLAGS} \
        -mcpu=cortex-m3 \
        -MD             \
        -U__VFP_FP__    \
@@ -65,7 +65,7 @@ AFLAGS=-mthumb -fpie -pie -mno-pic-data-is-text-relative -mpic-register=r9 -msin
 #
 # The flags passed to the compiler.
 #
-CFLAGS=-mthumb -fpie -pie -mno-pic-data-is-text-relative -mpic-register=r9 -msingle-pic-base -mlong-calls \
+CFLAGS=-mthumb ${PIC_FLAGS} \
        -mcpu=cortex-m3 \
        -nostdlib       \
        -O2             \
