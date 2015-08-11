@@ -40,22 +40,55 @@
 #define A7DA_UART_RX_DMA_CNTR		(_UART_REG_BASE + 0x0144)
 #define A7DA_UART_SWH_DMA_IO		(_UART_REG_BASE + 0x0148)
 
-/* Definition of UART BITs */
-#define UART_TX_IO_MODE		0x1
-#define UART_RX_IO_MODE		0x1
-#define UART_RX_EN		0x1
-#define UART_TX_EN		0x2
-#define UART_TXFIFO_RESET	0x1
-#define UART_TXFIFO_START	0x2
-#define UART_RXFIFO_RESET	0x1
-#define UART_RXFIFO_START	0x2
-#define UART_RXFIFO_EMPTY	0x100
-#define UART_TXFIFO_EMPTY	0x40
-#define UART_TXFIFO_FULL	0x20
-#define UART_RXFIFO_FULL	0x20
+/* BITs of UART TX DMA I/O MODE Register */
+#define UART_TX_IO_MODE		BIT0
 
-#define UART_INT_MASK_ALL	0xFFFF
-#define UART_FIFO_FULL		0x20
+/* BITs of UART RX DMA I/O MODE Register */
+#define UART_RX_IO_MODE		BIT0
+
+/* BITs of UART Transmit/Receive Enable Register */
+#define UART_RX_EN		BIT0
+#define UART_TX_EN		BIT1
+
+/* BITs of UART TX FIFO Operation Register */
+#define UART_TXFIFO_RESET	BIT0
+#define UART_TXFIFO_START	BIT1
+
+/* BITs of UART#0,2,3,4,5,6 TX FIFO Control register */
+#define UART_TXFIFO_THD		BIT6
+
+/* BITs of UART#1 TX FIFO Control register */
+#define UART1_TXFIFO_THD	BIT4
+
+/* UART#0,2,3,4,5,6 TX FIFO Status Register */
+#define UART_TXFIFO_LEVEL	BIT6
+#define UART_TXFIFO_FULL	BIT7
+#define UART_TXFIFO_EMPTY	BIT8
+
+/* UART#1 TX FIFO Status Register */
+#define UART1_TXFIFO_LEVEL	BIT4
+#define UART1_TXFIFO_FULL	BIT5
+#define UART1_TXFIFO_EMPTY	BIT6
+
+/* BITs of UART RX FIFO Operation Register */
+#define UART_RXFIFO_RESET	BIT0
+#define UART_RXFIFO_START	BIT1
+
+/* BITs of UART#0,2,3,4,5,6 RX FIFO Control register */
+#define UART_RXFIFO_THD		BIT6
+
+/* BITs of UART#1 RX FIFO Control register */
+#define UART1_RXFIFO_THD	BIT4
+
+/* UART#0,2,3,4,5,6 RX FIFO Status Register */
+#define UART_RXFIFO_LEVEL	BIT6
+#define UART_RXFIFO_FULL	BIT7
+#define UART_RXFIFO_EMPTY	BIT8
+
+/* UART#1 RX FIFO Status Register */
+#define UART1_RXFIFO_LEVEL	BIT4
+#define UART1_RXFIFO_FULL	BIT5
+#define UART1_RXFIFO_EMPTY	BIT6
 
 /* Definitions of UART interrupt enable bits */
 #define UART_RX_DONE_INT_EN_SET		BIT0
@@ -72,6 +105,7 @@
 #define UART_RXD_BREAK_INT_EN_SET	BIT11
 
 /* Definitions of UART interrupt status bits */
+#define UART_INT_MASK_ALL		0xFFFF
 #define UART_INT_RX_DONE		BIT0
 #define UART_INT_TX_DONE		BIT1
 #define UART_INT_RX_OFLOW		BIT2

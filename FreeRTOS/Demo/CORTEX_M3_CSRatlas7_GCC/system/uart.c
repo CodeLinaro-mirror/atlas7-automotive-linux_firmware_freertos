@@ -56,6 +56,22 @@ typedef struct UART_ADD_REGISTERS
 	uint32_t uxSwhDmaIo;
 } xUartAddRegisters;
 
+/* BITs of UART#0,2,3,4,5,6 FIFO Control register */
+#define UART_FIFO_THD_MAX_BIT	BIT6
+
+/* BITs of UART#1 FIFO Control register */
+#define UART1_FIFO_THD_MAX_BIT	BIT4
+
+/* UART#0,2,3,4,5,6 TX FIFO Status Register */
+#define UART_TXFIFO_MAX_BIT	BIT6
+#define UART_TXFIFO_FULL	BIT7
+#define UART_TXFIFO_EMPTY	BIT8
+
+/* UART#1 TX FIFO Status Register */
+#define UART1_TXFIFO_MAX_BIT	BIT4
+#define UART1_TXFIFO_FULL	BIT5
+#define UART1_TXFIFO_EMPTY	BIT6
+
 typedef struct UART_DEVICE
 {
 	uint8_t ucPort;
@@ -68,6 +84,8 @@ typedef struct UART_DEVICE
 	SemaphoreHandle_t xTxLock;
 	SemaphoreHandle_t xRxReady;
 	SemaphoreHandle_t xTxReady;
+	uint32_t uxTxFifoFull;
+	uint32_t uxRxFifoEmpty;
 	volatile xUartRegisters xRegisters;
 	volatile xUartAddRegisters xAddRegisters;
 } xUartDevice;
@@ -174,6 +192,17 @@ uint32_t uxUartDeviceHwInitialize( xUartDevice *pxUartDevice )
 
 		/* enable uart pin mux */
 		ioc_enable_uart_mux();
+	}
+
+	if ( pxUartDevice->ucPort == UART1 )
+	{
+		pxUartDevice->uxTxFifoFull = UART1_TXFIFO_FULL;
+		pxUartDevice->uxRxFifoEmpty = UART1_RXFIFO_EMPTY;
+	}
+	else
+	{
+		pxUartDevice->uxTxFifoFull = UART_TXFIFO_FULL;
+		pxUartDevice->uxRxFifoEmpty = UART_RXFIFO_EMPTY;
 	}
 
 	SOC_REG( pxUartDevice->xRegisters.uxDivisor ) = CalBaudRate( pxUartDevice->uxBaudRate, pxUartDevice->uxIoClk );
@@ -364,7 +393,8 @@ void vUartDeviceReHwInitialize( uint8_t ucPort )
 
 static void vUartWriteByte( xUartDevice *pxUartDevice, uint8_t ucData )
 {
-	while ( SOC_REG( pxUartDevice->xRegisters.uxTxFifoStatus ) & UART_TXFIFO_FULL ) {
+	while ( SOC_REG( pxUartDevice->xRegisters.uxTxFifoStatus ) & pxUartDevice->uxTxFifoFull )
+	{
 		us_wait(100);
 	}
 
@@ -375,7 +405,7 @@ static uint8_t ucUartReadByte( xUartDevice *pxUartDevice )
 {
 	uint8_t ucData = 0;
 
-	while ( SOC_REG( pxUartDevice->xRegisters.uxRxFifoStatus ) & UART_RXFIFO_EMPTY )
+	while ( SOC_REG( pxUartDevice->xRegisters.uxRxFifoStatus ) & pxUartDevice->uxRxFifoEmpty )
 	{
 		if ( pxUartDevice->ucMode == UART_MODE_INTR )
 		{
