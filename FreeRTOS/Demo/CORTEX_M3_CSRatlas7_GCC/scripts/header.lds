@@ -39,9 +39,6 @@ REGION_ALIAS("REGION_SPRAM", SPRAM);
  */
 REGION_ALIAS("REGION_RETAIN", RETAIN);
 
-_m3_trace_mem_addr = ORIGIN(TRACEM);
-_m3_trace_mem_size = LENGTH(TRACEM);
-
 _m3_rom_start_addr = ORIGIN(FLASH);
 _m3_rom_size = LENGTH(FLASH);
 
