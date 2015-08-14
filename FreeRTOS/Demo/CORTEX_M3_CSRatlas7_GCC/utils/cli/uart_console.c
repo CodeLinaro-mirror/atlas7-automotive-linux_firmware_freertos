@@ -101,7 +101,8 @@ static void prvUARTCommandConsoleTask( void *pvParameters );
 /* Const messages output by the command console. */
 static const char * const pcWelcomeMessage = "FreeRTOS command server.\r\nType Help to view a list of registered commands.\r\n\r\n>";
 static const char * const pcEndOfOutputMessage = "\r\n[Press ENTER to execute the previous command again]\r\n>";
-static const char * const pcNewLine = "\r\n";
+static const char * const pcTopLine = "> ";
+
 
 void vSerialPutString(const signed char * const pcString, unsigned short usStringLength )
 {
@@ -164,7 +165,7 @@ static void prvUARTCommandConsoleTask( void *pvParameters )
 		if( cRxedChar == '\n' || cRxedChar == '\r' )
 		{
 			/* Just to space the output from the input. */
-			vSerialPutString(( const signed char * ) pcNewLine, strlen( ( char * ) pcNewLine ) );
+			vSerialPutString(( const signed char * ) pcTopLine, strlen( ( char * ) pcTopLine ) );
 			#if 0
 			/* See if the command is empty, indicating that the last command is
 			to be executed again. */
@@ -181,6 +182,7 @@ static void prvUARTCommandConsoleTask( void *pvParameters )
 			one string. */
 			do
 			{
+				memset( pcOutputString, 0x00, strlen( ( char * ) pcOutputString ) );
 				/* Get the next output string from the command interpreter. */
 				xReturned = FreeRTOS_CLIProcessCommand( cInputString, pcOutputString, configCOMMAND_INT_MAX_OUTPUT_SIZE );
 
@@ -196,7 +198,8 @@ static void prvUARTCommandConsoleTask( void *pvParameters )
 			strcpy( ( char * ) cLastInputString, ( char * ) cInputString );
 			cInputIndex = 0;
 			memset( cInputString, 0x00, cmdMAX_INPUT_SIZE );
-			vSerialPutString(( const signed char * ) pcEndOfOutputMessage, strlen( ( char * ) pcEndOfOutputMessage ) );
+			vSerialPutString(( const signed char * ) pcTopLine, strlen( ( char * ) pcTopLine ) );
+			/*vSerialPutString(( const signed char * ) pcEndOfOutputMessage, strlen( ( char * ) pcEndOfOutputMessage ) );*/
 		}
 		else
 		{
