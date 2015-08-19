@@ -1,9 +1,37 @@
-/******************************************************************************
+/*
  * canbus.h - Driver for Atlas7 CANBUS
  *
- * Copyright Cambridge Silicon Radio Limited 2015.
+ * Copyright (c) 2015-2016, The Linux Foundation. All rights reserved.
  *
- ******************************************************************************/
+ * Redistribution and use in source and binary forms, with or without
+ * modification, are permitted provided that the following conditions are
+ * met:
+ *
+ *    * Redistributions of source code must retain the above copyright
+ *      notice, this list of conditions and the following disclaimer.
+ *
+ *    * Redistributions in binary form must reproduce the above
+ *      copyright notice, this list of conditions and the following
+ *      disclaimer in the documentation and/or other materials provided
+ *      with the distribution.
+ *
+ *    * Neither the name of The Linux Foundation nor the names of its
+ *      contributors may be used to endorse or promote products derived
+ *      from this software without specific prior written permission.
+ *
+ * THIS SOFTWARE IS PROVIDED "AS IS" AND ANY EXPRESS OR IMPLIED
+ * WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF
+ * MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NON-INFRINGEMENT
+ * ARE DISCLAIMED.  IN NO EVENT SHALL THE COPYRIGHT OWNER OR CONTRIBUTORS
+ * BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR
+ * CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF
+ * SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR
+ * BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY,
+ * WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE
+ * OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN
+ * IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+ */
+
 #include "FreeRTOS.h"
 #include "task.h"
 #include "queue.h"
@@ -66,6 +94,14 @@ void INT_CBUS1_Handler( void )
 	prvCanbusISR( CAN_PORT1 );
 }
 
+static UINT32 uxCanDataAlign(UINT32 value, UINT32 len, UINT32 uxLittleEnd )
+{
+	if( false == uxLittleEnd )
+		return value >> 8 * ( 4 - len );
+	else
+		return value & ( 0xffffffff >> 8 * ( 4 - len ) );
+}
+
 extern int virtio_can_send_frame( u32 chn, void *data, bool wait );
 static void prvCanRxHandle( PCAN_HANDLE pxCanHandle )
 {
@@ -91,8 +127,15 @@ static void prvCanRxHandle( PCAN_HANDLE pxCanHandle )
 				xMsg.rtr = pxCanHandle->CanMod3Msg.rtr;
 				xMsg.dlc = pxCanHandle->CanMod3Msg.dlc;
 				xMsg.id  = CANmod3_GetID( &pxCanHandle->CanMod3Msg );
-				xMsg.dataHigh = pxCanHandle->CanMod3Msg.dataHigh;
-				xMsg.dataLow  = pxCanHandle->CanMod3Msg.dataLow;
+				xMsg.dataHigh = uxCanDataAlign( pxCanHandle->CanMod3Msg.dataHigh,
+							xMsg.dlc >= 4 ? 4 : 4 - xMsg.dlc,
+							pxCanHandle->CanMod3Instance.hw_reg->Config.endian );
+				if( xMsg.dlc > 4 )
+					xMsg.dataLow = uxCanDataAlign( pxCanHandle->CanMod3Msg.dataLow,
+							xMsg.dlc == 8 ? 4 : 8 - xMsg.dlc,
+							pxCanHandle->CanMod3Instance.hw_reg->Config.endian );
+				else
+					xMsg.dataLow  = 0;
 
 				virtio_can_send_frame( ucNum, &xMsg, true );
 				if( pxCanHandle->xRxChannels[ ucNum ] != NULL )
@@ -702,7 +745,7 @@ INT32 xCanSend( UINT8 ucPort, PCAN_MSGOBJECT pxMsg, UINT8 ucN, UINT32 uxBsst ) /
 	xMod3Msg.ide = pxMsg->ide;
 	xMod3Msg.rtr = pxMsg->rtr;
 
-	/* basic can */
+	/* full can */
 	if( ucN < CANmod3_TX_MAILBOX - pxCanHandle->CanMod3Instance.basic_can_tx_mb)
 	{
 		if( CANmod3_OK != ( cRetv = CANmod3_TxMaiboxNReady( &pxCanHandle->CanMod3Instance, ucN ) ) )
@@ -711,7 +754,7 @@ INT32 xCanSend( UINT8 ucPort, PCAN_MSGOBJECT pxMsg, UINT8 ucN, UINT32 uxBsst ) /
 		if( CANmod3_OK != ( cRetv = CANmod3_SendMessageN( &pxCanHandle->CanMod3Instance, ucN, uxBsst, &xMod3Msg ) ) )
 			return cRetv;
 	}
-	else	/* full can */
+	else	/* basic can */
 	{
 		if( CANmod3_OK != ( cRetv = CANmod3_SendMessageReady( &pxCanHandle->CanMod3Instance ) ) )
 			return cRetv;

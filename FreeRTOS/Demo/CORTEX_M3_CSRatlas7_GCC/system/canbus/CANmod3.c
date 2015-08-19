@@ -840,9 +840,6 @@ UINT8 CANmod3_GetMessageN(canmod3_instance_t* this_can, UINT8 n, PCANmod3_MSGOBJ
 		pMsg->dataLow = this_can->hw_reg->RxMsg[n].dataLow;		// Copy 4 of the data bytes
 		pMsg->dataHigh = this_can->hw_reg->RxMsg[n].dataHigh;		// Copy the other 4 data bytes.
 		pMsg->l = this_can->hw_reg->RxMsg[n].rxb.l;			// Get DLC, IDE and RTR and time stamp.
-//		DebugMsg("rx message id is 0x%x\r\n", pMsg->id);
-//		DebugMsg("rx message id is 0x%x\r\n", this_can->hw_reg->RxMsg[n].id);
-//		DebugMsg("rx message data is 0x%x, 0x%x\r\n", pMsg->dataLow, pMsg->dataHigh);
 
 		this_can->hw_reg->RxMsg[n].rxb.msgAv = 1;       // Ack that it's been removed from the FIFO
 		return(CANmod3_VALID_MSG);   // And let app know there is a message.
