@@ -1,10 +1,37 @@
-/******************************************************************************
+/*
  * qspi.c - Driver for Atlas7 QSPI
  *
- * Copyright Cambridge Silicon Radio Limited 2015.
+ * Copyright (c) 2015-2016, The Linux Foundation. All rights reserved.
  *
- ******************************************************************************/
- /* FreeRTOS includes. */
+ * Redistribution and use in source and binary forms, with or without
+ * modification, are permitted provided that the following conditions are
+ * met:
+ *
+ *    * Redistributions of source code must retain the above copyright
+ *      notice, this list of conditions and the following disclaimer.
+ *
+ *    * Redistributions in binary form must reproduce the above
+ *      copyright notice, this list of conditions and the following
+ *      disclaimer in the documentation and/or other materials provided
+ *      with the distribution.
+ *
+ *    * Neither the name of The Linux Foundation nor the names of its
+ *      contributors may be used to endorse or promote products derived
+ *      from this software without specific prior written permission.
+ *
+ * THIS SOFTWARE IS PROVIDED "AS IS" AND ANY EXPRESS OR IMPLIED
+ * WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF
+ * MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NON-INFRINGEMENT
+ * ARE DISCLAIMED.  IN NO EVENT SHALL THE COPYRIGHT OWNER OR CONTRIBUTORS
+ * BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR
+ * CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF
+ * SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR
+ * BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY,
+ * WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE
+ * OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN
+ * IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+ */
+
 #include "FreeRTOS.h"
 
 #include "ctypes.h"
@@ -51,6 +78,7 @@ struct nor_flash_info {
 
 static void prvQspiNorMacronixQuadEnable( void );
 static void prvQspiNorSpansionQuadEnable( void );
+static void prvQspiNorWinbondQuadEnable( void );
 
 struct nor_flash_info flash_types[] = {
 	/* default */
@@ -66,6 +94,8 @@ struct nor_flash_info flash_types[] = {
 	{ "s25fl164K", 0x014017, 0, 4, 4, 4,
 		( void * )prvQspiNorSpansionQuadEnable },
 
+	{ "w25q80bv", 0xef4014, 0, 4, 4, 4,
+		( void * )prvQspiNorWinbondQuadEnable },
 	/* Sentinel */
 	{},
 };
@@ -195,6 +225,21 @@ static void __on_retain prvQspiNorSpansionQuadEnable( void )
 	prvQspiCustomOut( SPINOR_OP_WREN, 0, 0 );
 
 	ucVal[1] |= ATLAS7_QSPI_SPANSION_QUAD_EN_BIT;
+	prvQspiCustomOut( SPINOR_OP_WRSR, ucVal, 2 );
+}
+
+#define ATLAS7_QSPI_WINBOND_QUAD_EN_BIT        (0x1<<1)
+static void __on_retain prvQspiNorWinbondQuadEnable( void )
+{
+	UINT8 ucVal[2];
+
+	prvQspiCustomIn( SPINOR_OP_RDSR, &ucVal[0], 1 );
+
+	prvQspiCustomIn( SPINOR_OP_RDSR2, &ucVal[1], 1 );
+
+	prvQspiCustomOut( SPINOR_OP_WREN, 0, 0 );
+
+	ucVal[1] |= ATLAS7_QSPI_WINBOND_QUAD_EN_BIT;
 	prvQspiCustomOut( SPINOR_OP_WRSR, ucVal, 2 );
 }
 
