@@ -107,6 +107,7 @@ static void prvCanRxHandle( PCAN_HANDLE pxCanHandle )
 {
 	UINT32 uxCanRxStatus;
 	UINT8 ucNum;
+	CANmod3_MSGOBJECT       xCanMod3Msg;
 
 	uxCanRxStatus = CANmod3_GetRxBufferStatus( &pxCanHandle->CanMod3Instance );
 	DebugZone( ZONE_CAN_DEBUG, "CAN rx uxCanRxStatus is 0x%x!\r\n", uxCanRxStatus );
@@ -115,23 +116,19 @@ static void prvCanRxHandle( PCAN_HANDLE pxCanHandle )
 	{
 		if( uxCanRxStatus & ( 0x1 << ucNum ) )
 		{
-			pxCanHandle->CanMod3Msg.l = 0;
-			pxCanHandle->CanMod3Msg.id = 0;
-			pxCanHandle->CanMod3Msg.dataHigh = 0;
-			pxCanHandle->CanMod3Msg.dataLow = 0;
-			if( CANmod3_VALID_MSG == CANmod3_GetMessageN( &pxCanHandle->CanMod3Instance, ucNum, &pxCanHandle->CanMod3Msg ) )
+			if( CANmod3_VALID_MSG == CANmod3_GetMessageN( &pxCanHandle->CanMod3Instance, ucNum, &xCanMod3Msg ) )
 			{
 				CAN_MSGOBJECT xMsg;
 
-				xMsg.ide = pxCanHandle->CanMod3Msg.ide;
-				xMsg.rtr = pxCanHandle->CanMod3Msg.rtr;
-				xMsg.dlc = pxCanHandle->CanMod3Msg.dlc;
-				xMsg.id  = CANmod3_GetID( &pxCanHandle->CanMod3Msg );
-				xMsg.dataHigh = uxCanDataAlign( pxCanHandle->CanMod3Msg.dataHigh,
+				xMsg.ide = xCanMod3Msg.ide;
+				xMsg.rtr = xCanMod3Msg.rtr;
+				xMsg.dlc = xCanMod3Msg.dlc;
+				xMsg.id  = CANmod3_GetID( &xCanMod3Msg );
+				xMsg.dataHigh = uxCanDataAlign( xCanMod3Msg.dataHigh,
 							xMsg.dlc >= 4 ? 4 : 4 - xMsg.dlc,
 							pxCanHandle->CanMod3Instance.hw_reg->Config.endian );
 				if( xMsg.dlc > 4 )
-					xMsg.dataLow = uxCanDataAlign( pxCanHandle->CanMod3Msg.dataLow,
+					xMsg.dataLow = uxCanDataAlign( xCanMod3Msg.dataLow,
 							xMsg.dlc == 8 ? 4 : 8 - xMsg.dlc,
 							pxCanHandle->CanMod3Instance.hw_reg->Config.endian );
 				else
