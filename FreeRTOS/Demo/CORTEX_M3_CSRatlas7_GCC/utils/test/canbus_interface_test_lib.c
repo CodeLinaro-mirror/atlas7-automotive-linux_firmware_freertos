@@ -1,10 +1,37 @@
-/******************************************************************************
+/*
  * canbus_interface_test_lib.c - Library for CANBUS interface validation test
  *
- * Copyright Cambridge Silicon Radio Limited 2015.
+ * Copyright (c) 2015-2016, The Linux Foundation. All rights reserved.
  *
- ******************************************************************************/
-/* Scheduler include files. */
+ * Redistribution and use in source and binary forms, with or without
+ * modification, are permitted provided that the following conditions are
+ * met:
+ *
+ *    * Redistributions of source code must retain the above copyright
+ *      notice, this list of conditions and the following disclaimer.
+ *
+ *    * Redistributions in binary form must reproduce the above
+ *      copyright notice, this list of conditions and the following
+ *      disclaimer in the documentation and/or other materials provided
+ *      with the distribution.
+ *
+ *    * Neither the name of The Linux Foundation nor the names of its
+ *      contributors may be used to endorse or promote products derived
+ *      from this software without specific prior written permission.
+ *
+ * THIS SOFTWARE IS PROVIDED "AS IS" AND ANY EXPRESS OR IMPLIED
+ * WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF
+ * MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NON-INFRINGEMENT
+ * ARE DISCLAIMED.  IN NO EVENT SHALL THE COPYRIGHT OWNER OR CONTRIBUTORS
+ * BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR
+ * CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF
+ * SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR
+ * BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY,
+ * WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE
+ * OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN
+ * IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+ */
+
 #include "FreeRTOS.h"
 #include "task.h"
 #include "queue.h"
@@ -19,23 +46,15 @@
 #include "canbus_interface_test_lib.h"
 #include "canbus_test_lib.h"
 
-static xQueueHandle g_QueueRobust;
 static xQueueHandle g_QueueArb;
 
 static xTaskHandle s_xCan0ReceiveTask = NULL;
 static xTaskHandle s_xCan1ReceiveTask = NULL;
-static xTaskHandle s_xCan0RobusSendTask = NULL;
-static xTaskHandle s_xCan0RobusReceiveTask = NULL;
-static xTaskHandle s_xCan1RobusSendTask = NULL;
-static xTaskHandle s_xCan1RobusReceiveTask = NULL;
 static xTaskHandle s_xCan0RetransSendTask = NULL;
 static xTaskHandle s_xCan0RetransReceiveTask = NULL;
 static xTaskHandle s_xCan1RetransSendTask = NULL;
 static xTaskHandle s_xCan1RetransReceiveTask = NULL;
 static xTaskHandle s_xCanArbTask = NULL;
-
-static UINT32 s_xRobusErrNum = 0;
-static UINT32 s_xRobusTestNum = 0;
 
 #define CAN_NORMAL_LOW_ARB		0x3ff
 #define CAN_EXT_LOW_ARB			0x1fffffff
@@ -161,138 +180,6 @@ void vCanbusInterfaceArbStart( UINT32 uxCycle, UINT32 uxExtId )
 }
 
 /*
- * robus test
- */
-static void prvCanbusInterfaceRobustSendFunction( void* pvPort )
-{
-	portTickType xLastWakeTime = xTaskGetTickCount();
-	CAN_MSGOBJECT xPacket;
-	UINT32 uxRet;
-	UINT32 uxMode = 0;
-	UINT32 uxRecData = 0;
-	UINT32 uxPort = ( UINT32 )pvPort;
-
-	xPacket.ide = 1;
-	xPacket.rtr = 0;
-	xPacket.id =  CAN_ID_FOR_ROBUS_TEST;
-	xPacket.dlc = 8;
-	xPacket.dataHigh = 0;
-	xPacket.dataLow = 0;
-
-	for( ;; )
-	{
-		xQueueReceive( g_QueueRobust, &uxRecData, portMAX_DELAY );
-		s_xRobusTestNum++;
-		do
-		{
-			vTaskDelayUntil( &xLastWakeTime, 1 );
-			uxRet = xCanSend( uxPort, &xPacket, CAN_ROBUS_TEST_BUF_NUM, CAN_SEND_NORMAL );
-			if ( CANmod3_OK != uxRet )
-				DebugMsg( "send failed, uxRet is 0x%x \r\n", uxRet );
-
-			if (xPacket.dataHigh == 0xffffffff)
-				uxMode = 1;
-
-			if (0 == uxMode )
-			{
-				xPacket.dataHigh += 0x01010101;
-				xPacket.dataLow += 0x01010101;
-			}
-			else
-			{
-				xPacket.dataHigh -= 0x01010101;
-				xPacket.dataLow -= 0x01010101;
-			}
-		}while(xPacket.dataLow != 0 );
-		DebugMsg( "===================== \r\n" );
-		DebugMsg( "the (%d) test done, failed number is %d \r\n", s_xRobusTestNum, s_xRobusErrNum );
-		s_xRobusTestNum = 0;
-	}
-}
-
-static CAN_MSGOBJECT s_xRobusTmpPacket;
-static void prvCanbusInterfaceRobustReceiveFunction( void* pvPort )
-{
-	CAN_MSGOBJECT xRxPacket;
-	CAN_FILTEROBJECT xFilter;
-	UINT32 uxPort = ( UINT32 )pvPort;
-
-	xFilter.amr.l = 0x6;
-	xFilter.acr.l = 0;
-	xFilter.acr.normal_id = CAN_ID_FOR_ROBUS_TEST >> 18;
-	xFilter.acr.ext_id = CAN_ID_FOR_ROBUS_TEST & 0x3ffff;
-
-	xFilter.amcr_d.mask = 0xffff;
-	xFilter.amcr_d.code = 0;
-
-	xQueueHandle queue = xCanReceiveQueueCreate( uxPort, &xFilter, CAN_ROBUS_TEST_BUF_NUM, 32 );
-	if(queue == NULL)
-	{
-		DebugMsg( "robus test create queue failed.\r\n" );
-		while( 1 );
-	}
-	xCanStopReceiveQueue( uxPort, CAN_ROBUS_TEST_BUF_NUM );
-	for( ;; )
-	{
-		xQueueReceive(queue, &xRxPacket, portMAX_DELAY );
-		DebugMsg( "robus test can(%d) receive id(0x%x), dlc(%d), data is 0x%x, 0x%x\r\n",
-			uxPort,
-			xRxPacket.id, xRxPacket.dlc, xRxPacket.dataHigh, xRxPacket.dataLow );
-
-		if( xRxPacket.dataHigh > s_xRobusTmpPacket.dataHigh )
-		{
-			if( xRxPacket.dataHigh - s_xRobusTmpPacket.dataHigh != 0x01010101 ||
-				xRxPacket.dataLow - s_xRobusTmpPacket.dataLow != 0x01010101 )
-				s_xRobusErrNum++;
-		}
-		else if( xRxPacket.dataHigh < s_xRobusTmpPacket.dataHigh )
-		{
-			if( s_xRobusTmpPacket.dataHigh - xRxPacket.dataHigh != 0x01010101 ||
-				s_xRobusTmpPacket.dataLow - xRxPacket.dataLow != 0x01010101 )
-				s_xRobusErrNum++;
-		}
-		s_xRobusTmpPacket = xRxPacket;
-	}
-}
-
-void vCanbusInterfaceRobusStart( UINT32 uxPort, UINT32 uxCycle )
-{
-	UINT32 uxN;
-	UINT32 uxSendData = 1;
-	CAN_FILTEROBJECT xFilter;
-
-	xFilter.amr.l = 0x6;
-	xFilter.acr.l = 0;
-	xFilter.acr.normal_id = CAN_ID_FOR_ROBUS_TEST >> 18;
-	xFilter.acr.ext_id = CAN_ID_FOR_ROBUS_TEST & 0x3ffff;
-
-	xFilter.amcr_d.mask = 0xffff;
-	xFilter.amcr_d.code = 0;
-
-	DebugMsg( "vCanbusInterfaceRobusStart send uxPort is %d, uxCycles is %d\r\n", uxPort, uxCycle );
-
-	if( ( uxPort == CAN_PORT0 ) && ( NULL == s_xCan0RobusSendTask ) )
-	{
-		xCanReceiveQueueReConfig( CAN_PORT1, &xFilter, CAN_ROBUS_TEST_BUF_NUM );
-		xTaskCreate( prvCanbusInterfaceRobustSendFunction, 0, configMINIMAL_STACK_SIZE + 128,
-			( void * )CAN_PORT0, tskIDLE_PRIORITY + 1, &s_xCan0RobusSendTask );
-	}
-
-	if( ( uxPort == CAN_PORT1 ) && ( NULL == s_xCan1RobusSendTask ) )
-	{
-		xCanReceiveQueueReConfig( CAN_PORT0, &xFilter, CAN_ROBUS_TEST_BUF_NUM );
-		xTaskCreate( prvCanbusInterfaceRobustSendFunction, 0, configMINIMAL_STACK_SIZE + 128,
-			( void * )CAN_PORT1, tskIDLE_PRIORITY + 1, &s_xCan1RobusSendTask );
-	}
-
-	s_xRobusErrNum = 0;
-
-	for( uxN = 0; uxN < uxCycle; uxN++ )
-		xQueueSend( g_QueueRobust, &uxSendData, portMAX_DELAY );
-}
-
-
-/*
 * uxRetrans test
 */
 static void prvCanbusInterfaceRetransReceiverFunction( void* pvPort )
@@ -393,26 +280,6 @@ void vCanbusInterfaceTestEnd( UINT32 uxIndex, UINT32 uxPort )
 {
 	switch( uxIndex )
 	{
-		case CAN_TASK_INDEX_ROBUS:
-			if( ( CAN_PORT0 == uxPort ) && ( NULL != s_xCan0RobusSendTask ) )
-			{
-				vTaskDelete( s_xCan0RobusSendTask );
-				s_xCan0RobusSendTask = NULL;
-				xCanStopReceiveQueue( CAN_PORT1, CAN_ROBUS_TEST_BUF_NUM );
-			}
-			else if( NULL != s_xCan1RobusSendTask )
-			{
-				vTaskDelete( s_xCan1RobusSendTask );
-				s_xCan1RobusSendTask = NULL;
-				xCanStopReceiveQueue( CAN_PORT0, CAN_ROBUS_TEST_BUF_NUM );
-			}
-			s_xRobusTmpPacket.dataHigh = 0;
-			s_xRobusTmpPacket.dataLow = 0;
-			DebugMsg( "===================== \r\n" );
-			DebugMsg( "test done: test uxCycles is %d, failed number is %d \r\n",
-							s_xRobusTestNum, s_xRobusErrNum );
-			s_xRobusTestNum = 0;
-			break;
 		case CAN_TASK_INDEX_ROTRANS:
 			if( ( CAN_PORT0 == uxPort ) && ( NULL != s_xCan0RetransSendTask ) )
 			{
@@ -443,16 +310,6 @@ void vCanbusInterfaceTestEnd( UINT32 uxIndex, UINT32 uxPort )
 
 void vCanbusInterfaceTestStart( void )
 {
-	if( !g_QueueRobust )
-	{
-		g_QueueRobust = xQueueCreate( 4, sizeof( UINT32 ) );
-		if ( !g_QueueRobust )
-		{
-			DebugMsg( "ERR: xQueueCreate failed in canbus_hf_test_init!\r\n" );
-			return;
-		}
-	}
-
 	if( !g_QueueArb )
 	{
 		g_QueueArb = xQueueCreate( 4, sizeof( UINT32 ) );
@@ -467,10 +324,6 @@ void vCanbusInterfaceTestStart( void )
 		xTaskCreate( vCanbusReceiveFunction, 	0, configMINIMAL_STACK_SIZE + 128,
 			( void* )CAN_PORT0, tskIDLE_PRIORITY + 1 , &s_xCan0ReceiveTask );
 
-	if( !s_xCan0RobusReceiveTask )
-		xTaskCreate( prvCanbusInterfaceRobustReceiveFunction, 	0, configMINIMAL_STACK_SIZE + 128,
-			( void* )CAN_PORT0, tskIDLE_PRIORITY + 1 , &s_xCan0RobusReceiveTask );
-
 	if( !s_xCan0RetransReceiveTask )
 		xTaskCreate( prvCanbusInterfaceRetransReceiverFunction, 0, configMINIMAL_STACK_SIZE + 128,
 			( void* )CAN_PORT0, tskIDLE_PRIORITY + 1 , &s_xCan0RetransReceiveTask );
@@ -479,10 +332,6 @@ void vCanbusInterfaceTestStart( void )
 		xTaskCreate( vCanbusReceiveFunction, 	0, configMINIMAL_STACK_SIZE + 128,
 			( void* )CAN_PORT1, tskIDLE_PRIORITY + 1 , &s_xCan1ReceiveTask );
 
-	if( !s_xCan1RobusReceiveTask )
-		xTaskCreate( prvCanbusInterfaceRobustReceiveFunction, 0, configMINIMAL_STACK_SIZE + 128,
-			( void* )CAN_PORT1, tskIDLE_PRIORITY + 1 , &s_xCan1RobusReceiveTask );
-
 	if( !s_xCan1RetransReceiveTask )
 		xTaskCreate( prvCanbusInterfaceRetransReceiverFunction, 0, configMINIMAL_STACK_SIZE + 128,
 			( void* )CAN_PORT1, tskIDLE_PRIORITY + 1 , &s_xCan1RetransReceiveTask );
@@ -490,12 +339,6 @@ void vCanbusInterfaceTestStart( void )
 
 void vCanbusInterfaceTestStop( void )
 {
-	if( g_QueueRobust )
-	{
-		vQueueDelete( g_QueueRobust );
-		g_QueueRobust = NULL;
-	}
-
 	if( !g_QueueArb )
 	{
 		vQueueDelete( g_QueueArb );
@@ -511,30 +354,6 @@ void vCanbusInterfaceTestStop( void )
 	{
 		vTaskDelete( s_xCan1ReceiveTask );
 		s_xCan1ReceiveTask = NULL;
-	}
-
-	if ( s_xCan0RobusSendTask )
-	{
-		vTaskDelete( s_xCan0RobusSendTask );
-		s_xCan0RobusSendTask = NULL;
-	}
-
-	if ( s_xCan0RobusReceiveTask )
-	{
-		vTaskDelete( s_xCan0RobusReceiveTask );
-		s_xCan0RobusReceiveTask = NULL;
-	}
-
-	if ( s_xCan1RobusSendTask )
-	{
-		vTaskDelete( s_xCan1RobusSendTask );
-		s_xCan1RobusSendTask = NULL;
-	}
-
-	if( s_xCan1RobusReceiveTask )
-	{
-		vTaskDelete( s_xCan1RobusReceiveTask );
-		s_xCan1RobusReceiveTask = NULL;
 	}
 
 	if( s_xCan0RetransSendTask )
@@ -572,9 +391,4 @@ void vCanbusInterfaceTestStop( void )
 
 	xCanDeinit( CAN_PORT0 );
 	xCanDeinit( CAN_PORT1 );
-
-	s_xRobusErrNum = 0;
-
-	s_xRobusTestNum = 0;
 }
-
