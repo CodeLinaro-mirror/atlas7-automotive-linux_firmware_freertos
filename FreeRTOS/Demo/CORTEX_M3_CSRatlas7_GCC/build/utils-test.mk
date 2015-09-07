@@ -77,3 +77,10 @@ OBJS += ${COMPILER}/m3_clock_test.o
 # Objects for clock test
 CFLAGS+=-D CONFIG_ENABLE_GPIO_TEST
 OBJS += ${COMPILER}/gpio_test.o
+
+ifeq (${BENCHMARK_ENABLE}, yes)
+# Objects for dhrystone benchmark test
+CFLAGS+=-D CONFIG_BENCHMARK_TEST
+OBJS += ${COMPILER}/dhry_1.o
+OBJS += ${COMPILER}/dhry_2.o
+endif

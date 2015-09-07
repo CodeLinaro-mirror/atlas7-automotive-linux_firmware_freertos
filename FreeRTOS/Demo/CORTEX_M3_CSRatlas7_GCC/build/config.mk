@@ -38,6 +38,7 @@ OBJS=
 
 export SCRIPTS_DIR=${DIR_PROJECT}/scripts
 export PIC_ENABLE ?= no
+export BENCHMARK_ENABLE ?= no
 export STACK_SZ ?= 0x800
 export VECTOR_TBL_SZ ?= 0x300
 export GOT_TBL_SZ ?= 0x1000
@@ -51,6 +52,13 @@ ifeq (${PIC_ENABLE}, yes)
 		-mno-pic-data-is-text-relative \
 		-mpic-register=r9 -msingle-pic-base -mlong-calls \
 		-D __PIC_ENABLE__
+endif
+
+#
+# add compiler flags for benchmark.
+#
+ifeq (${BENCHMARK_ENABLE}, yes)
+	export BENCHMARK_FLAGS=-fno-inline
 endif
 
 include build/makedefs

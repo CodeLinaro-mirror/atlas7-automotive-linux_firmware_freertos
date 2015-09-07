@@ -68,7 +68,7 @@ AFLAGS=-mthumb ${PIC_FLAGS} \
 CFLAGS=-mthumb ${PIC_FLAGS} \
        -mcpu=cortex-m3 \
        -nostdlib       \
-       -O2             \
+       -O2 ${BENCHMARK_FLAGS} \
        -MD             \
        -U__VFP_FP__    \
        -Wall           \
