@@ -25,3 +25,4 @@ OBJS += ${COMPILER}/kas_keyhole.o
 OBJS += ${COMPILER}/tsadc.o
 OBJS += ${COMPILER}/cache.o
 OBJS += ${COMPILER}/gpt.o
+OBJS += ${COMPILER}/pinctrl.o
