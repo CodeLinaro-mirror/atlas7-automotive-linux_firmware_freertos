@@ -103,12 +103,6 @@ static const char * const pcWelcomeMessage = "FreeRTOS command server.\r\nType H
 static const char * const pcEndOfOutputMessage = "\r\n[Press ENTER to execute the previous command again]\r\n>";
 static const char * const pcTopLine = "> ";
 
-
-void vSerialPutString(const signed char * const pcString, unsigned short usStringLength )
-{
-    DebugMsg("%s", pcString);
-}
-
 signed portBASE_TYPE xSerialPutChar(signed char cOutChar, TickType_t xBlockTime )
 {
     DebugMsg("%c", cOutChar);
@@ -151,7 +145,7 @@ static void prvUARTCommandConsoleTask( void *pvParameters )
 	pcOutputString = ( char * )FreeRTOS_CLIGetOutputBuffer();
 
 	/* Send the welcome message. */
-	vSerialPutString(( const signed char * ) pcWelcomeMessage, strlen( ( char * ) pcWelcomeMessage ) );
+	xPrintf( pcWelcomeMessage );
 
 	for( ;; )
 	{
@@ -165,7 +159,7 @@ static void prvUARTCommandConsoleTask( void *pvParameters )
 		if( cRxedChar == '\n' || cRxedChar == '\r' )
 		{
 			/* Just to space the output from the input. */
-			vSerialPutString(( const signed char * ) pcTopLine, strlen( ( char * ) pcTopLine ) );
+			xPrintf( pcTopLine );
 			#if 0
 			/* See if the command is empty, indicating that the last command is
 			to be executed again. */
@@ -182,12 +176,12 @@ static void prvUARTCommandConsoleTask( void *pvParameters )
 			one string. */
 			do
 			{
-				memset( pcOutputString, 0x00, strlen( ( char * ) pcOutputString ) );
+				*pcOutputString = '\0';
 				/* Get the next output string from the command interpreter. */
 				xReturned = FreeRTOS_CLIProcessCommand( cInputString, pcOutputString, configCOMMAND_INT_MAX_OUTPUT_SIZE );
 
 				/* Write the generated string to the UART. */
-				vSerialPutString(( const signed char * ) pcOutputString, strlen( ( char * ) pcOutputString ) );
+				xPrintf( pcOutputString );
 
 			} while( xReturned != pdFALSE );
 
@@ -198,8 +192,8 @@ static void prvUARTCommandConsoleTask( void *pvParameters )
 			strcpy( ( char * ) cLastInputString, ( char * ) cInputString );
 			cInputIndex = 0;
 			memset( cInputString, 0x00, cmdMAX_INPUT_SIZE );
-			vSerialPutString(( const signed char * ) pcTopLine, strlen( ( char * ) pcTopLine ) );
-			/*vSerialPutString(( const signed char * ) pcEndOfOutputMessage, strlen( ( char * ) pcEndOfOutputMessage ) );*/
+			xPrintf( pcTopLine );
+			/* xPrintf( pcEndOfOutputMessage ); */
 		}
 		else
 		{

@@ -198,7 +198,7 @@ static void vClkcCheckCa7ReadyFlagsTimeOut(void)
 	{
 		if( uxCount-- == 0 )
 			break;
-		us_wait(100);
+		us_wait(1000);
 	}
 }
 
@@ -240,6 +240,8 @@ void prvSetupHardware( void )
 
 	/* set priority grouping */
 	NVIC_SetPriorityGrouping(0x0);
+
+	vHandshakeWithCa7();
 
 	/* Enable IPC interrupt for PM */
 	NVIC_SetPriority(INT_IPC_TRGT2_INIT0_INTR2_IRQn, API_SAFE_INTR_PRIO_0);
@@ -314,7 +316,6 @@ static void vChangeCpuClock192Mhz(void)
 extern unsigned int debugRecorderDataPtr;
 void Main(void)
 {
-	vHandshakeWithCa7();
 #if configINCLUDE_TRACE_RELATED_CLI_COMMANDS == 1
 	vTraceInitTraceData();
 #endif
