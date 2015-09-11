@@ -45,8 +45,6 @@
 #define ZONE_CAN_DEBUG		0
 #undef	ZONE_CAN_ERROR
 #define ZONE_CAN_ERROR		1
-#undef	ZONE_CAN_IST
-#define ZONE_CAN_IST		0
 
 #define CAN_PORT0		CANmod3_PORT0
 #define CAN_PORT1		CANmod3_PORT1
@@ -148,12 +146,15 @@
 
 #define CANBUS_TRIGGER_REARVIEW_MAGIC	(0x1314169)
 
+#define CANBUS_BUFFER_IS_USED		0xff
+#define CANBUS_BUFFER_IS_NOT_USED	0
+
 typedef struct _CAN_msgobject
 {
-	bool	ide;    // Extended Identifier Bit 1 == 29 bit identifier, 0 == 11 bit identifier
-	bool	rtr;	// Remote Bit  0 == regular message
-	UINT32	id;	// CAN Message ID.
-	UINT32	dlc;	// Data Length Code (number of bytes in a CAN message)
+	bool	ide;    	// Extended Identifier Bit 1 == 29 bit identifier, 0 == 11 bit identifier
+	bool	rtr;		// Remote Bit  0 == regular message
+	UINT32	id;		// CAN Message ID.
+	UINT32	dlc;		// Data Length Code (number of bytes in a CAN message)
 
 
 	// CAN Message Data organized as two 32 bit words or 8 data bytes
@@ -177,16 +178,14 @@ typedef CANmod3_CONFIG_REG * 	PCAN_CONFIG_REG ;
 
 typedef canmod3_instance_t	can_handle;
 
+
 typedef struct _CAN_HANDLE
 {
 	// indicate which port it is.
 	UINT8			ucCanPortNum;
-	UINT8			ucCanIntrNum;
-	SemaphoreHandle_t 	xIntrSemaphore;
-	SemaphoreHandle_t       xMutex;
+	SemaphoreHandle_t       xRxBufferLock;
 	QueueHandle_t		xRxChannels[CANmod3_RX_MAILBOX];
-	TaskHandle_t		xCanISTHandle;
-	canmod3_instance_t 	CanMod3Instance;
+	canmod3_instance_t 	*pxCanMod3Instance;
 } CAN_HANDLE, *PCAN_HANDLE;
 
 

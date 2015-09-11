@@ -115,7 +115,7 @@ doesn't contain any dedicated support for <em>Enhanced Full CAN</em>, but the ne
 functionality can be built upon the available <em>Full CAN</em> functions.
 
 */
-
+#include "FreeRTOS.h"
 #include "ctypes.h"
 #include "debug.h"
 #include "io.h"
@@ -134,9 +134,210 @@ functionality can be built upon the available <em>Full CAN</em> functions.
 
 /* --- PUBLIC VARIABLES --- */
 
-//canmod3_instance_t g_can0;
+canmod3_instance_t g_can[ 2 ];
 
 /* --- PUBLIC FUNCTIONS --- */
+static UINT32 prvCanDataAlign(UINT32 value, UINT32 len, UINT32 uxLittleEnd )
+{
+	if( false == uxLittleEnd )
+		return value >> 8 * ( 4 - len );
+	else
+		return value & ( 0xffffffff >> 8 * ( 4 - len ) );
+}
+
+static void prvCanRxHandle( canmod3_instance_t* this_can, UINT8 ucPort )
+{
+	UINT32 uxCanRxStatus;
+	UINT8 ucNum;
+	CANmod3_MSGOBJECT xCanMod3Msg;
+	xCanIsrRx *pxRxCallback;
+
+	uxCanRxStatus = CANmod3_GetRxBufferStatus( this_can );
+	DebugZone( ZONE_CAN_DEBUG, "CAN rx uxCanRxStatus is 0x%x!\r\n", uxCanRxStatus );
+
+	for( ucNum = 0; ucNum < CANmod3_RX_MAILBOX; ucNum++ )
+	{
+		if( uxCanRxStatus & ( 0x1 << ucNum ) )
+		{
+			if( CANmod3_VALID_MSG == CANmod3_GetMessageN( this_can, ucNum, &xCanMod3Msg ) )
+			{
+				xCanMod3Msg.dataHigh = prvCanDataAlign( xCanMod3Msg.dataHigh,
+							xCanMod3Msg.dlc >= 4 ? 4 : 4 - xCanMod3Msg.dlc,
+							this_can->hw_reg->Config.endian );
+				if( xCanMod3Msg.dlc > 4 )
+					xCanMod3Msg.dataLow = prvCanDataAlign( xCanMod3Msg.dataLow,
+							xCanMod3Msg.dlc == 8 ? 4 : 8 - xCanMod3Msg.dlc,
+							this_can->hw_reg->Config.endian );
+
+				pxRxCallback = this_can->pxCanIsrRxCallback;
+				if ( pxRxCallback )
+				{
+					pxRxCallback( ucPort, &xCanMod3Msg, ucNum );
+				}
+			}
+			else
+			{
+				DebugZone( ZONE_CAN_ERROR, "ERR: CANmod3_GetMessageN failed in prvCanRxHandle!\r\n" );
+				break;
+			}
+
+			uxCanRxStatus &= ~( 0x1 << ucNum );
+		}
+
+		if( 0 == uxCanRxStatus )
+			break;
+	}
+}
+
+static UINT32 prvCanInterruptHandle( canmod3_instance_t* this_can, UINT8 ucPort )
+{
+	UINT32 uxCanIntStatus;
+	xCanIsrError *pxErrCallback;
+
+	uxCanIntStatus = CANmod3_GetIntStatus( this_can );
+	if ( 0 == uxCanIntStatus )
+		return uxCanIntStatus;
+
+	CANmod3_ClearIntStatus( this_can, uxCanIntStatus );
+	DebugZone( ZONE_CAN_ISR, "CAN port %d uxCanIntStatus is 0x%x!\r\n", ucPort, uxCanIntStatus );
+
+	if( uxCanIntStatus & CANMOD3_INT_RX_MSG )
+	{
+		prvCanRxHandle( this_can, ucPort );
+		DebugZone( ZONE_CAN_ISR, "CAN(%d) rx interrupt!\r\n", ucPort );
+	}
+
+	if( uxCanIntStatus & CANMOD3_INT_TX_MSG )
+		DebugZone( ZONE_CAN_ISR, "CAN(%d) tx interrupt!\r\n", ucPort );
+
+	if( uxCanIntStatus & CANMOD3_INT_RTR_MSG )
+		DebugZone( ZONE_CAN_ISR, "CAN(%d) - rtr_msg interrupt!\r\n", ucPort );
+
+	if( uxCanIntStatus & CANMOD3_INT_ERROR_MASK )
+	{
+		pxErrCallback = this_can->pxCanIsrErrCallback;
+		if ( pxErrCallback )
+		{
+			pxErrCallback( ucPort );
+		}
+
+		if( uxCanIntStatus & CANMOD3_INT_ARB_LOSS )
+			DebugZone( ZONE_CAN_ERROR, "CAN(%d) - arb_loss intrerrupt!\r\n", ucPort );
+
+		if( uxCanIntStatus & CANMOD3_INT_OVR_LOAD )
+			DebugZone( ZONE_CAN_ERROR, "CAN(%d) - over_load interrupt!\r\n", ucPort );
+
+		if( uxCanIntStatus & CANMOD3_INT_BIT_ERR )
+			DebugZone( ZONE_CAN_ERROR, "CAN(%d) - bit error interrupt!\r\n", ucPort );
+
+		if( uxCanIntStatus & CANMOD3_INT_STUFF_ERR )
+			DebugZone( ZONE_CAN_ERROR, "CAN(%d) - bit stuffing error interrupt!\r\n", ucPort );
+
+		if( uxCanIntStatus & CANMOD3_INT_ACK_ERR )
+			DebugZone( ZONE_CAN_ERROR, "CAN(%d) - ack error interrupt!\r\n", ucPort );
+
+		if( uxCanIntStatus & CANMOD3_INT_FORM_ERR )
+			DebugZone( ZONE_CAN_ERROR, "CAN(%d) - format error interrupt!\r\n", ucPort );
+
+		if( uxCanIntStatus & CANMOD3_INT_CRC_ERR )
+			DebugZone( ZONE_CAN_ERROR, "CAN(%d) - CRC error interrupt!\r\n", ucPort );
+
+		if( uxCanIntStatus & CANMOD3_INT_BUS_OFF )
+			DebugZone( ZONE_CAN_ERROR, "CAN(%d) - bus_off interrupt!\r\n", ucPort );
+
+		if( uxCanIntStatus & CANMOD3_INT_RX_MSG_LOST )
+			DebugZone( ZONE_CAN_ERROR, "CAN(%d) - rx_message_lost interrupt!\r\n", ucPort );
+
+		if( uxCanIntStatus & CANMOD3_INT_STUCK_AT_0 )
+			DebugZone( ZONE_CAN_ERROR, "CAN(%d) - stuck_at_0 interrupt!\r\n", ucPort );
+
+		if( uxCanIntStatus & CANMOD3_INT_SST_FAILURE )
+			DebugZone( ZONE_CAN_ERROR, "CAN(%d) - sst_failure interrupt!\r\n", ucPort );
+	}
+
+	return uxCanIntStatus;
+}
+
+static void prvCanbusISR( UINT8 ucPort )
+{
+	UINT32 uxStatus;
+	canmod3_instance_t* this_can = &g_can[ ucPort ];
+
+	if ( !this_can )
+	{
+		DebugMsg( "CAN%d hadn't been intialized!\r\n", ucPort );
+		return;
+	}
+
+	NVIC_DisableIRQ( this_can->ucCanIntrNum );
+	NVIC_ClearPendingIRQ( this_can->ucCanIntrNum );
+
+	do {
+		uxStatus = prvCanInterruptHandle( this_can, ucPort );
+	} while ( uxStatus );
+
+	NVIC_EnableIRQ( this_can->ucCanIntrNum );
+}
+
+void INT_CBUS0_Handler( void )
+{
+	prvCanbusISR( CANmod3_PORT0 );
+}
+
+void INT_CBUS1_Handler( void )
+{
+	prvCanbusISR( CANmod3_PORT1 );
+}
+
+
+INT32 CANmod3_RegisterRxCallback( UINT8 ucPort, xCanIsrRx *pxRxCallback )
+{
+	canmod3_instance_t* this_can = NULL;
+	if (ucPort > CANmod3_PORT1 )
+		return CANmod3_ERR;
+	this_can = &g_can[ ucPort ];
+
+	this_can->pxCanIsrRxCallback = pxRxCallback;
+
+    return CANmod3_OK;
+}
+
+INT32 CANmod3_RegisterErrCallback( UINT8 ucPort, xCanIsrError *pxErrCallback )
+{
+	canmod3_instance_t* this_can = NULL;
+	if (ucPort > CANmod3_PORT1 )
+		return CANmod3_ERR;
+	this_can = &g_can[ ucPort ];
+
+	this_can->pxCanIsrErrCallback = pxErrCallback;
+
+    return CANmod3_OK;
+}
+
+INT32 CANmod3_UnRegisterRxCallback( UINT8 ucPort )
+{
+	canmod3_instance_t* this_can = NULL;
+	if (ucPort > CANmod3_PORT1 )
+		return CANmod3_ERR;
+	this_can = &g_can[ ucPort ];
+
+	this_can->pxCanIsrRxCallback = NULL;
+
+    return CANmod3_OK;
+}
+
+INT32 CANmod3_UnRegisterErrCallback( UINT8 ucPort )
+{
+	canmod3_instance_t* this_can = NULL;
+	if (ucPort > CANmod3_PORT1 )
+		return CANmod3_ERR;
+	this_can = &g_can[ ucPort ];
+
+	this_can->pxCanIsrErrCallback = NULL;
+
+    return CANmod3_OK;
+}
+
 
 
 /**
@@ -253,7 +454,6 @@ CANmod3_Init(canmod3_instance_t* this_can,
 			UINT8 basic_can_tx_mb)
 {
 	int n;
-	int reg;
 	CANmod3_RXMSGOBJECT CANRxOBJ;
 
 	// Initialize the device structure
@@ -265,15 +465,15 @@ CANmod3_Init(canmod3_instance_t* this_can,
 		DebugMsg("Set CAN BUS 0 IOC\r\n");
 		ioc_enable_can0_mux();
 
-		reg = SOC_REG(A7DA_PWRC_BCRL_VAL);
-		DebugMsg("pwrc is 0x%x\r\n", reg);
-
 		/* enable can transceiver through GPIO */
 		ioc_enable_can_transceiver_mux();
 
 		/* setup gpio direction and value */
 		vGpioSetDirectionOutput( eGpioRtcm, GPIO_RTC_0, 1 );
 		vGpioSetDirectionOutput( eGpioRtcm, GPIO_RTC_2, 1 );
+
+		this_can->ucCanIntrNum = INT_CBUS0_IRQn;
+
 		this_can->hw_reg = CAN0_REGISTER_ADDRESS;
 	}
 	else if (CANmod3_PORT1 == port_num)
@@ -283,10 +483,15 @@ CANmod3_Init(canmod3_instance_t* this_can,
 		/* set pinmux */
 		ioc_enable_can1_mux();
 
+		this_can->ucCanIntrNum = INT_CBUS1_IRQn;
+
 		this_can->hw_reg = CAN1_REGISTER_ADDRESS;
 	}
 	else
 		return(CANmod3_ERR);
+
+	this_can->pxCanIsrRxCallback = 0;
+	this_can->pxCanIsrErrCallback = 0;
 
 	this_can->basic_can_rx_mb = basic_can_rx_mb;
 	this_can->basic_can_tx_mb = basic_can_tx_mb;
@@ -329,6 +534,8 @@ CANmod3_Init(canmod3_instance_t* this_can,
 	}
 	// Make it here and everything is fine.
 	this_can->hw_reg->IntEbl.l = 0;      // No interrupts
+
+	NVIC_SetPriority( this_can->ucCanIntrNum, API_SAFE_INTR_PRIO_1 );
 
 	return(CANmod3_OK);
 }
@@ -432,6 +639,8 @@ UINT8 CANmod3_Start(canmod3_instance_t* this_can)
 	this_can->hw_reg->Command.run_stop = 1;   // Enable CAN Device
 	this_can->hw_reg->IntEbl.rx_msg = 1;      // Enable receive interrupts.
 	this_can->hw_reg->IntEbl.int_ebl = 1;     // Enable interrupts from CAN device.
+
+	NVIC_EnableIRQ( this_can->ucCanIntrNum );
 	return(CANmod3_OK);
 };
 
@@ -445,6 +654,7 @@ UINT8 CANmod3_Start(canmod3_instance_t* this_can)
 UINT8 CANmod3_Stop(canmod3_instance_t* this_can)
 {
 	this_can->hw_reg->Command.run_stop = 0;
+	NVIC_DisableIRQ( this_can->ucCanIntrNum );
 	return(CANmod3_OK);
 };
 

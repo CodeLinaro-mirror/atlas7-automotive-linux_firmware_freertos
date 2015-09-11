@@ -505,6 +505,22 @@ typedef struct CANmod3_device
 #define CAN1_REGISTER_ADDRESS			((CANmod3_DEVICE *)TO_MCU_REG(A7DA_CAN1_MODULE_BASE))
 
 
+#undef	ZONE_CAN_ISR
+#define ZONE_CAN_ISR		0
+#undef	ZONE_CAN_DEBUG
+#define ZONE_CAN_DEBUG		0
+#undef	ZONE_CAN_ERROR
+#define ZONE_CAN_ERROR		1
+
+
+
+/* Callback function of CAN Rx interrupts */
+typedef void ( xCanIsrRx )( UINT8 Port, CANmod3_MSGOBJECT *pxCanMod3Msg, UINT32 BufferNum );
+
+/* Callback function of CAN Error interrupts */
+typedef void ( xCanIsrError )( UINT8 Port );
+
+
 /**
 * Each CAN core instance has its own canmod3_instance_t structure that contains
 * a register access pointer and proprietary data. The instance content should
@@ -515,18 +531,26 @@ typedef struct CANmod3_device
 */
 typedef struct
 {
+	xCanIsrRx 		*pxCanIsrRxCallback;
+	xCanIsrError 		*pxCanIsrErrCallback;
+	UINT8			ucCanIntrNum;
 	// Hardware related entries (pointer to device, interrupt number etc)
-	CANmod3_DEVICE * hw_reg;   /// Pointer to CAN registers.
+	CANmod3_DEVICE		*hw_reg;   /// Pointer to CAN registers.
 
 	// Local data (eg pointer to local FIFO, irq number etc)
-	UINT8  basic_can_rx_mb; /// number of rx mailboxes used in basic CAN mode
-	UINT8  basic_can_tx_mb; /// number of tx mailboxes used in basic CAN mode
+	UINT8  			basic_can_rx_mb; /// number of rx mailboxes used in basic CAN mode
+	UINT8  			basic_can_tx_mb; /// number of tx mailboxes used in basic CAN mode
 } canmod3_instance_t;
 
 
 /**
 * Implementations (API)
 */
+INT32 CANmod3_RegisterRxCallback( UINT8 ucPort, xCanIsrRx *pxRxCallback );
+INT32 CANmod3_RegisterErrCallback( UINT8 ucPort, xCanIsrError *pxErrCallback );
+INT32 CANmod3_UnRegisterRxCallback( UINT8 ucPort );
+INT32 CANmod3_UnRegisterErrCallback( UINT8 ucPort );
+
 
 UINT8  CANmod3_Init(canmod3_instance_t* this_can, UINT8 port_num, UINT32 bitRate, PCANmod3_CONFIG_REG pcan_config, UINT8 basic_can_rx_mb, UINT8 basic_can_tx_mb);
 void   CANmod3_SetConfigReg(canmod3_instance_t* this_can, UINT32 cfg);
