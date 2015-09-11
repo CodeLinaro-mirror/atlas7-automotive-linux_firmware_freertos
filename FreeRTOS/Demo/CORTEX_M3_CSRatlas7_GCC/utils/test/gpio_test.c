@@ -46,7 +46,6 @@
 #include "soc_gpio.h"
 
 
-static char *pcGpioTestString = "This is gpio isr test string!";
 eGpioIrqType xConvertIrqType(uint32_t xIntrType)
 {
 	switch (xIntrType) {
@@ -59,6 +58,7 @@ eGpioIrqType xConvertIrqType(uint32_t xIntrType)
 	case 3:
 		return eGpioIrqTypeLevelHigh;
 	}
+	return 0;
 }
 
 void vGpioTestPinISR( eGpioChipId eChipId, uint8_t ucGpioIdx, void *pxData )
