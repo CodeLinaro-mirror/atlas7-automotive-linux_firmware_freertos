@@ -43,6 +43,7 @@
 
 /* Identifier of the Watchdog 1st stage timer in each OSTimer */
 #define GPT_WDG_TIMER 5
+
 /* ================================================ [ TYPE  ] ====================================================== */
 typedef enum
 {
@@ -53,6 +54,8 @@ typedef enum
 
 /* Callback function of GPT timer interrupts */
 typedef void ( xGptTimerISR )( eGptChipId eChipId,uint8_t ucGptIdx,void *pxData);
+/* Callback function of Watch dog first timeout  interrupts */
+typedef xGptTimerISR xGptWatchdogISR;
 
 typedef struct
 {
@@ -144,7 +147,7 @@ void    vGptDeinitialize( eGptChipId eChipId );
  *<pre> void    vGptUnRegisterInterrupt( eGptChipId eChipId, uint8_t ucGptIdx ); </pre>
  *
  * un-rigister a interrupt handler for the <ucGptIdx> timer of the CSRatlas7 OS Timer <eChipId>.
- *
+ *  Note: stop the timer firstly, and then do interrupt un-register
  * @param eChipId Identifier to the CSRatlas7 OS Timer A or B
  *
  * @param ucGptIdx Identifier to one timer of the CSRatlas7 OS Timer <eChipId>
@@ -209,7 +212,7 @@ int32_t xGptRegisterInterrupt( xGptTimerISR *pxGptIsr, eGptChipId eChipId, uint8
         xGptParameter xParam;
         errno = xGptRegisterInterrupt(OSTimerInterruptHandle,eGptOsTimerA,3,NULL);
         configAssert(0==errno);
-        xParam.TIMER_DIV=0;
+        xParam.TIMER_DIV=1;
         xParam.LOOP_EN=1;
         xParam.INTR_EN=1;
         xParam.uxPeriod = configSOC_IO_CLK; // 2 second parameter, loop mode
@@ -310,6 +313,40 @@ int32_t xGptFeedWdg( eGptChipId eChipId);
  * \ingroup OSTimer
  */
 void    vGptStopWdg( eGptChipId eChipId);
+
+/**
+ * gpt. h
+ *<pre> int32_t xGptRegisterWdgInterrupt(  xGptTimerISR *pxGptIsr,
+                                           eGptChipId eChipId,
+                                           void *pxData ) </pre>
+ *
+ * Rigister a interrupt handler for the watchdog 5th timer of the CSRatlas7 OS Timer <eChipId>.
+ *
+ * @param pxGptIsr Interrupt handler
+ *
+ * @param eChipId Identifier to the CSRatlas7 OS Timer A or B
+ *
+ * @param pxData Pointer to user data which will passed to the interrupt handler when invoked
+ *
+ * @return 0 if the interrupt handler was successfully registered, others return
+ * an errno specified in file "errno.h"*
+ *
+ * \defgroup xGptRegisterWdgInterrupt xGptRegisterWdgInterrupt
+ * \ingroup OSTimer
+ */
+#define xGptRegisterWdgInterrupt( pxGptIsr, eChipId, pxData )  xGptRegisterInterrupt(pxGptIsr,eChipId, GPT_WDG_TIMER,pxData)
+/**
+ * gpt. h
+ *<pre> void    xGptUnRegisterWdgInterrupt( eGptChipId eChipId ); </pre>
+ *
+ * un-rigister a interrupt handler for the watchdog 5th timer of the CSRatlas7 OS Timer <eChipId>.
+ *
+ * @param eChipId Identifier to the CSRatlas7 OS Timer A or B
+ *
+ * \defgroup vGptUnRegisterInterrupt vGptUnRegisterInterrupt
+ * \ingroup OSTimer
+ */
+#define xGptUnRegisterWdgInterrupt(eChipId)                 vGptUnRegisterInterrupt( eChipId , GPT_WDG_TIMER )
 
 /**
  * gpt. h

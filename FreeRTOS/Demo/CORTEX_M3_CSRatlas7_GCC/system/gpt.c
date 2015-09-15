@@ -228,6 +228,7 @@ void    vGptUnRegisterInterrupt( eGptChipId eChipId, uint8_t ucGptIdx )
     #ifdef GPT_ENABLE_LOCK
     xSemaphoreTake( pxGptChip->xLock, portMAX_DELAY );
     #endif
+    NVIC_DisableIRQ( pxGptChip->pxHwInfo->ucIrq[ucGptIdx] );
     pxGptChip->pxGptIsrList[ ucGptIdx ] = NULL;
     pxGptChip->pxGptIsrDataList[ ucGptIdx ] = NULL;
     #ifdef GPT_ENABLE_LOCK
@@ -252,6 +253,7 @@ int32_t xGptRegisterInterrupt( xGptTimerISR *pxGptIsr, eGptChipId eChipId, uint8
         #endif
         pxGptChip->pxGptIsrList[ucGptIdx] = pxGptIsr;
         pxGptChip->pxGptIsrDataList[ucGptIdx] = pxData;
+        NVIC_EnableIRQ( pxGptChip->pxHwInfo->ucIrq[ucGptIdx] );
         #ifdef GPT_ENABLE_LOCK
         xSemaphoreGive( pxGptChip->xLock );
         #endif
@@ -287,7 +289,6 @@ int32_t xGptStartTimer( eGptChipId eChipId, uint8_t ucGptIdx, xGptParameter* pxP
         GPT_REG_COUNTER(eChipId,ucGptIdx) = 0;
         GPT_REG_MATCH(eChipId,ucGptIdx) = pxParam->uxPeriod;
         GPT_REG_CTRL(eChipId,ucGptIdx) = ((uint32_t) pxParam->TIMER_DIV << 16) + (pxParam->LOOP_EN << 2) + (pxParam->INTR_EN << 1) + 1;
-        NVIC_EnableIRQ( pxGptChip->pxHwInfo->ucIrq[ucGptIdx] );
         #ifdef GPT_ENABLE_LOCK
         xSemaphoreGive( pxGptChip->xLock );
         #endif
@@ -313,7 +314,6 @@ void vGptStopTimer( eGptChipId eChipId, uint8_t ucGptIdx )
     #ifdef GPT_ENABLE_LOCK
     xSemaphoreTake( pxGptChip->xLock, portMAX_DELAY );
     #endif
-    NVIC_DisableIRQ( pxGptChip->pxHwInfo->ucIrq[ucGptIdx] );
     GPT_REG_CTRL(eChipId,ucGptIdx) = 0;
     GPT_REG_COUNTER(eChipId,ucGptIdx) = 0;
     GPT_REG_MATCH(eChipId,ucGptIdx) = 0;
@@ -386,7 +386,6 @@ int32_t xGptStartWdg( eGptChipId eChipId,xWdgParameter* pxParam)
 
         GPT_REG_CTRL(eChipId,GPT_WDG_TIMER) = ((uint32_t) pxParam->TIMER_DIV << 16) + 3; /* INTR_EN=1 */
         GPT_REG_WATCHDOG_EN(eChipId) = 1;
-        NVIC_EnableIRQ( pxGptChip->pxHwInfo->ucIrq[GPT_WDG_TIMER] );
         #ifdef GPT_ENABLE_LOCK
         xSemaphoreGive( pxGptChip->xLock );
         #endif
@@ -443,7 +442,6 @@ void    vGptStopWdg( eGptChipId eChipId)
     GPT_REG_CTRL(eChipId,GPT_WDG_TIMER) = 0;
     GPT_REG_COUNTER(eChipId,GPT_WDG_TIMER) = 0;
     GPT_REG_MATCH(eChipId,GPT_WDG_TIMER) = 0;
-    NVIC_DisableIRQ( pxGptChip->pxHwInfo->ucIrq[GPT_WDG_TIMER] );
     #ifdef GPT_ENABLE_LOCK
     xSemaphoreGive( pxGptChip->xLock );
     #endif
@@ -451,7 +449,6 @@ void    vGptStopWdg( eGptChipId eChipId)
     GPT_DEBUG_MSG("  # vGptStopWdg(%d,%d)\r\n",eChipId);
 
 }
-
 /* ------------------------ ISR ------------------------------------------------------- */
 GPT_ISR(0,eGptOsTimerA,0)
 GPT_ISR(1,eGptOsTimerA,1)
