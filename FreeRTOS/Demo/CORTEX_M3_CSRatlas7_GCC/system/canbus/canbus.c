@@ -59,7 +59,6 @@ static PCAN_HANDLE s_pxCanHandle[ 2 ];
 
 extern canmod3_instance_t g_can[ 2 ];
 
-extern int virtio_can_send_frame( u32 chn, void *data, bool wait );
 static void prvCanRxCallBack( UINT8 ucPort, PCANmod3_MSGOBJECT pxCanMod3Msg, UINT32 uxBufferNum )
 {
 	CAN_MSGOBJECT xMsg;
@@ -73,8 +72,6 @@ static void prvCanRxCallBack( UINT8 ucPort, PCANmod3_MSGOBJECT pxCanMod3Msg, UIN
 	xMsg.id  = CANmod3_GetID( pxCanMod3Msg );
 	xMsg.dataHigh = pxCanMod3Msg->dataHigh;
 	xMsg.dataLow  = pxCanMod3Msg->dataLow;
-
-	virtio_can_send_frame( ucPort, &xMsg, true );
 
 	if( pxCanHandle->xRxChannels[ uxBufferNum ] != NULL )
 	{

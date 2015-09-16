@@ -1,10 +1,37 @@
-/******************************************************************************
+/*
  * canbus_test_lib.c - Library for CANBUS test
  *
- * Copyright Cambridge Silicon Radio Limited 2015.
+ * Copyright (c) 2015-2016, The Linux Foundation. All rights reserved.
  *
- ******************************************************************************/
-/* Scheduler include files. */
+ * Redistribution and use in source and binary forms, with or without
+ * modification, are permitted provided that the following conditions are
+ * met:
+ *
+ *    * Redistributions of source code must retain the above copyright
+ *      notice, this list of conditions and the following disclaimer.
+ *
+ *    * Redistributions in binary form must reproduce the above
+ *      copyright notice, this list of conditions and the following
+ *      disclaimer in the documentation and/or other materials provided
+ *      with the distribution.
+ *
+ *    * Neither the name of The Linux Foundation nor the names of its
+ *      contributors may be used to endorse or promote products derived
+ *      from this software without specific prior written permission.
+ *
+ * THIS SOFTWARE IS PROVIDED "AS IS" AND ANY EXPRESS OR IMPLIED
+ * WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF
+ * MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NON-INFRINGEMENT
+ * ARE DISCLAIMED.  IN NO EVENT SHALL THE COPYRIGHT OWNER OR CONTRIBUTORS
+ * BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR
+ * CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF
+ * SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR
+ * BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY,
+ * WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE
+ * OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN
+ * IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+ */
+
 #include "FreeRTOS.h"
 #include "task.h"
 #include "queue.h"
@@ -35,6 +62,8 @@ void vCanbusTriggerRearview( UINT8 ucEn  )
 	SOC_REG( A7DA_IPC_TRGT1_INIT2_2 ) = 0x01;
 }
 
+
+extern int virtio_can_send_frame( u32 chn, void *data, bool wait );
 void vCanbusReceiveFunction( void* pvPort )
 {
 	CAN_MSGOBJECT xRxPacket;
@@ -55,6 +84,9 @@ void vCanbusReceiveFunction( void* pvPort )
 	for( ;; )
 	{
 		xQueueReceive( xQueue, &xRxPacket, portMAX_DELAY );
+
+		virtio_can_send_frame( uxPort, &xRxPacket, true );
+
 		if( CANBUS_ID_REARVIEW_START == xRxPacket.id )
 			vCanbusTriggerRearview( 1 );
 		else if ( CANBUS_ID_REARVIEW_STOP == xRxPacket.id )
@@ -78,4 +110,3 @@ void vCanbusTestInit( UINT32 uxCan0Clk, UINT32 uxCan1Clk )
 
 	xCanStart( CAN_PORT1, CANOP_MODE_NORMAL );
 }
-
