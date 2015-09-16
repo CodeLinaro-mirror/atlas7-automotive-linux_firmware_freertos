@@ -78,6 +78,10 @@ OBJS += ${COMPILER}/m3_clock_test.o
 CFLAGS+=-D CONFIG_ENABLE_GPIO_TEST
 OBJS += ${COMPILER}/gpio_test.o
 
+# Objects for GPT access test
+CFLAGS+=-D CONFIG_ENABLE_GPT_TEST
+OBJS += ${COMPILER}/gpt_test.o
+
 ifeq (${BENCHMARK_ENABLE}, yes)
 # Objects for dhrystone benchmark test
 CFLAGS+=-D CONFIG_BENCHMARK_TEST

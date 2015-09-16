@@ -92,11 +92,16 @@ typedef struct
 
 typedef struct
 {
-    /* @TIMER_DIV
+    /* @TIMER_DIV1
      * Timer clock division
-     * The frequency of timer is f=(ioclk)/(TIMER_DIV+1)
+     * The frequency of the first stage timer is f=(ioclk)/(TIMER_DIV1+1)
      */
-    uint16_t TIMER_DIV;
+    uint16_t TIMER_DIV1;
+    /* @TIMER_DIV2
+     * Timer clock division
+     * The frequency of the second stage timer is f=(ioclk)/(TIMER_DIV2+1)
+     */
+    uint16_t TIMER_DIV2;
     /* @ux1stPeriod
      * The first stage watchdog period when timeout
      * will trigger intr_watchdog_1st interrupt and start
@@ -184,7 +189,7 @@ int32_t xGptRegisterInterrupt( xGptTimerISR *pxGptIsr, eGptChipId eChipId, uint8
 
 /**
  * gpt. h
- *<pre> int32_t xGptStartTimer( eGptChipId eChipId, uint8_t ucGptIdx, xGptParameter* pxParam ); </pre>
+ *<pre> int32_t xGptStartTimer( eGptChipId eChipId, uint8_t ucGptIdx, const xGptParameter* pxParam ); </pre>
  *
  * Start the <ucGptIdx> timer of the CSRatlas7 OS Timer <eChipId>.
  *
@@ -230,7 +235,7 @@ int32_t xGptRegisterInterrupt( xGptTimerISR *pxGptIsr, eGptChipId eChipId, uint8
  * \defgroup xGptStartTimer xGptStartTimer
  * \ingroup OSTimer
  */
-int32_t xGptStartTimer( eGptChipId eChipId, uint8_t ucGptIdx, xGptParameter* pxParam );
+int32_t xGptStartTimer( eGptChipId eChipId, uint8_t ucGptIdx, const xGptParameter* pxParam );
 /**
  * gpt. h
  *<pre> void    vGptStopTimer( eGptChipId eChipId, uint8_t ucGptIdx ); </pre>
@@ -248,7 +253,7 @@ void    vGptStopTimer( eGptChipId eChipId, uint8_t ucGptIdx );
 
 /**
  * gpt. h
- *<pre> int32_t xGptStartWdg( eGptChipId eChipId,xWdgParameter* pxParam); </pre>
+ *<pre> int32_t xGptStartWdg( eGptChipId eChipId,const xWdgParameter* pxParam); </pre>
  *
  * Start the watchdog timer 5 of the CSRatlas7 OS Timer <eChipId>.
  *
@@ -282,7 +287,7 @@ void    vGptStopTimer( eGptChipId eChipId, uint8_t ucGptIdx );
  * \defgroup xGptStartWdg xGptStartWdg
  * \ingroup OSTimer
  */
-int32_t xGptStartWdg( eGptChipId eChipId,xWdgParameter* pxParam);
+int32_t xGptStartWdg( eGptChipId eChipId,const xWdgParameter* pxParam);
 /**
  * gpt. h
  *<pre> int32_t xGptFeedWdg( eGptChipId eChipId); </pre>
@@ -343,7 +348,7 @@ void    vGptStopWdg( eGptChipId eChipId);
  *
  * @param eChipId Identifier to the CSRatlas7 OS Timer A or B
  *
- * \defgroup vGptUnRegisterInterrupt vGptUnRegisterInterrupt
+ * \defgroup xGptUnRegisterWdgInterrupt xGptUnRegisterWdgInterrupt
  * \ingroup OSTimer
  */
 #define xGptUnRegisterWdgInterrupt(eChipId)                 vGptUnRegisterInterrupt( eChipId , GPT_WDG_TIMER )

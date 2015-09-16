@@ -53,10 +53,11 @@
 #define GPT_REG_COUNTER(chip,timer)     SOC_REG(A7DA_TIMER_COUNTER_0+((timer)*4)+((chip)*0x8000))
 #define GPT_REG_INT_STATUS(chip)        SOC_REG(A7DA_TIMER_INTR_STATUS+((chip)*0x8000))
 
-#define GPT_REG_WATCHDOG_2ND_MATCH(chip)    SOC_REG(A7DA_TIMER_WATCHDOG_2ND_MATCH+((chip)*0x8000))
-#define GPT_REG_WATCHDOG_2ND_COUNTER(chip)  SOC_REG(A7DA_TIMER_WATCHDOG_2ND_COUNTER+((chip)*0x8000))
+#define GPT_REG_WATCHDOG_2ND_MATCH(chip)    SOC_REG(A7DA_TIMER_MATCH_WD+((chip)*0x8000))
+#define GPT_REG_WATCHDOG_2ND_COUNTER(chip)  SOC_REG(A7DA_TIMER_COUNTER_WD+((chip)*0x8000))
 #define GPT_REG_WATCHDOG_STATUS(chip)       SOC_REG(A7DA_TIMER_WATCHDOG_STATUS+((chip)*0x8000))
 #define GPT_REG_WATCHDOG_EN(chip)           SOC_REG(A7DA_TIMER_WATCHDOG_EN+((chip)*0x8000))
+#define GPT_REG_WATCHDOG_CTRL(chip)         SOC_REG(A7DA_TIMER_32COUNTER_WD_CTRL+((chip)*0x8000))
 
 #define IS_GPT_TIMER_STARTED(chip,timer)  (0 != (GPT_REG_CTRL(chip,timer)&0x1))
 
@@ -72,6 +73,12 @@
 #ifndef GPT_DEBUG_MSG
 #define GPT_DEBUG_MSG(f,...)
 #endif
+
+/* bit offset in CTRL register */
+#define BOF_TIMER_DIV  16
+#define BOF_LOOP_EN     2
+#define BOF_INTR_EN     1
+#define BOF_COUNT_EN    0
 
 /* ================================================ [ TYPE  ] ====================================================== */
 typedef struct GPT_CHIP_INFO
@@ -113,12 +120,18 @@ static void prvGptIshHandler(eGptChipId eChipId,uint8_t ucTimerIdx)
     NVIC_DisableIRQ( ucIrq );
     NVIC_ClearPendingIRQ( ucIrq );
 
+    if( (ucTimerIdx==GPT_WDG_TIMER) &&
+        (GPT_REG_WATCHDOG_EN(eChipId)))
+    {
+        GPT_DEBUG_MSG("  # Watchdog(%d,wdg_status=0x%x,intr_status=0x%x)\r\n",eChipId,GPT_REG_WATCHDOG_STATUS(eChipId),GPT_REG_INT_STATUS(eChipId));
+        GPT_REG_WATCHDOG_STATUS(eChipId) = 1;
+    }
+
     GPT_REG_INT_STATUS(eChipId) = ((uint32_t)1<<ucTimerIdx);
 
-    if( (ucTimerIdx==GPT_WDG_TIMER) &&
-        (GPT_REG_WATCHDOG_EN(eChipId) ))
-    {
-        GPT_REG_WATCHDOG_STATUS(eChipId) = 1;
+    if( 0 == (GPT_REG_CTRL(eChipId,ucTimerIdx)&(1<<BOF_LOOP_EN)) )
+    {   /* this is one shot mode, clear the CTRL register, automatically stop*/
+        GPT_REG_CTRL(eChipId,ucTimerIdx) = 0;
     }
 
     pxIsrCallback = pxGptChip->pxGptIsrList[ucTimerIdx];
@@ -269,7 +282,7 @@ int32_t xGptRegisterInterrupt( xGptTimerISR *pxGptIsr, eGptChipId eChipId, uint8
     return xRet;
 }
 
-int32_t xGptStartTimer( eGptChipId eChipId, uint8_t ucGptIdx, xGptParameter* pxParam )
+int32_t xGptStartTimer( eGptChipId eChipId, uint8_t ucGptIdx, const xGptParameter* pxParam )
 {
     int32_t xRet;
     xGptChip *pxGptChip = pxGptChipList[eChipId];
@@ -288,7 +301,8 @@ int32_t xGptStartTimer( eGptChipId eChipId, uint8_t ucGptIdx, xGptParameter* pxP
         GPT_REG_CTRL(eChipId,ucGptIdx)    = 0;
         GPT_REG_COUNTER(eChipId,ucGptIdx) = 0;
         GPT_REG_MATCH(eChipId,ucGptIdx) = pxParam->uxPeriod;
-        GPT_REG_CTRL(eChipId,ucGptIdx) = ((uint32_t) pxParam->TIMER_DIV << 16) + (pxParam->LOOP_EN << 2) + (pxParam->INTR_EN << 1) + 1;
+        GPT_REG_CTRL(eChipId,ucGptIdx) = ((uint32_t) pxParam->TIMER_DIV << BOF_TIMER_DIV) + \
+                (pxParam->LOOP_EN << BOF_LOOP_EN) + (pxParam->INTR_EN << BOF_INTR_EN) + (1<<BOF_COUNT_EN);
         #ifdef GPT_ENABLE_LOCK
         xSemaphoreGive( pxGptChip->xLock );
         #endif
@@ -321,11 +335,6 @@ void vGptStopTimer( eGptChipId eChipId, uint8_t ucGptIdx )
     xSemaphoreGive( pxGptChip->xLock );
     #endif
     GPT_DEBUG_MSG("  # vGptStopTimer(%d,%d)\r\n",eChipId,ucGptIdx);
-
-    #if defined(GPT_ENABLE_LOCK) && defined(__PIC_ENABLE__)
-    /* TODO: if no nop instruction, there will be hard fault when returned from this function */
-    __NOP();
-    #endif
 }
 
 uint32_t xGptGetTimerElapsed( eGptChipId eChipId, uint8_t ucGptIdx )
@@ -362,7 +371,7 @@ uint32_t xGptGetTimerRemaining( eGptChipId eChipId, uint8_t ucGptIdx )
 
     return uxValue;
 }
-int32_t xGptStartWdg( eGptChipId eChipId,xWdgParameter* pxParam)
+int32_t xGptStartWdg( eGptChipId eChipId,const xWdgParameter* pxParam)
 {
     int32_t xRet;
     xGptChip *pxGptChip = pxGptChipList[eChipId];
@@ -384,7 +393,8 @@ int32_t xGptStartWdg( eGptChipId eChipId,xWdgParameter* pxParam)
         GPT_REG_WATCHDOG_2ND_COUNTER(eChipId) = 0;
         GPT_REG_WATCHDOG_2ND_MATCH(eChipId) = pxParam->ux2ndPeriod;
 
-        GPT_REG_CTRL(eChipId,GPT_WDG_TIMER) = ((uint32_t) pxParam->TIMER_DIV << 16) + 3; /* INTR_EN=1 */
+        GPT_REG_WATCHDOG_CTRL(eChipId)      = ((uint32_t) pxParam->TIMER_DIV2 << BOF_TIMER_DIV);
+        GPT_REG_CTRL(eChipId,GPT_WDG_TIMER) = ((uint32_t) pxParam->TIMER_DIV1 << BOF_TIMER_DIV) + (1 << BOF_INTR_EN) + (1<<BOF_COUNT_EN); /* INTR_EN=1 */
         GPT_REG_WATCHDOG_EN(eChipId) = 1;
         #ifdef GPT_ENABLE_LOCK
         xSemaphoreGive( pxGptChip->xLock );
