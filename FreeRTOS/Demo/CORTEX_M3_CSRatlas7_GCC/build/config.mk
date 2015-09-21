@@ -54,6 +54,10 @@ ifeq (${PIC_ENABLE}, yes)
 		-D __PIC_ENABLE__
 endif
 
+ifeq (${BOARD}, atlas7b)
+	export BOARD_FLAGS=-D __ATLAS7_STEP_B__
+endif
+
 #
 # add compiler flags for benchmark.
 #

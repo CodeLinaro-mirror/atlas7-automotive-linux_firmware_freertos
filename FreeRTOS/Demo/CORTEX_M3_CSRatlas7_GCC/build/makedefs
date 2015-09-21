@@ -55,7 +55,7 @@ CC=${CROSS_COMPILE}gcc
 
 #
 # The flags passed to the assembler.
-AFLAGS=-mthumb ${PIC_FLAGS} \
+AFLAGS=-mthumb ${BOARD_FLAGS} ${PIC_FLAGS} \
        -mcpu=cortex-m3 \
        -MD             \
        -U__VFP_FP__    \
@@ -65,7 +65,7 @@ AFLAGS=-mthumb ${PIC_FLAGS} \
 #
 # The flags passed to the compiler.
 #
-CFLAGS=-mthumb ${PIC_FLAGS} \
+CFLAGS=-mthumb ${BOARD_FLAGS} ${PIC_FLAGS} \
        -mcpu=cortex-m3 \
        -nostdlib       \
        -O3 ${BENCHMARK_FLAGS} \
