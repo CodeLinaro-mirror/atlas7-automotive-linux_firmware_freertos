@@ -100,7 +100,7 @@ int __on_retain pm_check_wakeup_source(void)
 {
 	volatile uint32_t val;
 
-	val = iobridge_register_read(A7DA_PWRC_PON_STATUS);
+	val = uxIoBridgeRead(A7DA_PWRC_PON_STATUS);
 
 	if (val & PWRC_PON_CAN_BOOT)
 		return PM_WAKE_CAN;
@@ -120,70 +120,70 @@ int __on_retain pm_check_wakeup_source(void)
 
 void __on_retain pm_reset_module(u32 val)
 {
-	iobridge_register_write(A7DA_PWRC_RTC_SW_RSTC_CLR, val);
-	iobridge_register_write(A7DA_PWRC_RTC_SW_RSTC_SET, val);
+	vIoBridgeWrite(A7DA_PWRC_RTC_SW_RSTC_CLR, val);
+	vIoBridgeWrite(A7DA_PWRC_RTC_SW_RSTC_SET, val);
 }
 
 void __on_retain pm_clear_wakeup_source(u32 val)
 {
-	u32 reg = iobridge_register_read(A7DA_PWRC_PON_STATUS);
+	u32 reg = uxIoBridgeRead(A7DA_PWRC_PON_STATUS);
 	reg &= ~val;
-	iobridge_register_write(A7DA_PWRC_PON_STATUS, reg);
+	vIoBridgeWrite(A7DA_PWRC_PON_STATUS, reg);
 }
 
 void __on_retain noc_clk_reconnect(void)
 {
-	iobridge_register_write(A7DA_PWRC_RTC_NOC_PWRCTL_CLR,
+	vIoBridgeWrite(A7DA_PWRC_RTC_NOC_PWRCTL_CLR,
 					PWRC_NOC_REGI_IDLE_REQ);
 
-	while ((iobridge_register_read(A7DA_PWRC_RTC_NOC_PWRCTL_CLR) &
+	while ((uxIoBridgeRead(A7DA_PWRC_RTC_NOC_PWRCTL_CLR) &
 					PWRC_NOC_REGI_IDLE) != 0);
 
-	iobridge_register_write(A7DA_PWRC_RTC_NOC_PWRCTL_CLR,
+	vIoBridgeWrite(A7DA_PWRC_RTC_NOC_PWRCTL_CLR,
 					PWRC_NOC_REGT_IDLE_REQ);
 
-	while ((iobridge_register_read(A7DA_PWRC_RTC_NOC_PWRCTL_CLR) &
+	while ((uxIoBridgeRead(A7DA_PWRC_RTC_NOC_PWRCTL_CLR) &
 					PWRC_NOC_REGT_IDLE) != 0);
 
-	iobridge_register_write(A7DA_PWRC_RTC_NOC_PWRCTL_CLR,
+	vIoBridgeWrite(A7DA_PWRC_RTC_NOC_PWRCTL_CLR,
 					PWRC_NOC_DRAMT_IDLE_REQ);
 
-	while ((iobridge_register_read(A7DA_PWRC_RTC_NOC_PWRCTL_CLR) &
+	while ((uxIoBridgeRead(A7DA_PWRC_RTC_NOC_PWRCTL_CLR) &
 					PWRC_NOC_DRAMT_IDLE) != 0);
 }
 
 /* reconnect RTCM's NOC, don't wait for the idle signals to clear. */
 static void __on_retain noc_clk_reconnect_and_no_wait(void)
 {
-	iobridge_register_write(A7DA_PWRC_RTC_NOC_PWRCTL_CLR,
+	vIoBridgeWrite(A7DA_PWRC_RTC_NOC_PWRCTL_CLR,
 					PWRC_NOC_REGI_IDLE_REQ);
 
-	iobridge_register_write(A7DA_PWRC_RTC_NOC_PWRCTL_CLR,
+	vIoBridgeWrite(A7DA_PWRC_RTC_NOC_PWRCTL_CLR,
 					PWRC_NOC_REGT_IDLE_REQ);
 
-	iobridge_register_write(A7DA_PWRC_RTC_NOC_PWRCTL_CLR,
+	vIoBridgeWrite(A7DA_PWRC_RTC_NOC_PWRCTL_CLR,
 					PWRC_NOC_DRAMT_IDLE_REQ);
 }
 
 /* disconnect RTCM's NOC */
 static void __on_retain noc_clk_disconnect(void)
 {
-	iobridge_register_write(A7DA_PWRC_RTC_NOC_PWRCTL_SET,
+	vIoBridgeWrite(A7DA_PWRC_RTC_NOC_PWRCTL_SET,
 					PWRC_NOC_REGI_IDLE_REQ);
 
-	while (!((iobridge_register_read(A7DA_PWRC_RTC_NOC_PWRCTL_SET)) &
+	while (!((uxIoBridgeRead(A7DA_PWRC_RTC_NOC_PWRCTL_SET)) &
 					PWRC_NOC_REGI_IDLE));
 
-	iobridge_register_write(A7DA_PWRC_RTC_NOC_PWRCTL_SET,
+	vIoBridgeWrite(A7DA_PWRC_RTC_NOC_PWRCTL_SET,
 					PWRC_NOC_REGT_IDLE_REQ);
 
-	while (!(iobridge_register_read(A7DA_PWRC_RTC_NOC_PWRCTL_SET) &
+	while (!(uxIoBridgeRead(A7DA_PWRC_RTC_NOC_PWRCTL_SET) &
 					PWRC_NOC_REGT_IDLE));
 
-	iobridge_register_write(A7DA_PWRC_RTC_NOC_PWRCTL_SET,
+	vIoBridgeWrite(A7DA_PWRC_RTC_NOC_PWRCTL_SET,
 					PWRC_NOC_DRAMT_IDLE_REQ);
 
-	while (!(iobridge_register_read(A7DA_PWRC_RTC_NOC_PWRCTL_SET) &
+	while (!(uxIoBridgeRead(A7DA_PWRC_RTC_NOC_PWRCTL_SET) &
 					PWRC_NOC_DRAMT_IDLE));
 }
 
@@ -192,11 +192,11 @@ void pm_enable_can_wakup( u32 type )
 	switch (type)
 	{
 	case PM_CAN_PARTIAL:
-		iobridge_register_write( A7DA_PWRC_RTC_CAN_CTRL,
+		vIoBridgeWrite( A7DA_PWRC_RTC_CAN_CTRL,
 				PWRC_CAN_WAKEUP_EN );
 		break;
 	case PM_CAN_WAKEUP_LISTENER0:
-		iobridge_register_write(A7DA_PWRC_RTC_CAN_CTRL,
+		vIoBridgeWrite(A7DA_PWRC_RTC_CAN_CTRL,
 				PWRC_CAN_LIST0_EN |
 				PWRC_CAN_PRE_WAKEUP_CAN0 |
 				PWRC_CAN_PRE_WAKEUP_MODE_M3PD |
@@ -205,27 +205,27 @@ void pm_enable_can_wakup( u32 type )
 	case PM_CAN_WAKEUP_LISTENER1:
 		SOC_REG(A7DA_IOCRTC_FUNC_SEL_0_REG_CLR) = 0x7 << 8;
 		SOC_REG(A7DA_IOCRTC_FUNC_SEL_0_REG_SET) = 0x2 << 8;
-		iobridge_register_write(A7DA_PWRC_RTC_CAN_CTRL,
+		vIoBridgeWrite(A7DA_PWRC_RTC_CAN_CTRL,
 				PWRC_CAN_LIST1_EN |
 				PWRC_CAN_PRE_WAKEUP_CAN1 |
 				PWRC_CAN_PRE_WAKEUP_MODE_M3PD |
 				PWRC_CAN_WAKEUP_EN);
 		break;
 	case PM_CAN_WAKEUP_CONTROLLER0:
-		iobridge_register_write(A7DA_PWRC_RTC_CAN_CTRL,
+		vIoBridgeWrite(A7DA_PWRC_RTC_CAN_CTRL,
 				PWRC_CAN_LIST0_EN |
 				PWRC_CAN_PRE_WAKEUP_CAN0 |
 				PWRC_CAN_WAKEUP_EN);
 		break;
 	case PM_CAN_WAKEUP_CONTROLLER1:
-		iobridge_register_write(A7DA_PWRC_RTC_CAN_CTRL,
+		vIoBridgeWrite(A7DA_PWRC_RTC_CAN_CTRL,
 				PWRC_CAN_LIST1_EN |
 				PWRC_CAN_PRE_WAKEUP_CAN1 |
 				PWRC_CAN_CAN0_SEL_TRANSCEIVER_1 |
 				PWRC_CAN_WAKEUP_EN);
 		break;
 	case PM_CAN_WAKEUP_CONTROLLER0_OR_1:
-		iobridge_register_write(A7DA_PWRC_RTC_CAN_CTRL,
+		vIoBridgeWrite(A7DA_PWRC_RTC_CAN_CTRL,
 				PWRC_CAN_LIST0_EN | PWRC_CAN_LIST1_EN |
 				PWRC_CAN_PRE_WAKEUP_CAN0 |
 				PWRC_CAN_PRE_WAKEUP_CAN1 |
@@ -233,7 +233,7 @@ void pm_enable_can_wakup( u32 type )
 				PWRC_CAN_WAKEUP_EN);
 		break;
 	case PM_CAN_WAKEUP_TRANSCEIVER0:
-		iobridge_register_write(A7DA_PWRC_RTC_CAN_CTRL,
+		vIoBridgeWrite(A7DA_PWRC_RTC_CAN_CTRL,
 				PWRC_CAN_PRE_WAKEUP_TRANSCEIVER |
 				PWRC_CAN_WAKEUP_EN |
 				PWRC_CAN_PRE_WAKEUP_MODE_M3PD);
@@ -241,7 +241,7 @@ void pm_enable_can_wakup( u32 type )
 		vGpioSetDirectionOutput( eGpioRtcm, GPIO_RTC_2, 1 );
 		break;
 	case PM_CAN_WAKEUP_TRANSCEIVER1:
-		iobridge_register_write(A7DA_PWRC_RTC_CAN_CTRL,
+		vIoBridgeWrite(A7DA_PWRC_RTC_CAN_CTRL,
 				PWRC_CAN_PRE_WAKEUP_TRANSCEIVER |
 				PWRC_CAN_EXT_IRQ_CONNECT_CAN1 |
 				PWRC_CAN_WAKEUP_EN |
@@ -256,19 +256,19 @@ void __on_retain m3_wakeup_a7(void)
 {
 	u32 reg;
 
-	reg = iobridge_register_read(A7DA_PWRC_FSM_M3_CTRL);
+	reg = uxIoBridgeRead(A7DA_PWRC_FSM_M3_CTRL);
 
 	reg &= ~BIT30;	/* clear M3 power off bit */
 	reg |= BIT31;	/* set wakeup bit */
 
-	iobridge_register_write(A7DA_PWRC_FSM_M3_CTRL, reg);
+	vIoBridgeWrite(A7DA_PWRC_FSM_M3_CTRL, reg);
 }
 
 /* SW_M3_POWER_OFF */
 void __on_retain m3_sw_power_off(void)
 {
-	iobridge_register_write(A7DA_PWRC_FSM_M3_CTRL,
-		iobridge_register_read(A7DA_PWRC_FSM_M3_CTRL) | BIT30);
+	vIoBridgeWrite(A7DA_PWRC_FSM_M3_CTRL,
+		uxIoBridgeRead(A7DA_PWRC_FSM_M3_CTRL) | BIT30);
 }
 
 void __on_retain wake_up_entry(void)
@@ -334,14 +334,14 @@ void __on_retain wake_up_entry(void)
 /* power-off without retention */
 static void __on_retain start_psaving_and_hibernation(void)
 {
-	iobridge_register_write(A7DA_PWRC_PDN_CTRL_SET, BIT0);
+	vIoBridgeWrite(A7DA_PWRC_PDN_CTRL_SET, BIT0);
 }
 
 /* power-off with retention */
 static void __on_retain start_psaving_and_deep_sleep(void)
 {
-	iobridge_register_write(A7DA_PWRC_PDN_CTRL_SET, BIT1);
-	iobridge_register_write(A7DA_PWRC_PDN_CTRL_SET, BIT0);
+	vIoBridgeWrite(A7DA_PWRC_PDN_CTRL_SET, BIT1);
+	vIoBridgeWrite(A7DA_PWRC_PDN_CTRL_SET, BIT0);
 }
 
 void __on_retain goto_power_saving_mode(int pm_level)
@@ -378,7 +378,7 @@ void __on_retain goto_power_saving_mode(int pm_level)
 	else
 		start_psaving_and_deep_sleep();
 
-	while (iobridge_register_read(A7DA_PWRC_FSM_STATE) !=
+	while (uxIoBridgeRead(A7DA_PWRC_FSM_STATE) !=
 					PWRC_FSM_PSAVING_MODE_M3);
 
 	noc_clk_reconnect_and_no_wait();
@@ -435,20 +435,20 @@ void __on_retain goto_power_reset_a7(void)
 	SOC_REG(A7DA_CLKC_MEMPLL_AB_CTRL0) = 0x111;
 	SOC_REG(A7DA_CLKC_SYS_CLK_SEL) = 0;
 
-	iobridge_register_write(0x3038, 0x49);
+	vIoBridgeWrite(0x3038, 0x49);
 
 	/* wait for ack */
-	while (( iobridge_register_read(0x3038) & 0x1ff) != 0x1ff);
+	while (( uxIoBridgeRead(0x3038) & 0x1ff) != 0x1ff);
 
 	/* Start reset */
-	iobridge_register_write(0x3070, 0x2);
+	vIoBridgeWrite(0x3070, 0x2);
 
 	for(i = 0; i < 1000; i++)
 	;
-	iobridge_register_write(0x303c, 0x49);
+	vIoBridgeWrite(0x303c, 0x49);
 
 	/* End reset */
-	iobridge_register_write(0x306c, 0x2);
+	vIoBridgeWrite(0x306c, 0x2);
 	clkc_check_a7_ready_flags();
 	/*
 	 * Because A7 has been reset, the IO on core domain has been reset too,

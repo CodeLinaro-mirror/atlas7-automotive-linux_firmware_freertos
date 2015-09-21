@@ -459,7 +459,7 @@ CANmod3_Init(canmod3_instance_t* this_can,
 	// Initialize the device structure
 	if (CANmod3_PORT0 == port_num) {
 		/* set clock */
-		iobridge_register_write(A7DA_PWRC_CAN0_CLK_EN, BIT1);
+		vIoBridgeWrite(A7DA_PWRC_CAN0_CLK_EN, BIT1);
 
 		/* set pinmux */
 		DebugMsg("Set CAN BUS 0 IOC\r\n");

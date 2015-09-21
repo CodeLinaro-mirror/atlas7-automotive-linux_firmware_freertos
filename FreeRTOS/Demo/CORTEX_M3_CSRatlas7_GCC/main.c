@@ -271,12 +271,12 @@ static void vChangeCpuClock192Mhz(void)
 {
 	volatile UINT32 uxRtcPllCtl, uxRtcPllCtlOld;
 
-	uxRtcPllCtlOld = iobridge_register_read( A7DA_PWRC_RTC_PLL_CTRL );
+	uxRtcPllCtlOld = uxIoBridgeRead( A7DA_PWRC_RTC_PLL_CTRL );
 	uxRtcPllCtl = uxRtcPllCtlOld;
 	uxRtcPllCtl &= ( ~( 0x3FFF << 1 ) );
 	uxRtcPllCtl |= ( 0x1404 << 1 ); /* 168MHZ */
-	iobridge_register_write( A7DA_PWRC_RTC_PLL_CTRL, uxRtcPllCtl );
-	uxRtcPllCtlOld = iobridge_register_read( A7DA_PWRC_RTC_PLL_CTRL );
+	vIoBridgeWrite( A7DA_PWRC_RTC_PLL_CTRL, uxRtcPllCtl );
+	uxRtcPllCtlOld = uxIoBridgeRead( A7DA_PWRC_RTC_PLL_CTRL );
 	if( ( ( uxRtcPllCtlOld >> 1 ) & 0x3FFF ) != 0x1404 )
 	{
 		return;
@@ -285,8 +285,8 @@ static void vChangeCpuClock192Mhz(void)
 	uxRtcPllCtl = uxRtcPllCtlOld;
 	uxRtcPllCtl &= ( ~( 0x3FFF << 1 ) );
 	uxRtcPllCtl |= ( 0x14FB << 1 ); /* 176MHZ */
-	iobridge_register_write( A7DA_PWRC_RTC_PLL_CTRL, uxRtcPllCtl );
-	uxRtcPllCtlOld = iobridge_register_read( A7DA_PWRC_RTC_PLL_CTRL );
+	vIoBridgeWrite( A7DA_PWRC_RTC_PLL_CTRL, uxRtcPllCtl );
+	uxRtcPllCtlOld = uxIoBridgeRead( A7DA_PWRC_RTC_PLL_CTRL );
 	if( ( ( uxRtcPllCtlOld >> 1 ) & 0x3FFF ) != 0x14FB )
 	{
 		return;
@@ -295,8 +295,8 @@ static void vChangeCpuClock192Mhz(void)
 	uxRtcPllCtl = uxRtcPllCtlOld;
 	uxRtcPllCtl &= ( ~( 0x3FFF << 1 ) );
 	uxRtcPllCtl |= ( 0x15EC << 1 ); /* 184MHZ */
-	iobridge_register_write( A7DA_PWRC_RTC_PLL_CTRL, uxRtcPllCtl );
-	uxRtcPllCtlOld = iobridge_register_read( A7DA_PWRC_RTC_PLL_CTRL );
+	vIoBridgeWrite( A7DA_PWRC_RTC_PLL_CTRL, uxRtcPllCtl );
+	uxRtcPllCtlOld = uxIoBridgeRead( A7DA_PWRC_RTC_PLL_CTRL );
 	if( ( ( uxRtcPllCtlOld >> 1 ) & 0x3FFF ) != 0x15EC )
 	{
 		return;
@@ -305,8 +305,8 @@ static void vChangeCpuClock192Mhz(void)
 	uxRtcPllCtl = uxRtcPllCtlOld;
 	uxRtcPllCtl &= ( ~( 0x3FFF << 1 ) );
 	uxRtcPllCtl |= ( 0x16E0 << 1 ); /* 192MHZ */
-	iobridge_register_write( A7DA_PWRC_RTC_PLL_CTRL, uxRtcPllCtl );
-	uxRtcPllCtlOld = iobridge_register_read( A7DA_PWRC_RTC_PLL_CTRL );
+	vIoBridgeWrite( A7DA_PWRC_RTC_PLL_CTRL, uxRtcPllCtl );
+	uxRtcPllCtlOld = uxIoBridgeRead( A7DA_PWRC_RTC_PLL_CTRL );
 	if( ( ( uxRtcPllCtlOld >> 1 ) & 0x3FFF ) != 0x16E0 )
 	{
 		return;

@@ -401,7 +401,7 @@ void vQspiInit( void )
 	struct nor_flash_info *pxInfo;
 	/*enable clock*/
 	DebugMsg( "enable QSPI clock...\r\n" );
-	iobridge_register_write( A7DA_PWRC_SPI0_CLK_EN, 0x1 );
+	vIoBridgeWrite( A7DA_PWRC_SPI0_CLK_EN, 0x1 );
 
 	DebugMsg( "Set QSPI IOC\r\n" );
 	ioc_enable_qspi_mux();
@@ -504,7 +504,7 @@ void vQspiIoRead( UINT32 uxFlashAddr, UINT32 *pxDest, UINT32 uxSize )
 
 void __on_retain vQspiEnableXipFromWakeup( void )
 {
-	iobridge_register_write(A7DA_PWRC_SPI0_CLK_EN, 0x1 );
+	vIoBridgeWrite(A7DA_PWRC_SPI0_CLK_EN, 0x1 );
 	ioc_enable_qspi_mux();
 
 	/* Disable QSPI XOTF mode */

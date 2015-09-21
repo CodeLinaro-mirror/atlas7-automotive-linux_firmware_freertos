@@ -817,7 +817,7 @@ UINT32 __on_retain xCanResume( void )
 	vRetainGpioSetDirectionOutputUnsafe( eGpioRtcm, GPIO_RTC_0, 1 );
 	vRetainGpioSetDirectionOutputUnsafe( eGpioRtcm, GPIO_RTC_2, 1 );
 
-	uxPwrcCanStatus = iobridge_register_read( A7DA_PWRC_RTC_CAN_CTRL );
+	uxPwrcCanStatus = uxIoBridgeRead( A7DA_PWRC_RTC_CAN_CTRL );
 	if( PWRC_CAN_PRE_WAKEUP_MODE_M3PD & uxPwrcCanStatus )
 		return PM_WAKEUP_CANBUS_MODE_WAKEUP_A7;
 
