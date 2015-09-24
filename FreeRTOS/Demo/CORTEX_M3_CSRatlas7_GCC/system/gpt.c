@@ -44,27 +44,40 @@
 
 #include "soc_timer.h"
 #include "gpt.h"
-
 /* ================================================ [ MACRO ] ====================================================== */
 /* register file */
-#define GPT_REG_CTRL(chip,timer)        SOC_REG(A7DA_TIMER_32COUNTER_0_CTRL+((timer)*4)+((chip)*0x8000))
-#define GPT_REG_MATCH(chip,timer)       SOC_REG(A7DA_TIMER_MATCH_0+((timer)*4)+((chip)*0x8000))
-#define GPT_REG_MATCH_NUM(chip,timer)   SOC_REG(A7DA_TIMER_32COUNTER_0_MATCH_NUM+((timer)*4)+((chip)*0x8000))
-#define GPT_REG_COUNTER(chip,timer)     SOC_REG(A7DA_TIMER_COUNTER_0+((timer)*4)+((chip)*0x8000))
-#define GPT_REG_INT_STATUS(chip)        SOC_REG(A7DA_TIMER_INTR_STATUS+((chip)*0x8000))
+#define GPT_REG_CTRL(pxGptChip,timer)        		SOC_REG( (pxGptChip->xTimerReg.uxRegCtrl+(timer)*4) )
+#define GPT_REG_MATCH(pxGptChip,timer)				SOC_REG( (pxGptChip->xTimerReg.uxRegMatch+(timer)*4) )
+#define GPT_REG_MATCH_NUM(pxGptChip,timer)			SOC_REG( (pxGptChip->xTimerReg.uxRegMatchNum+(timer)*4) )
+#define GPT_REG_COUNTER(pxGptChip,timer)			SOC_REG( (pxGptChip->xTimerReg.uxRegCounter+(timer)*4) )
+#define GPT_REG_INT_STATUS(pxGptChip)				SOC_REG( (pxGptChip->xTimerReg.uxRegIntrStatus) )
+#define GPT_REG_WATCHDOG_2ND_MATCH(pxGptChip)		SOC_REG( (pxGptChip->xTimerReg.uxRegWdgMatch) )
+#define GPT_REG_WATCHDOG_2ND_COUNTER(pxGptChip)		SOC_REG( (pxGptChip->xTimerReg.uxRegWdgCounter) )
+#define GPT_REG_WATCHDOG_STATUS(pxGptChip)			SOC_REG( (pxGptChip->xTimerReg.uxRegWdgStatus) )
+#define GPT_REG_WATCHDOG_EN(pxGptChip)				SOC_REG( (pxGptChip->xTimerReg.uxRegWdgEn) )
+#define GPT_REG_WATCHDOG_CTRL(pxGptChip)			SOC_REG( (pxGptChip->xTimerReg.uxRegWdgCtrl) )
 
-#define GPT_REG_WATCHDOG_2ND_MATCH(chip)    SOC_REG(A7DA_TIMER_MATCH_WD+((chip)*0x8000))
-#define GPT_REG_WATCHDOG_2ND_COUNTER(chip)  SOC_REG(A7DA_TIMER_COUNTER_WD+((chip)*0x8000))
-#define GPT_REG_WATCHDOG_STATUS(chip)       SOC_REG(A7DA_TIMER_WATCHDOG_STATUS+((chip)*0x8000))
-#define GPT_REG_WATCHDOG_EN(chip)           SOC_REG(A7DA_TIMER_WATCHDOG_EN+((chip)*0x8000))
-#define GPT_REG_WATCHDOG_CTRL(chip)         SOC_REG(A7DA_TIMER_32COUNTER_WD_CTRL+((chip)*0x8000))
+#define GPT_REG_64COUNTER_CTRL(pxGptChip)         	SOC_REG( (pxGptChip->x64CounterReg[0].uxReg64CounterCtrl) )
+#define GPT_REG_64COUNTER_LO(pxGptChip)         	SOC_REG( (pxGptChip->x64CounterReg[0].uxReg64CounterLo) )
+#define GPT_REG_64COUNTER_HI(pxGptChip)         	SOC_REG( (pxGptChip->x64CounterReg[0].uxReg64CounterHi) )
+#define GPT_REG_64COUNTER_LOAD_LO(pxGptChip)        SOC_REG( (pxGptChip->x64CounterReg[0].uxReg64CounterLoadLo) )
+#define GPT_REG_64COUNTER_LOAD_HI(pxGptChip)        SOC_REG( (pxGptChip->x64CounterReg[0].uxReg64CounterLoadHi) )
+#define GPT_REG_64COUNTER_RLATCHED_LO(pxGptChip)    SOC_REG( (pxGptChip->x64CounterReg[0].uxReg64CounterRelatchedLo) )
+#define GPT_REG_64COUNTER_RLATCHED_HI(pxGptChip)    SOC_REG( (pxGptChip->x64CounterReg[0].uxReg64CounterRelatchedHi) )
 
-#define IS_GPT_TIMER_STARTED(chip,timer)  (0 != (GPT_REG_CTRL(chip,timer)&0x1))
+#define GPT_TIMER_NUM(pxGptChip)					(pxGptChip->xTimerReg.ucNum)
+
+
+
+
+#define IS_GPT_TIMER_STARTED(pxGptChip,timer)  (0 != (GPT_REG_CTRL(pxGptChip,timer)&(1<<BOF_COUNT_EN)))
+
+#define GPT_IRQ_NUM(chip,timer)					(pxGptChip->xTimerReg.ucIrq[timer])
 
 #define GPT_ISR(id,chip,timer)                  \
     void INT_TIMER_##id##_Handler(void)         \
     {                                           \
-        prvGptIshHandler(chip,timer);           \
+        prvGptIsrHandler(chip,timer);           \
     }
 
 //#define GPT_ENABLE_LOCK
@@ -80,11 +93,42 @@
 #define BOF_INTR_EN     1
 #define BOF_COUNT_EN    0
 
+#define BOF_64_LATCH	0x1
+#define BOF_64_LOAD	0x2
+
+/* temporary for step B */
+#define INT_M3_TIMER_0_IRQn			111
+#define INT_M3_TIMER_1_IRQn			112
+#define INT_M3_TIMER_2_IRQn			113
+#define INT_TIMER_WATCHDOG_1ST_IRQn			58
 /* ================================================ [ TYPE  ] ====================================================== */
-typedef struct GPT_CHIP_INFO
+typedef struct
 {
-    uint8_t ucIrq[GPT_MAX_TIMER];
-} xGptChipInfo;
+	uint32_t uxRegCtrl;
+	uint32_t uxRegMatch;
+	uint32_t uxRegMatchNum;
+	uint32_t uxRegCounter;
+	uint32_t uxRegIntrStatus;
+	uint32_t uxRegWdgEn;
+	uint32_t uxRegWdgCounter;
+	uint32_t uxRegWdgCtrl;
+	uint32_t uxRegWdgMatch;
+	uint32_t uxRegWdgStatus;
+    uint8_t  ucIrq[GPT_MAX_TIMER];
+    uint8_t  ucNum;
+    uint8_t  reserved; /* 4 bytes align */
+} xGptTimerRegInfo;
+
+typedef struct
+{
+	uint32_t uxReg64CounterCtrl;
+	uint32_t uxReg64CounterLo;
+	uint32_t uxReg64CounterHi;
+	uint32_t uxReg64CounterLoadHi;
+	uint32_t uxReg64CounterLoadLo;
+	uint32_t uxReg64CounterRelatchedHi;
+	uint32_t uxReg64CounterRelatchedLo;
+} xGpt64CounterInfo;
 
 typedef struct GPT_CHIP
 {
@@ -93,45 +137,50 @@ typedef struct GPT_CHIP
     #endif
     void *pxGptIsrDataList[ GPT_MAX_TIMER ];
     xGptTimerISR *pxGptIsrList[ GPT_MAX_TIMER ];
-    const xGptChipInfo *pxHwInfo;
-} xGptChip;
+    xGptTimerRegInfo xTimerReg;
+    xGpt64CounterInfo x64CounterReg[0];
+} __packed xGptChip ;
 
 /* ================================================ [ DECL  ] ====================================================== */
-static void prvGptIshHandler(eGptChipId eChipID,uint8_t ucTimerIdx);
+static void prvGptIsrHandler(eGptChipId eChipID,uint8_t ucTimerIdx);
+static void prvGptSetupRegInfo(xGptChip *pxGptChip,eGptChipId  eChipId);
 /* ================================================ [ DATA  ] ====================================================== */
 static xGptChip *pxGptChipList[ eGptChipMax ];
-static const xGptChipInfo xGptChipHwInfoList[eGptChipMax] =
-{
-    {{INT_TIMER_0_IRQn,INT_TIMER_1_IRQn,INT_TIMER_2_IRQn,INT_TIMER_3_IRQn,INT_TIMER_4_IRQn, INT_TIMER_5_IRQn }},
-    {{INT_TIMER_6_IRQn,INT_TIMER_7_IRQn,INT_TIMER_8_IRQn,INT_TIMER_9_IRQn,INT_TIMER_10_IRQn,INT_TIMER_11_IRQn}}
-};
 /* ================================================ [ FUNC  ] ====================================================== */
-static void prvGptIshHandler(eGptChipId eChipId,uint8_t ucTimerIdx)
+/*
+ * This common ISR handler is shared by OS Timer timer interrupt and watchdog 1st stage timeout.
+ */
+static void prvGptIsrHandler(eGptChipId eChipId,uint8_t ucTimerIdx)
 {
     xGptTimerISR *pxIsrCallback;
     void *pxIsrData;
     uint8_t ucIrq;
     xGptChip *pxGptChip;
     pxGptChip = pxGptChipList[ eChipId ];
-    ucIrq = pxGptChip->pxHwInfo->ucIrq[ucTimerIdx];
+    ucIrq = GPT_IRQ_NUM(eChipId,ucTimerIdx);
 
     GPT_DEBUG_MSG("  # prvGptIsrHandler(%d,%d)\r\n",eChipId,ucTimerIdx);
 
     NVIC_DisableIRQ( ucIrq );
     NVIC_ClearPendingIRQ( ucIrq );
 
-    if( (ucTimerIdx==GPT_WDG_TIMER) &&
-        (GPT_REG_WATCHDOG_EN(eChipId)))
+    /* check whether it is watchdog 1 stage timeout */
+    if( (ucTimerIdx==GPT_WDG_TIMER(eChipId)) &&
+        (GPT_REG_WATCHDOG_EN(pxGptChip)))
+    {	/* yes, it is */
+        GPT_DEBUG_MSG("  # Watchdog(%d,wdg_status=0x%x,intr_status=0x%x)\r\n",eChipId,GPT_REG_WATCHDOG_STATUS(pxGptChip),GPT_REG_INT_STATUS(pxGptChip));
+        GPT_REG_WATCHDOG_STATUS(pxGptChip) = 1;
+    }
+    else
     {
-        GPT_DEBUG_MSG("  # Watchdog(%d,wdg_status=0x%x,intr_status=0x%x)\r\n",eChipId,GPT_REG_WATCHDOG_STATUS(eChipId),GPT_REG_INT_STATUS(eChipId));
-        GPT_REG_WATCHDOG_STATUS(eChipId) = 1;
+    	/* do nothing */
     }
 
-    GPT_REG_INT_STATUS(eChipId) = ((uint32_t)1<<ucTimerIdx);
+    GPT_REG_INT_STATUS(pxGptChip) = ((uint32_t)1<<ucTimerIdx);
 
-    if( 0 == (GPT_REG_CTRL(eChipId,ucTimerIdx)&(1<<BOF_LOOP_EN)) )
+    if( 0 == (GPT_REG_CTRL(pxGptChip,ucTimerIdx)&(1<<BOF_LOOP_EN)) )
     {   /* this is one shot mode, clear the CTRL register, automatically stop*/
-        GPT_REG_CTRL(eChipId,ucTimerIdx) = 0;
+        GPT_REG_CTRL(pxGptChip,ucTimerIdx) = 0;
     }
 
     pxIsrCallback = pxGptChip->pxGptIsrList[ucTimerIdx];
@@ -142,6 +191,65 @@ static void prvGptIshHandler(eGptChipId eChipId,uint8_t ucTimerIdx)
     }
 
     NVIC_EnableIRQ( ucIrq );
+}
+static void prvGptSetupRegInfo(xGptChip *pxGptChip,eGptChipId  eChipId)
+{
+	if(eGptOsTimerM3 == eChipId)
+	{
+		pxGptChip->xTimerReg.uxRegCtrl		=A7DA_M3_TIMER_32COUNTER_0_CTRL;
+		pxGptChip->xTimerReg.uxRegMatch		=A7DA_M3_TIMER_MATCH_0;
+		pxGptChip->xTimerReg.uxRegMatchNum	=A7DA_M3_TIMER_32COUNTER_0_MATCH_NUM;
+		pxGptChip->xTimerReg.uxRegCounter	=A7DA_M3_TIMER_COUNTER_0;
+		pxGptChip->xTimerReg.uxRegIntrStatus=A7DA_M3_TIMER_INTR_STATUS;
+		pxGptChip->xTimerReg.uxRegWdgEn		=A7DA_M3_TIMER_WATCHDOG_EN;
+		pxGptChip->xTimerReg.uxRegWdgCounter=A7DA_M3_TIMER_COUNTER_WD;
+		pxGptChip->xTimerReg.uxRegWdgCtrl	=A7DA_M3_TIMER_32COUNTER_WD_CTRL;
+		pxGptChip->xTimerReg.uxRegWdgMatch	=A7DA_M3_TIMER_MATCH_WD;
+		pxGptChip->xTimerReg.uxRegWdgStatus	=A7DA_M3_TIMER_WATCHDOG_STATUS;
+		pxGptChip->xTimerReg.ucNum 			= GPT_MAX_TIMER_M3;
+		pxGptChip->xTimerReg.ucIrq[0]       = INT_M3_TIMER_0_IRQn;
+		pxGptChip->xTimerReg.ucIrq[1]       = INT_M3_TIMER_1_IRQn;
+		pxGptChip->xTimerReg.ucIrq[2]       = INT_M3_TIMER_2_IRQn;
+	}
+	else
+	{
+		pxGptChip->xTimerReg.uxRegCtrl		=A7DA_TIMER_32COUNTER_0_CTRL+(0x8000*eChipId);
+		pxGptChip->xTimerReg.uxRegMatch		=A7DA_TIMER_MATCH_0+(0x8000*eChipId);
+		pxGptChip->xTimerReg.uxRegMatchNum	=A7DA_TIMER_32COUNTER_0_MATCH_NUM+(0x8000*eChipId);
+		pxGptChip->xTimerReg.uxRegCounter	=A7DA_TIMER_COUNTER_0+(0x8000*eChipId);
+		pxGptChip->xTimerReg.uxRegIntrStatus=A7DA_TIMER_INTR_STATUS+(0x8000*eChipId);
+		pxGptChip->xTimerReg.uxRegWdgEn		=A7DA_TIMER_WATCHDOG_EN+(0x8000*eChipId);
+		pxGptChip->xTimerReg.uxRegWdgCounter=A7DA_TIMER_COUNTER_WD+(0x8000*eChipId);
+		pxGptChip->xTimerReg.uxRegWdgCtrl	=A7DA_TIMER_32COUNTER_WD_CTRL+(0x8000*eChipId);
+		pxGptChip->xTimerReg.uxRegWdgMatch	=A7DA_TIMER_MATCH_WD+(0x8000*eChipId);
+		pxGptChip->xTimerReg.uxRegWdgStatus	=A7DA_TIMER_WATCHDOG_STATUS+(0x8000*eChipId);
+		pxGptChip->xTimerReg.ucNum 			= GPT_MAX_TIMER+(0x8000*eChipId);
+		pxGptChip->x64CounterReg[0].uxReg64CounterCtrl 	= A7DA_TIMER_64COUNTER_CTRL+(0x8000*eChipId);
+		pxGptChip->x64CounterReg[0].uxReg64CounterLo	= A7DA_TIMER_64COUNTER_LO+(0x8000*eChipId);
+		pxGptChip->x64CounterReg[0].uxReg64CounterHi	= A7DA_TIMER_64COUNTER_HI+(0x8000*eChipId);
+		pxGptChip->x64CounterReg[0].uxReg64CounterLoadHi= A7DA_TIMER_64COUNTER_LOAD_HI+(0x8000*eChipId);
+		pxGptChip->x64CounterReg[0].uxReg64CounterLoadLo= A7DA_TIMER_64COUNTER_LOAD_LO+(0x8000*eChipId);
+		pxGptChip->x64CounterReg[0].uxReg64CounterRelatchedHi= A7DA_TIMER_64COUNTER_RLATCHED_HI+(0x8000*eChipId);
+		pxGptChip->x64CounterReg[0].uxReg64CounterRelatchedLo= A7DA_TIMER_64COUNTER_RLATCHED_LO+(0x8000*eChipId);
+		if(eGptOsTimerA==eChipId)
+		{
+			pxGptChip->xTimerReg.ucIrq[0]       = INT_TIMER_0_IRQn;
+			pxGptChip->xTimerReg.ucIrq[1]       = INT_TIMER_1_IRQn;
+			pxGptChip->xTimerReg.ucIrq[2]       = INT_TIMER_2_IRQn;
+			pxGptChip->xTimerReg.ucIrq[3]       = INT_TIMER_3_IRQn;
+			pxGptChip->xTimerReg.ucIrq[4]       = INT_TIMER_4_IRQn;
+			pxGptChip->xTimerReg.ucIrq[5]       = INT_TIMER_5_IRQn;
+		}
+		else
+		{
+			pxGptChip->xTimerReg.ucIrq[0]       = INT_TIMER_6_IRQn;
+			pxGptChip->xTimerReg.ucIrq[1]       = INT_TIMER_7_IRQn;
+			pxGptChip->xTimerReg.ucIrq[2]       = INT_TIMER_8_IRQn;
+			pxGptChip->xTimerReg.ucIrq[3]       = INT_TIMER_9_IRQn;
+			pxGptChip->xTimerReg.ucIrq[4]       = INT_TIMER_10_IRQn;
+			pxGptChip->xTimerReg.ucIrq[5]       = INT_TIMER_11_IRQn;
+		}
+	}
 }
 
 int32_t xGptInitialize  (eGptChipId  eChipId)
@@ -155,7 +263,14 @@ int32_t xGptInitialize  (eGptChipId  eChipId)
         pxGptChip = pxGptChipList[eChipId];
         if ( NULL == pxGptChip )
         {
-            pxGptChip = ( xGptChip * )pvPortMalloc( sizeof( xGptChip ) );
+        	if(eGptOsTimerM3 == eChipId)
+        	{
+        		pxGptChip = ( xGptChip * )pvPortMalloc( sizeof( xGptChip ) );
+        	}
+        	else
+        	{
+        		pxGptChip = ( xGptChip * )pvPortMalloc( sizeof( xGptChip ) + sizeof( xGpt64CounterInfo ) );
+        	}
 
             if ( NULL == pxGptChip )
             {
@@ -174,13 +289,17 @@ int32_t xGptInitialize  (eGptChipId  eChipId)
                 else
                 #endif
                 {
-                    pxGptChip->pxHwInfo = &xGptChipHwInfoList[eChipId];
-
-                    for ( uxIndex=0; uxIndex<GPT_MAX_TIMER; uxIndex++ )
+                	prvGptSetupRegInfo(pxGptChip,eChipId);
+                    for ( uxIndex=0; uxIndex<GPT_TIMER_NUM(pxGptChip); uxIndex++ )
                     {
                         pxGptChip->pxGptIsrDataList[uxIndex] = NULL;
                         pxGptChip->pxGptIsrList[uxIndex]     = NULL;
-                        NVIC_SetPriority( pxGptChip->pxHwInfo->ucIrq[uxIndex], API_SAFE_INTR_PRIO_0 );
+                        NVIC_SetPriority( GPT_IRQ_NUM(pxGptChip,uxIndex), API_SAFE_INTR_PRIO_0 );
+                    }
+
+                    if(eGptOsTimerA == eChipId)
+                    {	/* WDG ISR from A7 to M3 */
+                    	 NVIC_SetPriority( INT_TIMER_WATCHDOG_1ST_IRQn, API_SAFE_INTR_PRIO_0 );
                     }
                     pxGptChipList[eChipId] = pxGptChip;
                     xRet = 0;   /* all initialized OK */
@@ -237,11 +356,15 @@ void    vGptUnRegisterInterrupt( eGptChipId eChipId, uint8_t ucGptIdx )
 
     configASSERT( eChipId < eGptChipMax );
     configASSERT( pxGptChip );
-    configASSERT( ucGptIdx < GPT_MAX_TIMER );
+    configASSERT( ucGptIdx < GPT_TIMER_NUM(pxGptChip) );
     #ifdef GPT_ENABLE_LOCK
     xSemaphoreTake( pxGptChip->xLock, portMAX_DELAY );
     #endif
-    NVIC_DisableIRQ( pxGptChip->pxHwInfo->ucIrq[ucGptIdx] );
+    NVIC_DisableIRQ( GPT_IRQ_NUM(pxGptChip,ucGptIdx) );
+	if(eGptOsTimerA == eChipId)
+	{	/* A7 Timer A to M3 */
+		NVIC_DisableIRQ( INT_TIMER_WATCHDOG_1ST_IRQn );
+	}
     pxGptChip->pxGptIsrList[ ucGptIdx ] = NULL;
     pxGptChip->pxGptIsrDataList[ ucGptIdx ] = NULL;
     #ifdef GPT_ENABLE_LOCK
@@ -257,16 +380,16 @@ int32_t xGptRegisterInterrupt( xGptTimerISR *pxGptIsr, eGptChipId eChipId, uint8
 
     configASSERT( eChipId < eGptChipMax );
     configASSERT( pxGptChip );
-    configASSERT( ucGptIdx < GPT_MAX_TIMER );
+    configASSERT( ucGptIdx < GPT_TIMER_NUM(pxGptChip) );
 
-    if ( false == IS_GPT_TIMER_STARTED( eChipId, ucGptIdx ) )
+    if ( false == IS_GPT_TIMER_STARTED( pxGptChip, ucGptIdx ) )
     {
         #ifdef GPT_ENABLE_LOCK
         xSemaphoreTake( pxGptChip->xLock, portMAX_DELAY );
         #endif
         pxGptChip->pxGptIsrList[ucGptIdx] = pxGptIsr;
         pxGptChip->pxGptIsrDataList[ucGptIdx] = pxData;
-        NVIC_EnableIRQ( pxGptChip->pxHwInfo->ucIrq[ucGptIdx] );
+        NVIC_EnableIRQ( GPT_IRQ_NUM(eChipId,ucGptIdx) );
         #ifdef GPT_ENABLE_LOCK
         xSemaphoreGive( pxGptChip->xLock );
         #endif
@@ -282,26 +405,71 @@ int32_t xGptRegisterInterrupt( xGptTimerISR *pxGptIsr, eGptChipId eChipId, uint8
     return xRet;
 }
 
-int32_t xGptStartTimer( eGptChipId eChipId, uint8_t ucGptIdx, const xGptParameter* pxParam )
+int32_t xGptRegisterWdgInterrupt(  xGptTimerISR *pxGptIsr, eGptChipId eChipId,void *pxData )
 {
     int32_t xRet;
     xGptChip *pxGptChip = pxGptChipList[eChipId];
 
     configASSERT( eChipId < eGptChipMax );
     configASSERT( pxGptChip );
-    configASSERT( ucGptIdx < GPT_MAX_TIMER );
-    configASSERT( pxParam );
 
-    if ( false == IS_GPT_TIMER_STARTED( eChipId, ucGptIdx ) )
+    if ( false == IS_GPT_TIMER_STARTED( pxGptChip, GPT_WDG_TIMER(eChipId) ) )
     {
         #ifdef GPT_ENABLE_LOCK
         xSemaphoreTake( pxGptChip->xLock, portMAX_DELAY );
         #endif
-        NVIC_ClearPendingIRQ( pxGptChip->pxHwInfo->ucIrq[ucGptIdx] );
-        GPT_REG_CTRL(eChipId,ucGptIdx)    = 0;
-        GPT_REG_COUNTER(eChipId,ucGptIdx) = 0;
-        GPT_REG_MATCH(eChipId,ucGptIdx) = pxParam->uxPeriod;
-        GPT_REG_CTRL(eChipId,ucGptIdx) = ((uint32_t) pxParam->TIMER_DIV << BOF_TIMER_DIV) + \
+        pxGptChip->pxGptIsrList[GPT_WDG_TIMER(eChipId)] = pxGptIsr;
+        pxGptChip->pxGptIsrDataList[GPT_WDG_TIMER(eChipId)] = pxData;
+
+        if(eGptOsTimerA == eChipId)
+        {	/* A7 Timer A to M3 */
+        	NVIC_EnableIRQ( INT_TIMER_WATCHDOG_1ST_IRQn );
+        	/* As INTR_[5] for A ISR can still happened, 2 ISR callout, so disable the INTR_[5] */
+        	/* TODO: test point */
+        	NVIC_DisableIRQ( GPT_IRQ_NUM(eChipId,GPT_WDG_TIMER(eChipId)) );
+        }
+        else
+        {
+        	/* for the others, on M3 side, no interrupt connectivity, so when wdg 1st stage timeout, no ISR to M3 side.
+        	 * but still has INTR_[5] for A/B or INTR_[3] ISR can be triggered. */
+        	NVIC_EnableIRQ( GPT_IRQ_NUM(eChipId,GPT_WDG_TIMER(eChipId)) );
+        }
+
+        #ifdef GPT_ENABLE_LOCK
+        xSemaphoreGive( pxGptChip->xLock );
+        #endif
+        xRet = 0; /* OK */
+    }
+    else
+    {
+        xRet = -EACCES;
+    }
+
+    GPT_DEBUG_MSG("  # xGptRegisterWdgInterrupt(%d)=%d\r\n",eChipId,xRet);
+
+    return xRet;
+}
+
+int32_t xGptStartTimer( eGptChipId eChipId, uint8_t ucGptIdx, const xGptParameter* pxParam )
+{
+    int32_t xRet;
+    xGptChip *pxGptChip = pxGptChipList[eChipId];
+    configASSERT( eChipId < eGptChipMax );
+    configASSERT( pxGptChip );
+    configASSERT( ucGptIdx < GPT_TIMER_NUM(pxGptChip) );
+    configASSERT( pxParam );
+
+    if ( false == IS_GPT_TIMER_STARTED( pxGptChip, ucGptIdx ) )
+    {
+        #ifdef GPT_ENABLE_LOCK
+        xSemaphoreTake( pxGptChip->xLock, portMAX_DELAY );
+        #endif
+        NVIC_ClearPendingIRQ( GPT_IRQ_NUM(pxGptChip,ucGptIdx) );
+        GPT_REG_CTRL(pxGptChip,ucGptIdx)    = 0;
+        GPT_REG_COUNTER(pxGptChip,ucGptIdx) = 0;
+        GPT_REG_MATCH_NUM(pxGptChip,ucGptIdx) = 0;
+        GPT_REG_MATCH(pxGptChip,ucGptIdx) = pxParam->uxPeriod;
+        GPT_REG_CTRL(pxGptChip,ucGptIdx) = ((uint32_t) pxParam->TIMER_DIV << BOF_TIMER_DIV) + \
                 (pxParam->LOOP_EN << BOF_LOOP_EN) + (pxParam->INTR_EN << BOF_INTR_EN) + (1<<BOF_COUNT_EN);
         #ifdef GPT_ENABLE_LOCK
         xSemaphoreGive( pxGptChip->xLock );
@@ -320,36 +488,89 @@ int32_t xGptStartTimer( eGptChipId eChipId, uint8_t ucGptIdx, const xGptParamete
 
 void vGptStopTimer( eGptChipId eChipId, uint8_t ucGptIdx )
 {
-    xGptChip *pxGptChip = pxGptChipList[eChipId];
-
-    configASSERT( eChipId < eGptChipMax );
-    configASSERT( pxGptChip );
-    configASSERT( ucGptIdx < GPT_MAX_TIMER );
+	xGptChip *pxGptChip = pxGptChipList[eChipId];
+	configASSERT( eChipId < eGptChipMax );
+	configASSERT( pxGptChip );
+    configASSERT( ucGptIdx < GPT_TIMER_NUM(pxGptChip) );
     #ifdef GPT_ENABLE_LOCK
     xSemaphoreTake( pxGptChip->xLock, portMAX_DELAY );
     #endif
-    GPT_REG_CTRL(eChipId,ucGptIdx) = 0;
-    GPT_REG_COUNTER(eChipId,ucGptIdx) = 0;
-    GPT_REG_MATCH(eChipId,ucGptIdx) = 0;
+    GPT_REG_CTRL(pxGptChip,ucGptIdx) = 0;
+    GPT_REG_COUNTER(pxGptChip,ucGptIdx) = 0;
+    GPT_REG_MATCH(pxGptChip,ucGptIdx) = 0;
     #ifdef GPT_ENABLE_LOCK
     xSemaphoreGive( pxGptChip->xLock );
     #endif
     GPT_DEBUG_MSG("  # vGptStopTimer(%d,%d)\r\n",eChipId,ucGptIdx);
 }
+int32_t xGptStart64Timer( eGptChipId eChipId, uint16_t xTIMER_DIV )
+{
+	int32_t xRet;
+	xGptChip *pxGptChip = pxGptChipList[eChipId];
+	configASSERT( eChipId < eGptChipMax );
+	configASSERT( pxGptChip );
+	if (eChipId <= eGptOsTimerB)
+	{
+		GPT_REG_64COUNTER_CTRL(pxGptChip) = (xTIMER_DIV << BOF_TIMER_DIV);
+		GPT_REG_64COUNTER_LOAD_LO(pxGptChip) = 0;
+		GPT_REG_64COUNTER_LOAD_HI(pxGptChip) = 0;
+		GPT_REG_64COUNTER_CTRL(pxGptChip) |= BOF_64_LOAD;
+		xRet = 0;
+	}
+	else
+	{
+		xRet = -EACCES;
+	}
+	return xRet;
+}
+uint64_t xGptRead64Timer( eGptChipId eChipId )
+{
+	uint64_t xValue;
+	xGptChip *pxGptChip = pxGptChipList[eChipId];
+	configASSERT( eChipId < eGptChipMax );
+	configASSERT( pxGptChip );
+	if (eChipId <= eGptOsTimerB)
+	{
+		configASSERT(8==sizeof(uint64_t));
+		GPT_REG_64COUNTER_CTRL(pxGptChip) |= BOF_64_LATCH;
+		xValue = GPT_REG_64COUNTER_RLATCHED_HI(pxGptChip);
+		xValue = xValue << 32;
+		xValue += GPT_REG_64COUNTER_RLATCHED_LO(pxGptChip);
+	}
+	else
+	{
+		configASSERT(0);
+		xValue = 0;
+	}
+	return xValue;
+}
+uint32_t xGptGetTimerMatchNum( eGptChipId eChipId, uint8_t ucGptIdx )
+{
+    uint32_t uxValue;
+	xGptChip *pxGptChip = pxGptChipList[eChipId];
+	configASSERT( eChipId < eGptChipMax );
+	configASSERT( pxGptChip );
+    configASSERT( ucGptIdx < GPT_TIMER_NUM(pxGptChip) );
 
+    uxValue = GPT_REG_MATCH_NUM(pxGptChip,ucGptIdx);
+
+    return uxValue;
+}
 uint32_t xGptGetTimerElapsed( eGptChipId eChipId, uint8_t ucGptIdx )
 {
     uint32_t uxValue;
-    configASSERT( eChipId < eGptChipMax );
-    configASSERT( ucGptIdx < GPT_MAX_TIMER );
+	xGptChip *pxGptChip = pxGptChipList[eChipId];
+	configASSERT( eChipId < eGptChipMax );
+	configASSERT( pxGptChip );
+    configASSERT( ucGptIdx < GPT_TIMER_NUM(pxGptChip) );
 
-    if ( false == IS_GPT_TIMER_STARTED( eChipId, ucGptIdx ) )
+    if ( false == IS_GPT_TIMER_STARTED( pxGptChip, ucGptIdx ) )
     {
         uxValue = 0;
     }
     else
     {
-        uxValue = GPT_REG_COUNTER(eChipId,ucGptIdx);
+        uxValue = GPT_REG_COUNTER(pxGptChip,ucGptIdx);
     }
 
     return uxValue;
@@ -357,16 +578,18 @@ uint32_t xGptGetTimerElapsed( eGptChipId eChipId, uint8_t ucGptIdx )
 uint32_t xGptGetTimerRemaining( eGptChipId eChipId, uint8_t ucGptIdx )
 {
     uint32_t uxValue;
-    configASSERT( eChipId < eGptChipMax );
-    configASSERT( ucGptIdx < GPT_MAX_TIMER );
+	xGptChip *pxGptChip = pxGptChipList[eChipId];
+	configASSERT( eChipId < eGptChipMax );
+	configASSERT( pxGptChip );
+    configASSERT( ucGptIdx < GPT_TIMER_NUM(pxGptChip) );
 
-    if ( false == IS_GPT_TIMER_STARTED( eChipId, ucGptIdx ) )
+    if ( false == IS_GPT_TIMER_STARTED( pxGptChip, ucGptIdx ) )
     {
         uxValue = 0;
     }
     else
     {
-        uxValue = GPT_REG_MATCH(eChipId,ucGptIdx) - GPT_REG_COUNTER(eChipId,ucGptIdx);
+        uxValue = GPT_REG_MATCH(pxGptChip,ucGptIdx) - GPT_REG_COUNTER(pxGptChip,ucGptIdx);
     }
 
     return uxValue;
@@ -374,28 +597,30 @@ uint32_t xGptGetTimerRemaining( eGptChipId eChipId, uint8_t ucGptIdx )
 int32_t xGptStartWdg( eGptChipId eChipId,const xWdgParameter* pxParam)
 {
     int32_t xRet;
-    xGptChip *pxGptChip = pxGptChipList[eChipId];
+	xGptChip *pxGptChip = pxGptChipList[eChipId];
+	configASSERT( eChipId < eGptChipMax );
+	configASSERT( pxGptChip );
 
-    configASSERT( eChipId < eGptChipMax );
-    configASSERT( pxGptChip );
-
-    if ( false == IS_GPT_TIMER_STARTED( eChipId, GPT_WDG_TIMER ) )
+    if ( false == IS_GPT_TIMER_STARTED( pxGptChip, GPT_WDG_TIMER(eChipId) ) )
     {
         #ifdef GPT_ENABLE_LOCK
         xSemaphoreTake( pxGptChip->xLock, portMAX_DELAY );
         #endif
-        NVIC_ClearPendingIRQ( pxGptChip->pxHwInfo->ucIrq[GPT_WDG_TIMER] );
-        GPT_REG_WATCHDOG_EN(eChipId) = 0;
-        GPT_REG_CTRL(eChipId,GPT_WDG_TIMER)    = 0;
-        GPT_REG_COUNTER(eChipId,GPT_WDG_TIMER) = 0;
-        GPT_REG_MATCH(eChipId,GPT_WDG_TIMER) = pxParam->ux1stPeriod;
+        NVIC_ClearPendingIRQ( GPT_IRQ_NUM(pxGptChip,GPT_WDG_TIMER(eChipId)) );
 
-        GPT_REG_WATCHDOG_2ND_COUNTER(eChipId) = 0;
-        GPT_REG_WATCHDOG_2ND_MATCH(eChipId) = pxParam->ux2ndPeriod;
+        GPT_REG_WATCHDOG_EN(pxGptChip) = 0;
+        GPT_REG_CTRL(pxGptChip,GPT_WDG_TIMER(eChipId))    = 0;
+        GPT_REG_COUNTER(pxGptChip,GPT_WDG_TIMER(eChipId)) = 0;
+        GPT_REG_MATCH(pxGptChip,GPT_WDG_TIMER(eChipId)) = pxParam->ux1stPeriod;
 
-        GPT_REG_WATCHDOG_CTRL(eChipId)      = ((uint32_t) pxParam->TIMER_DIV2 << BOF_TIMER_DIV);
-        GPT_REG_CTRL(eChipId,GPT_WDG_TIMER) = ((uint32_t) pxParam->TIMER_DIV1 << BOF_TIMER_DIV) + (1 << BOF_INTR_EN) + (1<<BOF_COUNT_EN); /* INTR_EN=1 */
-        GPT_REG_WATCHDOG_EN(eChipId) = 1;
+        GPT_REG_WATCHDOG_2ND_COUNTER(pxGptChip) = 0;
+        GPT_REG_WATCHDOG_2ND_MATCH(pxGptChip) = pxParam->ux2ndPeriod;
+
+        GPT_REG_WATCHDOG_CTRL(pxGptChip)      = ((uint32_t) pxParam->TIMER_DIV2 << BOF_TIMER_DIV);
+
+        GPT_REG_CTRL(pxGptChip,GPT_WDG_TIMER(eChipId)) = ((uint32_t) pxParam->TIMER_DIV1 << BOF_TIMER_DIV) + (1 << BOF_INTR_EN) + (1<<BOF_COUNT_EN); /* INTR_EN=1 */
+
+        GPT_REG_WATCHDOG_EN(pxGptChip) = 1;
         #ifdef GPT_ENABLE_LOCK
         xSemaphoreGive( pxGptChip->xLock );
         #endif
@@ -413,17 +638,16 @@ int32_t xGptStartWdg( eGptChipId eChipId,const xWdgParameter* pxParam)
 int32_t xGptFeedWdg( eGptChipId eChipId)
 {
     int32_t xRet;
-    xGptChip *pxGptChip = pxGptChipList[eChipId];
+	xGptChip *pxGptChip = pxGptChipList[eChipId];
+	configASSERT( eChipId < eGptChipMax );
+	configASSERT( pxGptChip );
 
-    configASSERT( eChipId < eGptChipMax );
-    configASSERT( pxGptChip );
-
-    if ( true == IS_GPT_TIMER_STARTED( eChipId, GPT_WDG_TIMER ) )
+    if ( true == IS_GPT_TIMER_STARTED( pxGptChip, GPT_WDG_TIMER(eChipId) ) )
     {
         #ifdef GPT_ENABLE_LOCK
         xSemaphoreTake( pxGptChip->xLock, portMAX_DELAY );
         #endif
-        GPT_REG_COUNTER(eChipId,GPT_WDG_TIMER) = 0;
+        GPT_REG_COUNTER(pxGptChip,GPT_WDG_TIMER(eChipId)) = 0;
         #ifdef GPT_ENABLE_LOCK
         xSemaphoreGive( pxGptChip->xLock );
         #endif
@@ -440,18 +664,24 @@ int32_t xGptFeedWdg( eGptChipId eChipId)
 }
 void    vGptStopWdg( eGptChipId eChipId)
 {
-    xGptChip *pxGptChip = pxGptChipList[eChipId];
-
-    configASSERT( eChipId < eGptChipMax );
-    configASSERT( pxGptChip );
+	xGptChip *pxGptChip = pxGptChipList[eChipId];
+	configASSERT( eChipId < eGptChipMax );
+	configASSERT( pxGptChip );
 
     #ifdef GPT_ENABLE_LOCK
     xSemaphoreTake( pxGptChip->xLock, portMAX_DELAY );
     #endif
-    GPT_REG_WATCHDOG_EN(eChipId) = 0;
-    GPT_REG_CTRL(eChipId,GPT_WDG_TIMER) = 0;
-    GPT_REG_COUNTER(eChipId,GPT_WDG_TIMER) = 0;
-    GPT_REG_MATCH(eChipId,GPT_WDG_TIMER) = 0;
+    GPT_REG_WATCHDOG_EN(pxGptChip) = 0;
+    GPT_REG_CTRL(pxGptChip,GPT_WDG_TIMER(eChipId)) = 0;
+    GPT_REG_COUNTER(pxGptChip,GPT_WDG_TIMER(eChipId)) = 0;
+    GPT_REG_MATCH(pxGptChip,GPT_WDG_TIMER(eChipId)) = 0;
+    if(eGptOsTimerA == eChipId)
+	{	/* A7 Timer A to M3 */
+		NVIC_DisableIRQ( INT_TIMER_WATCHDOG_1ST_IRQn );
+	}
+	else
+	{
+	}
     #ifdef GPT_ENABLE_LOCK
     xSemaphoreGive( pxGptChip->xLock );
     #endif
@@ -473,3 +703,27 @@ GPT_ISR(8,eGptOsTimerB,2)
 GPT_ISR(9,eGptOsTimerB,3)
 GPT_ISR(10,eGptOsTimerB,4)
 GPT_ISR(11,eGptOsTimerB,5)
+
+GPT_ISR(M3_0,eGptOsTimerM3,0)
+GPT_ISR(M3_1,eGptOsTimerM3,1)
+GPT_ISR(M3_2,eGptOsTimerM3,2)
+
+
+/* from A7 to M3: IRQ NUMBER 58 */
+void INT_TIMER_WATCHDOG_1ST_Handler(void)
+{
+	NVIC_DisableIRQ( INT_TIMER_WATCHDOG_1ST_IRQn );
+	NVIC_ClearPendingIRQ(INT_TIMER_WATCHDOG_1ST_IRQn);
+
+	prvGptIsrHandler(eGptOsTimerA,5);	/* 5 is the wdg timer */
+
+	NVIC_EnableIRQ( INT_TIMER_WATCHDOG_1ST_IRQn );
+}
+
+/* from M3 to A7: IRQ NUMBER 58 */
+/*	This interrupt is not visible by M3
+ * void INT_TIMER_M3_WATCHDOG_1ST(void)
+ * {
+ *
+ * }
+ */

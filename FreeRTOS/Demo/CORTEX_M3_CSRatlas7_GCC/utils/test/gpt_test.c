@@ -1,5 +1,5 @@
 /*
- * ipc_test.c - Util to test Atlas7 IPC
+ * gpt_test.c - Util to test Atlas7 OS TImer
  *
  * Copyright (c) 2015-2016, The Linux Foundation. All rights reserved.
  *
@@ -40,7 +40,10 @@
 #include "gpt.h"
 #include "debug.h"
 #include "misclib.h"
+#include "soc_timer.h"
 /* ================================================ [ MACRO ] ====================================================== */
+#define GPT_TIMER_NUM(chip)					((eGptOsTimerM3==(chip)) ? GPT_MAX_TIMER_M3 : GPT_MAX_TIMER)
+
 /* ================================================ [ TYPE  ] ====================================================== */
 /* ================================================ [ DECL  ] ====================================================== */
 static portBASE_TYPE prvGptCmd( char *pcWriteBuffer, size_t xWriteBufferLen, const char *pcCommandString );
@@ -48,7 +51,7 @@ static portBASE_TYPE prvGptCmd( char *pcWriteBuffer, size_t xWriteBufferLen, con
 const CLI_Command_Definition_t gptParameter =
 {
     "gpt",
-    "\rgpt < OSTimer >:\r\n    OSTimer: 0 - OS TImer A; 1 - OS TImer B\r\n",
+    "\rgpt < OSTimer >:\r\nOSTimer: 0 - OS TImer A; 1 - OS TImer B; 2 - OS TImer M3\r\n",
     prvGptCmd,
     -1
 };
@@ -87,7 +90,7 @@ static void prvGptHandler(eGptChipId eChipId,uint8_t ucGptIdx,void *pxData)
 }
 static void prvWdgHandler( eGptChipId eChipId,uint8_t ucGptIdx,void *pxData)
 {
-    DebugMsg("    # Wdg Interrupt from OS Timer %s\r\n",(eGptOsTimerA==eChipId)?"A":"B");
+    DebugMsg("    # Wdg Interrupt from OS Timer %s\r\n",(eGptOsTimerA==eChipId)?"A":((eGptOsTimerB==eChipId)?"B":"M3"));
 }
 static portBASE_TYPE prvGptCmd( char *pcWriteBuffer, size_t xWriteBufferLen, const char *pcCommandString )
 {
@@ -103,7 +106,7 @@ static portBASE_TYPE prvGptCmd( char *pcWriteBuffer, size_t xWriteBufferLen, con
         goto error_exit;
     }
     request = (uint32_t)strtoul(pcParameter1, NULL, 0);
-    if((request != 0) && (request != 1)) {
+    if((request != 0) && (request != 1) && (request != 2)) {
         DebugMsg( "failed: invalid input paramter\r\n" );
         goto error_exit;
     }
@@ -121,56 +124,56 @@ static portBASE_TYPE prvGptCmd( char *pcWriteBuffer, size_t xWriteBufferLen, con
 /* -------- 1 loop mode test -------- */
     DebugMsg("  >> 1. Gpt Loop test with loop enabled, check call times within 1 second.\r\n",xRet);
     memset(xCounters,0,sizeof(xCounters));
-    for(i=0;i<GPT_MAX_TIMER;i++)
+    for(i=0;i<GPT_TIMER_NUM(request);i++)
     {
         (void)xGptRegisterInterrupt(prvGptHandler,request,i,NULL);
     }
 
-    for(i=0;i<GPT_MAX_TIMER;i++)
+    for(i=0;i<GPT_TIMER_NUM(request);i++)
     {
         (void)xGptStartTimer( request,i, &xLoopParam[i%3]);
     }
 
     vTaskDelay(configTICK_RATE_HZ);
 
-    for(i=0;i<GPT_MAX_TIMER;i++)
+    for(i=0;i<GPT_TIMER_NUM(request);i++)
     {
         (void)vGptStopTimer(request,i);
     }
 
-    for(i=0;i<GPT_MAX_TIMER;i++)
+    for(i=0;i<GPT_TIMER_NUM(request);i++)
     {
-        DebugMsg("    # Gpt(%d,%d) real=%d expected=%d\r\n",(int)request,i,(int)xCounters[request][i],(int)xLoopTimes[i%3]);
+        DebugMsg("    # Gpt(%d,%d) real=%-4d expected=%-4d match_num=%-4d\r\n",(int)request,i,(int)xCounters[request][i],(int)xLoopTimes[i%3],xGptGetTimerMatchNum(request,i));
     }
 /* -------- 2 one shot mode test -------- */
     DebugMsg("  >> 2. Gpt Loop test with loop disabled, check call times within 1 second.\r\n",xRet);
     memset(xCounters,0,sizeof(xCounters));
 
-    for(i=0;i<GPT_MAX_TIMER;i++)
+    for(i=0;i<GPT_TIMER_NUM(request);i++)
     {
         (void)xGptStartTimer( request,i, &x1ShotParam[i%3]);
     }
 
     vTaskDelay(configTICK_RATE_HZ);
 
-    for(i=0;i<GPT_MAX_TIMER;i++)
+    for(i=0;i<GPT_TIMER_NUM(request);i++)
     {
         (void)vGptStopTimer(request,i);
     }
 
-    for(i=0;i<GPT_MAX_TIMER;i++)
+    for(i=0;i<GPT_TIMER_NUM(request);i++)
     {
-        DebugMsg("    # Gpt(%d,%d) real=%d expected=1\r\n",(int)request,i,(int)xCounters[request][i]);
+    	DebugMsg("    # Gpt(%d,%d) real=%-4d expected=1    match_num=%-4d\r\n",(int)request,i,(int)xCounters[request][i],xGptGetTimerMatchNum(request,i));
     }
 /* -------- 3 get time test  -------- */
     DebugMsg("  >> 3. Gpt test elapsed and remaining value\r\n");
-    for(i=0;i<GPT_MAX_TIMER;i++)
+    for(i=0;i<GPT_TIMER_NUM(request);i++)
     {
         (void)xGptStartTimer( request,i, &xTimeParam);
     }
 
     vTaskDelay(configTICK_RATE_HZ);
-    for(i=0;i<GPT_MAX_TIMER;i++)
+    for(i=0;i<GPT_TIMER_NUM(request);i++)
     {
         DebugMsg("    # Gpt(%d,%d) real: elapsed(%d us), remaining(%d us); expected: elapsed(%d us), remaining(%d us) \r\n",
                     request,i,
@@ -179,14 +182,31 @@ static portBASE_TYPE prvGptCmd( char *pcWriteBuffer, size_t xWriteBufferLen, con
         vTaskDelay(configTICK_RATE_HZ);
     }
 
-    for(i=0;i<GPT_MAX_TIMER;i++)
+    for(i=0;i<GPT_TIMER_NUM(request);i++)
     {
         (void)vGptStopTimer(request,i);
     }
+/* -------- 4 get 64 bit timer test  -------- */
+    DebugMsg("  >> 4. Gpt test 64 bit timer\r\n");
+    if(request<=eGptOsTimerB)
+    {
+    	uint64_t xValue;
+    	xGptStart64Timer(request,(configSOC_IO_CLK/1000000)-1);	/* 1 MHz*/
 
-/* -------- 4 watch dog test -------- */
+    	vTaskDelay(configTICK_RATE_HZ);
+    	xValue=xGptRead64Timer(request);
+    	DebugMsg("    # Gpt(%d) real: (%d)%08x%08x us; expected: 1000000 us\r\n", request,(uint32_t)xValue,(uint32_t)(xValue>>32),(uint32_t)(xValue&0xFFFFFFFF));
+    	vTaskDelay(configTICK_RATE_HZ);
+    	xValue=xGptRead64Timer(request);
+    	DebugMsg("    # Gpt(%d) real: (%d)%08x%08x us; expected: 2000000 us\r\n", request,(uint32_t)xValue,(uint32_t)(xValue>>32),(uint32_t)(xValue&0xFFFFFFFF));
+    }
+    else
+    {
+    	DebugMsg("    # M3 Timer has no 64 bit timer\r\n");
+    }
+/* -------- 5 watch dog test -------- */
     xGptRegisterWdgInterrupt(prvWdgHandler,request,NULL);
-    DebugMsg("  >> 4. Gpt Start watchdog(%d) (1s --> 5s)\r\n",request);
+    DebugMsg("  >> 5. Gpt Start watchdog(%d) (1s --> 5s)\r\n",request);
 
     xGptStartWdg(request,&xWdgParam);
     for(i=0;i<6;i++)

@@ -38,17 +38,20 @@
 #include "ctypes.h"
 #include "errno.h"
 /* ================================================ [ MACRO ] ====================================================== */
-/* maximum number timers each OSTimer */
+/* maximum number timers each OSTimer A & B */
 #define GPT_MAX_TIMER 6
+/* maximum number timers each OSTimer M3 */
+#define GPT_MAX_TIMER_M3 3
 
-/* Identifier of the Watchdog 1st stage timer in each OSTimer */
-#define GPT_WDG_TIMER 5
+/* Identifier of the Watchdog 1st stage timer in each OSTimer A & B & M3*/
+#define GPT_WDG_TIMER(chip) ((eGptOsTimerM3==(chip)) ? 2 : 5)
 
 /* ================================================ [ TYPE  ] ====================================================== */
 typedef enum
 {
     eGptOsTimerA,
     eGptOsTimerB,
+    eGptOsTimerM3,
     eGptChipMax
 }eGptChipId;
 
@@ -120,10 +123,10 @@ typedef struct
  * gpt. h
  *<pre> int32_t xGptInitialize( eGptChipId eChipId ); </pre>
  *
- * Do initialization of the CSRatlas7 OS Timer A or B.
+ * Do initialization of the CSRatlas7 OS Timer A, B, or M3
  * Allocate Resource mainly.
  *
- * @param eChipId Identifier to the CSRatlas7 OS Timer A or B
+ * @param eChipId Identifier to the CSRatlas7 OS Timer A, B, or M3
  *
  * @return 0 if the OS Timer was successfully initialized, others return
  * an errno specified in file "errno.h"
@@ -137,10 +140,10 @@ int32_t xGptInitialize( eGptChipId eChipId );
  * gpt. h
  *<pre> void vGptDeinitialize( eGptChipId eChipId ); </pre>
  *
- * Do de-initialization of the CSRatlas7 OS Timer A or B.
+ * Do de-initialization of the CSRatlas7 OS Timer A, B, or M3
  * Free Resource mainly.
  *
- * @param eChipId Identifier to the CSRatlas7 OS Timer A or B
+ * @param eChipId Identifier to the CSRatlas7 OS Timer A, B, or M3
  *
  * \defgroup vGptDeinitialize vGptDeinitialize
  * \ingroup OSTimer
@@ -151,9 +154,9 @@ void    vGptDeinitialize( eGptChipId eChipId );
  * gpt. h
  *<pre> void    vGptUnRegisterInterrupt( eGptChipId eChipId, uint8_t ucGptIdx ); </pre>
  *
- * un-rigister a interrupt handler for the <ucGptIdx> timer of the CSRatlas7 OS Timer <eChipId>.
+ * un-register a interrupt handler for the <ucGptIdx> timer of the CSRatlas7 OS Timer <eChipId>.
  *  Note: stop the timer firstly, and then do interrupt un-register
- * @param eChipId Identifier to the CSRatlas7 OS Timer A or B
+ * @param eChipId Identifier to the CSRatlas7 OS Timer A, B, or M3
  *
  * @param ucGptIdx Identifier to one timer of the CSRatlas7 OS Timer <eChipId>
  *
@@ -169,11 +172,11 @@ void    vGptUnRegisterInterrupt( eGptChipId eChipId, uint8_t ucGptIdx );
                                         uint8_t ucGptIdx,
                                         void *pxData ) </pre>
  *
- * Rigister a interrupt handler for the <ucGptIdx> timer of the CSRatlas7 OS Timer <eChipId>.
+ * Register a interrupt handler for the <ucGptIdx> timer of the CSRatlas7 OS Timer <eChipId>.
  *
  * @param pxGptIsr Interrupt handler
  *
- * @param eChipId Identifier to the CSRatlas7 OS Timer A or B
+ * @param eChipId Identifier to the CSRatlas7 OS Timer A, B, or M3
  *
  * @param ucGptIdx Identifier to one timer of the CSRatlas7 OS Timer <eChipId>
  *
@@ -193,7 +196,7 @@ int32_t xGptRegisterInterrupt( xGptTimerISR *pxGptIsr, eGptChipId eChipId, uint8
  *
  * Start the <ucGptIdx> timer of the CSRatlas7 OS Timer <eChipId>.
  *
- * @param eChipId Identifier to the CSRatlas7 OS Timer A or B
+ * @param eChipId Identifier to the CSRatlas7 OS Timer A, B, or M3
  *
  * @param ucGptIdx Identifier to one timer of the CSRatlas7 OS Timer <eChipId>
  *
@@ -236,13 +239,14 @@ int32_t xGptRegisterInterrupt( xGptTimerISR *pxGptIsr, eGptChipId eChipId, uint8
  * \ingroup OSTimer
  */
 int32_t xGptStartTimer( eGptChipId eChipId, uint8_t ucGptIdx, const xGptParameter* pxParam );
+
 /**
  * gpt. h
  *<pre> void    vGptStopTimer( eGptChipId eChipId, uint8_t ucGptIdx ); </pre>
  *
  * Stop the <ucGptIdx> timer of the CSRatlas7 OS Timer <eChipId>.
  *
- * @param eChipId Identifier to the CSRatlas7 OS Timer A or B
+ * @param eChipId Identifier to the CSRatlas7 OS Timer A, B, or M3
  *
  * @param ucGptIdx Identifier to one timer of the CSRatlas7 OS Timer <eChipId>
  *
@@ -253,11 +257,57 @@ void    vGptStopTimer( eGptChipId eChipId, uint8_t ucGptIdx );
 
 /**
  * gpt. h
+ *<pre> int32_t xGptStart64Timer( eGptChipId eChipId, uint16_t xTIMER_DIV ); </pre>
+ *
+ * Start the 64 bit timer of the CSRatlas7 OS Timer <eChipId>.
+ * This 64 bit timer is always running, call this API will change
+ * the clock frequency, reset the timer to 0 and then on counting from 0.
+ *
+ * @param eChipId Identifier to the CSRatlas7 OS Timer A, B
+ *
+ * @param xTIMER_DIV Timer clock division
+ * The frequency of timer is f=(ioclk)/(TIMER_DIV+1)
+ *
+ * @return 0 if the timer was successfully started, others return
+ * an errno specified in file "errno.h"
+ *
+ * \defgroup xGptStart64Timer xGptStart64Timer
+ * \ingroup OSTimer
+ */
+int32_t xGptStart64Timer( eGptChipId eChipId, uint16_t xTIMER_DIV );
+
+/**
+ * gpt. h
+ *<pre> uint64_t xGptRead64Timer( eGptChipId eChipId ) </pre>
+ *
+ * Read the value of the 64 bit timer of the CSRatlas7 OS Timer <eChipId>.
+ *
+ * @param eChipId Identifier to the CSRatlas7 OS Timer A, B
+ *
+ * @return the current value of the 64 bit timer value
+ *
+ * \defgroup xGptRead64Timer xGptRead64Timer
+ * \ingroup OSTimer
+ */
+uint64_t xGptRead64Timer( eGptChipId eChipId );
+
+/**
+ * gpt. h
  *<pre> int32_t xGptStartWdg( eGptChipId eChipId,const xWdgParameter* pxParam); </pre>
  *
  * Start the watchdog timer 5 of the CSRatlas7 OS Timer <eChipId>.
  *
- * @param eChipId Identifier to the CSRatlas7 OS Timer A or B
+ * @param eChipId Identifier to the CSRatlas7 OS Timer A, B, or M3
+ * Note: this is a driver treat M3 as totally standard-alone ECU, so this driver is possible to
+ * access all the WDG unit of each timer. In real application, the driver for M3 only has the
+ * M3 WDG unit and the WDG 1st timeout ISR from A7 OS Timer A. And the A7 secure core only has
+ * access right to OS Timer WDG unit and the the WDG 1st timeout ISR from M3 Timer WDG unit.
+ * For OS TImer B the 1st stage WDG ISR isn't connected to any core,  check the OS Timer B
+ * WDG status to know whether the application has hang or not.
+ *
+ * But as that the intr_watchdog_1st interrupt is generated in addition to the counter 5’s interrupt
+ * so for those OS Timer which has no connectivity to M3, this driver use the counter 5's interrupt
+ * as the watch_dog 1st stage ISR, thus a simulation of the watchdog 1st timeout ISR.
  *
  * @param pxParam Pointer to the detailed timer configuration parameter, see xWdgParameter
  *
@@ -266,14 +316,21 @@ void    vGptStopTimer( eGptChipId eChipId, uint8_t ucGptIdx );
  *
  * Example usage:
    <pre>
+   	// A7 Timer A to M3 WDG interrupt
+	static void prvWdgHandler( eGptChipId eChipId,uint8_t ucGptIdx,void *pxData)
+	{
+		// TO BE DEFINED
+	}
     // Start Action
     int32_t errno = xGptInitialize(eGptOsTimerA);
     if( 0 == errno )
     {   // initialization OK
         xWdgParameter xParam;
-        xParam.TIMER_DIV=0;
+        xParam.TIMER_DIV1=0;
+        xParam.TIMER_DIV2=0;
         xParam.ux1stPeriod = configSOC_IO_CLK/10; // 100 millisecond 1st stage counter
         xParam.ux2ndPeriod = configSOC_IO_CLK/2;  // 500 millisecond 2nd stage counter
+		xGptRegisterWdgInterrupt( prvWdgHandler, eGptOsTimerA, NULL );
         errno = xGptStartWdg(eGptOsTimerA,&xParam);
         // then on before each 100 millisecond timeout, the application should call
         // xGptFeedWdg(eGptOsTimerA) to feed the dog to prevent watch dog reset.
@@ -288,13 +345,14 @@ void    vGptStopTimer( eGptChipId eChipId, uint8_t ucGptIdx );
  * \ingroup OSTimer
  */
 int32_t xGptStartWdg( eGptChipId eChipId,const xWdgParameter* pxParam);
+
 /**
  * gpt. h
  *<pre> int32_t xGptFeedWdg( eGptChipId eChipId); </pre>
  *
  * Feed the watchdog timer 5 of the CSRatlas7 OS Timer <eChipId>.
  *
- * @param eChipId Identifier to the CSRatlas7 OS Timer A or B
+ * @param eChipId Identifier to the CSRatlas7 OS Timer A, B, or M3
  *
  * @param pxParam Pointer to the detailed timer configuration parameter, see xWdgParameter
  *
@@ -312,7 +370,7 @@ int32_t xGptFeedWdg( eGptChipId eChipId);
  *
  * Stop the watchdog timer 5 of the CSRatlas7 OS Timer <eChipId>.
  *
- * @param eChipId Identifier to the CSRatlas7 OS Timer A or B
+ * @param eChipId Identifier to the CSRatlas7 OS Timer A, B, or M3
  *
  * \defgroup vGptStopWdg vGptStopWdg
  * \ingroup OSTimer
@@ -325,11 +383,21 @@ void    vGptStopWdg( eGptChipId eChipId);
                                            eGptChipId eChipId,
                                            void *pxData ) </pre>
  *
- * Rigister a interrupt handler for the watchdog 5th timer of the CSRatlas7 OS Timer <eChipId>.
+ * Register a interrupt handler for the watchdog 5th timer of the CSRatlas7 OS Timer <eChipId>.
  *
  * @param pxGptIsr Interrupt handler
  *
- * @param eChipId Identifier to the CSRatlas7 OS Timer A or B
+ * @param eChipId Identifier to the CSRatlas7 OS Timer A, B, or M3
+ * For M3 application,there is only 1 watchdog interrupt from A7 to M3.
+ * For the others, when first wdg stage time out,it will also trigger the timer interrupt,
+ * for A/B:TIMER 5 ISR; M3:TIMER 3 ISR. So this driver use the alternative counter 5's interrupt
+ * to simulate the 1st stage watchdog timeout ISR.
+ *
+ * Timer A:  INT_TIMER_WATCHDOG_1ST from Timer A connected to M3, this is real.
+ * Timer B:  counter 5's interrupt from Timer B connected to M3, this is simulated wdg 1st timeout ISR.
+ * 			 in fact, Timer B watchdog unit has no ISR connectivity to any core.
+ * Timer M3: counter 3's interrupt from Timer M3 connected to M3, this is simulated wdg 1st timeout ISR.
+ *           in fact, Timer M3 watchdog unit has ISR connectivity to Cortex-A7.
  *
  * @param pxData Pointer to user data which will passed to the interrupt handler when invoked
  *
@@ -339,19 +407,37 @@ void    vGptStopWdg( eGptChipId eChipId);
  * \defgroup xGptRegisterWdgInterrupt xGptRegisterWdgInterrupt
  * \ingroup OSTimer
  */
-#define xGptRegisterWdgInterrupt( pxGptIsr, eChipId, pxData )  xGptRegisterInterrupt(pxGptIsr,eChipId, GPT_WDG_TIMER,pxData)
+int32_t xGptRegisterWdgInterrupt(  xGptTimerISR *pxGptIsr, eGptChipId eChipId,void *pxData );
+
 /**
  * gpt. h
  *<pre> void    xGptUnRegisterWdgInterrupt( eGptChipId eChipId ); </pre>
  *
- * un-rigister a interrupt handler for the watchdog 5th timer of the CSRatlas7 OS Timer <eChipId>.
+ * un-register a interrupt handler for the watchdog 5th timer of the CSRatlas7 OS Timer <eChipId>.
  *
- * @param eChipId Identifier to the CSRatlas7 OS Timer A or B
+ * @param eChipId Identifier to the CSRatlas7 OS Timer A, B, or M3
  *
  * \defgroup xGptUnRegisterWdgInterrupt xGptUnRegisterWdgInterrupt
  * \ingroup OSTimer
  */
-#define xGptUnRegisterWdgInterrupt(eChipId)                 vGptUnRegisterInterrupt( eChipId , GPT_WDG_TIMER )
+#define xGptUnRegisterWdgInterrupt(eChipId)                 vGptUnRegisterInterrupt( eChipId , GPT_WDG_TIMER(eChipId) )
+
+/**
+ * gpt. h
+ *<pre> uint32_t xGptGetTimerMatchNum( eGptChipId eChipId, uint8_t ucGptIdx ); </pre>
+ *
+ * Get the matched number of the timer <ucGptIdx> of the CSRatlas7 OS Timer <eChipId> since last started.
+ *
+ * @param eChipId Identifier to the CSRatlas7 OS Timer A, B, or M3
+ *
+ * @param ucGptIdx Identifier to one timer of the CSRatlas7 OS Timer <eChipId>
+ *
+ * @return the timer MATCH_NUM register value
+ *
+ * \defgroup xGptGetTimerMatchNum xGptGetTimerMatchNum
+ * \ingroup OSTimer
+ */
+uint32_t xGptGetTimerMatchNum( eGptChipId eChipId, uint8_t ucGptIdx );
 
 /**
  * gpt. h
@@ -359,7 +445,7 @@ void    vGptStopWdg( eGptChipId eChipId);
  *
  * Get the elapsed timer value of the timer <ucGptIdx> of the CSRatlas7 OS Timer <eChipId>.
  *
- * @param eChipId Identifier to the CSRatlas7 OS Timer A or B
+ * @param eChipId Identifier to the CSRatlas7 OS Timer A, B, or M3
  *
  * @param ucGptIdx Identifier to one timer of the CSRatlas7 OS Timer <eChipId>
  *
@@ -369,13 +455,14 @@ void    vGptStopWdg( eGptChipId eChipId);
  * \ingroup OSTimer
  */
 uint32_t xGptGetTimerElapsed( eGptChipId eChipId, uint8_t ucGptIdx );
+
 /**
  * gpt. h
  *<pre> uint32_t xGptGetTimerRemaining( eGptChipId eChipId, uint8_t ucGptIdx ); </pre>
  *
  * Get the remaining timer value in tick of the timer <ucGptIdx> of the CSRatlas7 OS Timer <eChipId>.
  *
- * @param eChipId Identifier to the CSRatlas7 OS Timer A or B
+ * @param eChipId Identifier to the CSRatlas7 OS Timer A, B, or M3
  *
  * @param ucGptIdx Identifier to one timer of the CSRatlas7 OS Timer <eChipId>
  *
