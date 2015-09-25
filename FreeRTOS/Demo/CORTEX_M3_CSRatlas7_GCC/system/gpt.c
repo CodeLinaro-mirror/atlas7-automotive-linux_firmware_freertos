@@ -223,7 +223,7 @@ static void prvGptSetupRegInfo(xGptChip *pxGptChip,eGptChipId  eChipId)
 		pxGptChip->xTimerReg.uxRegWdgCtrl	=A7DA_TIMER_32COUNTER_WD_CTRL+(0x8000*eChipId);
 		pxGptChip->xTimerReg.uxRegWdgMatch	=A7DA_TIMER_MATCH_WD+(0x8000*eChipId);
 		pxGptChip->xTimerReg.uxRegWdgStatus	=A7DA_TIMER_WATCHDOG_STATUS+(0x8000*eChipId);
-		pxGptChip->xTimerReg.ucNum 			= GPT_MAX_TIMER+(0x8000*eChipId);
+		pxGptChip->xTimerReg.ucNum 			= GPT_MAX_TIMER;
 		pxGptChip->x64CounterReg[0].uxReg64CounterCtrl 	= A7DA_TIMER_64COUNTER_CTRL+(0x8000*eChipId);
 		pxGptChip->x64CounterReg[0].uxReg64CounterLo	= A7DA_TIMER_64COUNTER_LO+(0x8000*eChipId);
 		pxGptChip->x64CounterReg[0].uxReg64CounterHi	= A7DA_TIMER_64COUNTER_HI+(0x8000*eChipId);
