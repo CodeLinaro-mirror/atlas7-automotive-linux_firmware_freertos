@@ -120,7 +120,7 @@ void* virtqueue_get_avail_buf(struct virtqueue *_vq,
 	 */
 	head = vq->vring.avail->ring[vq->last_avail_idx++ % vq->vring.num];
 
-	buf = (void *)TO_MCU_DRAM((u32)vq->vring.desc[head].addr);
+	buf = (void *)TO_MCU_IO_DRAM((u32)vq->vring.desc[head].addr);
 	*len = vq->vring.desc[head].len;
 	*idx = head;
 

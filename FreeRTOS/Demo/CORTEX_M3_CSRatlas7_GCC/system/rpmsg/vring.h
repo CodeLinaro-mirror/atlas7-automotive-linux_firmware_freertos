@@ -14,18 +14,6 @@
 struct virtqueue;
 typedef void vq_callback_t(struct virtqueue *);
 
-struct scatterlist {
-	u32 dma_address;
-	u32 length;
-};
-
-static inline void sg_init_one(struct scatterlist *sg,
-			       const void *buf, unsigned int buflen)
-{
-	sg->dma_address = (u32)TO_SOC_DRAM(buf);
-	sg->length = buflen;
-}
-
 /* Virtio ring descriptors: 16 bytes.  These can chain together via "next". */
 struct vring_desc {
 	u64 addr;

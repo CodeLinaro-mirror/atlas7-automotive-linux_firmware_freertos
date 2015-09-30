@@ -1,10 +1,37 @@
-/******************************************************************************
+/*
  * rproc.c - CSR Remote processor driver for FreeRTOS
  *
- * Copyright Cambridge Silicon Radio Limited 2015.
+ * Copyright (c) 2015-2016, The Linux Foundation. All rights reserved.
  *
- ******************************************************************************/
-/* FreeRTOS includes. */
+ * Redistribution and use in source and binary forms, with or without
+ * modification, are permitted provided that the following conditions are
+ * met:
+ *
+ *    * Redistributions of source code must retain the above copyright
+ *      notice, this list of conditions and the following disclaimer.
+ *
+ *    * Redistributions in binary form must reproduce the above
+ *      copyright notice, this list of conditions and the following
+ *      disclaimer in the documentation and/or other materials provided
+ *      with the distribution.
+ *
+ *    * Neither the name of The Linux Foundation nor the names of its
+ *      contributors may be used to endorse or promote products derived
+ *      from this software without specific prior written permission.
+ *
+ * THIS SOFTWARE IS PROVIDED "AS IS" AND ANY EXPRESS OR IMPLIED
+ * WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF
+ * MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NON-INFRINGEMENT
+ * ARE DISCLAIMED.  IN NO EVENT SHALL THE COPYRIGHT OWNER OR CONTRIBUTORS
+ * BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR
+ * CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF
+ * SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR
+ * BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY,
+ * WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE
+ * OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN
+ * IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+ */
+
 #include "FreeRTOS.h"
 #include "task.h"
 #include "semphr.h"
@@ -219,7 +246,7 @@ static struct virtqueue *rp_find_vq(struct virtio_device *vdev,
 	/* Get A7 allocated vring dma address */
 	rvring = &rvdev->vring[id];
 	rvring->dma = rsc->vring[id].da;
-	rvring->pa = (void *)TO_MCU_DRAM(rsc->vring[id].da);
+	rvring->pa = (void *)TO_MCU_IO_DRAM(rsc->vring[id].da);
 
 	LOG("vring%d: pa %x dma %x size %x idr %d\r\n", id,
 			rvring->pa, rvring->dma,
@@ -532,11 +559,12 @@ struct virtio_device *rproc_add_virtio_device(struct rproc *rproc,
 	return vdev;
 }
 
-static void *rproc_alloc(void *addr, u32 rsc_sz, u32 fifo_sz,
+static void *rproc_alloc(u32 addr, u32 rsc_sz, u32 fifo_sz,
 			 u32 rlock, u32 wlock)
 {
 	u32 entry_size = 0, table_size, vdev_entries;
 	struct rproc *rproc;
+	void *tbl_addr = (void *)DRAM_IO(addr);
 
 	table_size = rsc_sz - fifo_sz * 2;
 	entry_size = sizeof(struct rsc_hdr) + sizeof(struct rsc_vdev)
@@ -560,8 +588,8 @@ static void *rproc_alloc(void *addr, u32 rsc_sz, u32 fifo_sz,
 		return NULL;
 	}
 
-	memset(addr, 0, rsc_sz);
-	rproc->table = addr;
+	memset(tbl_addr, 0, rsc_sz);
+	rproc->table = tbl_addr;
 	rproc->table_size = table_size;
 	rproc->table->ver = 0x1;
 	rproc->table->num = 0;
@@ -569,7 +597,7 @@ static void *rproc_alloc(void *addr, u32 rsc_sz, u32 fifo_sz,
 	rproc->vdev_entry_size = entry_size;
 	rproc->vdev_notifyid_index = RPROC_VDEV_MIN_ID;
 	rproc->vq_notifyid_index = RPROC_VRING_MIN_ID;
-	rproc->fifo_base = addr + table_size;
+	rproc->fifo_base = tbl_addr + table_size;
 	rproc->fifo_sz = fifo_sz;
 	rproc->fifo_rlock = rlock;
 	rproc->fifo_wlock = wlock;
@@ -636,7 +664,7 @@ int vTaskRemoteprocCreate(void)
 	int ret;
 	struct rproc *rproc;
 
-	rproc = rproc_alloc((void *)RPROC_M3_RSC_ADDR,
+	rproc = rproc_alloc(RPROC_M3_RSC_ADDR,
 				RPROC_M3_RSC_SIZE, RPROC_M3_FIFO_SIZE,
 				M3_TO_A7NS0_RL, M3_TO_A7NS0_WL);
 	if (!rproc)

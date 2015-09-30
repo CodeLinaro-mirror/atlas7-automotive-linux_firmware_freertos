@@ -338,7 +338,7 @@ static int __rpmsg_turn_online(struct virtio_device *vdev,
 
 	/* Get frontend prepared RPMSG Memory Pool address */
 	vrbus->bufs_dma = virtqueue_get_data_address(vrbus->svq, 0);
-	bufs_va = (void *)TO_MCU_DRAM(vrbus->bufs_dma);
+	bufs_va = (void *)TO_MCU_IO_DRAM(vrbus->bufs_dma);
 	DebugMsg("buffers: va 0x%08x, dma 0x%x\r\n", (UINT32)bufs_va, (UINT32)vrbus->bufs_dma);
 
 	/* half of the buffers is dedicated for TX */
