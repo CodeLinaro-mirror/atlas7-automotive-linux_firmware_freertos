@@ -396,6 +396,8 @@ void __on_retain goto_power_saving_mode(int pm_level)
 
 void __on_retain goto_power_reset_a7(void)
 {
+#ifndef __ATLAS7_STEP_B__
+
 	int i;
 
 	SOC_REG(A7DA_CLKC_RSTC_SREFRESN_EN) = 0;
@@ -456,6 +458,7 @@ void __on_retain goto_power_reset_a7(void)
 	 * Debug UART here.
 	 */
 	vUartDeviceReHwInitialize( UART0 );
+#endif
 }
 
 void __on_retain INT_IPC_TRGT2_INIT0_INTR2_Handler(void)

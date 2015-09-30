@@ -221,7 +221,7 @@ void prvSetupHardware( void )
 	vCheckAndBoostIndepMode();
 
 	/* IPC need this clk */
-	clkc_enable_audmscm_nocr();
+	clkc_enable_vdifm_nocr();
 
 	/* OTP need this clk */
 	clkc_enable_gnssm_io();
