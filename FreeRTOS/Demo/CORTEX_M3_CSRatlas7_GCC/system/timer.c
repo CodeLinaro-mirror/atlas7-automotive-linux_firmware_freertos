@@ -40,14 +40,32 @@
 static u32 s_timeout_value;
 static u32 s_timer_start_point;
 
-void __on_retain us_wait(u32 us)
+void __on_retain us_wait(uint32_t uxUs)
 {
-	u32 target = os_get_current_tick() + us + 1;
-	while (os_get_current_tick() < target);
+	uint32_t uxTick;
+	uint32_t uxTarget;
+
+	if(uxUs > 0x10000000)
+		uxUs = 0x10000000;
+
+	uxTick = os_get_current_tick();
+	uxTarget = uxTick + uxUs + 1;
+
+#ifdef __ATLAS7_STEP_B__
+	/* if target is too close to limit or timer need overflow, re-init timer */
+	if((uxTarget > TIMER_SAFE_LIMIT) || (uxTarget < uxTick)) {
+		SOC_REG(A7DA_M3_TIMER_32COUNTER_0_CTRL) &= ~(TIMER_32_EN);
+		SOC_REG(A7DA_M3_TIMER_COUNTER_0) = 0;
+		SOC_REG(A7DA_M3_TIMER_32COUNTER_0_CTRL) |= TIMER_32_EN;
+		uxTarget = uxUs + 1;
+	}
+#endif
+	while (os_get_current_tick() < uxTarget) ;
+
 }
 
 /* microsecond  */
-void set_timeout(u32 us)
+void set_timeout(uint32_t us)
 {
 	s_timer_start_point = os_get_current_tick();
 	s_timeout_value = s_timer_start_point+us+1;
