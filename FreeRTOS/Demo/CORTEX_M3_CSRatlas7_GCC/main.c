@@ -275,6 +275,8 @@ static void vChangeCpuClock192Mhz(void)
 	volatile UINT32 uxRtcPllCtl, uxRtcPllCtlOld;
 
 	uxRtcPllCtlOld = uxIoBridgeRead( A7DA_PWRC_RTC_PLL_CTRL );
+
+#ifndef __ATLAS7_STEP_B__
 	uxRtcPllCtl = uxRtcPllCtlOld;
 	uxRtcPllCtl &= ( ~( 0x3FFF << 1 ) );
 	uxRtcPllCtl |= ( 0x1404 << 1 ); /* 168MHZ */
@@ -304,6 +306,7 @@ static void vChangeCpuClock192Mhz(void)
 	{
 		return;
 	}
+#endif
 
 	uxRtcPllCtl = uxRtcPllCtlOld;
 	uxRtcPllCtl &= ( ~( 0x3FFF << 1 ) );
