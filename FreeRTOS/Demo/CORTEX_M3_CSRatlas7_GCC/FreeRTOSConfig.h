@@ -80,8 +80,15 @@
 #define configUSE_PREEMPTION		1
 #define configCPU_CLOCK_HZ		( ( unsigned long ) 192 * 1000 * 1000 )
 #define configTICK_RATE_HZ		( ( TickType_t ) 100 )
+
+#ifdef __PXP_ENABLE__
+#define configSOC_IO_CLK		( 120 * 1000 * 1000 )
+#define configCLI_BAUD_RATE		( 115200 * 4 )
+#else
 #define configSOC_IO_CLK		( 150 * 1000 * 1000 )
 #define configCLI_BAUD_RATE		( 115200 )
+#endif
+
 #define configMINIMAL_STACK_SIZE	( ( unsigned short ) 64 )
 #define configTOTAL_HEAP_SIZE		( ( size_t ) ( 20 * 1024 ) )
 #define configMAX_TASK_NAME_LEN		( 8 )

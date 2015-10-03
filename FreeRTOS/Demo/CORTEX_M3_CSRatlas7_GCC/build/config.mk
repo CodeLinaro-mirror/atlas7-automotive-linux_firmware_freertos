@@ -17,12 +17,13 @@ export DIR_PROJECT = $(shell pwd -P)
 
 #
 # default board name, can be:
-#   atlas7cb: atlas7 core board
+#   atlas7ca: atlas7 step-a core board
+#   atlas7b: atlas7 step-b core board
 #
-# to make images for atlas7cb:
-#   $ make (or make BOARD=atlas7cb)
+# to make images for atlas7b:
+#   $ make (or make BOARD_VER=atlas7b)
 #
-export BOARD ?= atlas7cb
+export BOARD_VER ?= atlas7b
 
 #
 # Should we link to GCC libraries?
@@ -37,6 +38,7 @@ VPATH=
 OBJS=
 
 export SCRIPTS_DIR=${DIR_PROJECT}/scripts
+export PXP_ENABLE ?= no
 export PIC_ENABLE ?= no
 export BENCHMARK_ENABLE ?= no
 export STACK_SZ ?= 0x800
@@ -54,8 +56,12 @@ ifeq (${PIC_ENABLE}, yes)
 		-D __PIC_ENABLE__
 endif
 
-ifeq (${BOARD}, atlas7b)
+ifeq (${BOARD_VER}, atlas7b)
 	export BOARD_FLAGS=-D __ATLAS7_STEP_B__
+endif
+
+ifeq (${PXP_ENABLE}, yes)
+	export PXP_FLAGS=-D __PXP_ENABLE__
 endif
 
 #

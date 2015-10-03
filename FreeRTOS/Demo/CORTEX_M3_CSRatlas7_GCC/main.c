@@ -252,6 +252,7 @@ void prvSetupHardware( void )
 	//xGpioChipInitialize( eGpioVdifmLcdVip );
 	xUartDeviceInitialize( UART0, UART_MODE_INTR, configCLI_BAUD_RATE, configSOC_IO_CLK );
 
+#ifndef __PXP_ENABLE__
 	/* Enable canbus wakeup */
 	pm_enable_can_wakup( PM_CAN_WAKEUP_CONTROLLER0 );
 
@@ -265,6 +266,8 @@ void prvSetupHardware( void )
 #ifdef CONFIG_ENABLE_CANBUS_DEMO
 	vCanbusDemoStart();
 #endif
+
+#endif	/* __PXP_ENABLE__ */
 }
 
 static void vChangeCpuClock192Mhz(void)
