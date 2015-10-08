@@ -23,7 +23,7 @@ export DIR_PROJECT = $(shell pwd -P)
 # to make images for atlas7b:
 #   $ make (or make BOARD_VER=atlas7b)
 #
-export BOARD_VER ?= atlas7b
+export BOARD_VER ?= atlas7ca
 
 #
 # Should we link to GCC libraries?
