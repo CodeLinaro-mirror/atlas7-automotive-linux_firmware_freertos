@@ -101,15 +101,11 @@ int __on_retain pm_check_wakeup_source(void)
 	volatile uint32_t val;
 
 	val = uxIoBridgeRead(A7DA_PWRC_PON_STATUS);
-
 	if (val & PWRC_PON_CAN_BOOT)
 		return PM_WAKE_CAN;
 
 	if (val & PWRC_PON_A7_WARM_RST_BOOT) {
-		if (val & (PWRC_PON_A7_WARM_RST_BOOT |
-			PWRC_PON_M3_WDOG_BOOT |
-			PWRC_PON_A7_WDOG_HW_BOOT |
-			PWRC_PON_A7_WDOG_SW_BOOT))
+		if ( val & PWRC_PON_WATCH_DOG_BOOT_BITS )
 			return PM_WAKE_WDOG;
 
 		return PM_WAKE_WARM_BOOT;
