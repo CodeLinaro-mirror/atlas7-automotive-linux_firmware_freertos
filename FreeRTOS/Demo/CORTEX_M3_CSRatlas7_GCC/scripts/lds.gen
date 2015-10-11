@@ -15,7 +15,12 @@ else
 
 	if [ "$M3_MODE" = "independent" ]
 	then
-		export FLASH_ADDR=0x18000218
+		if [ "$BOARD_VER" = "atlas7b" ]
+		then
+			export FLASH_ADDR=0x1800023C
+		else
+			export FLASH_ADDR=0x18000218
+		fi
 	else
 		export FLASH_ADDR=0x0fe00000
 	fi
