@@ -20,7 +20,6 @@
 
 .extern memset
 .extern memcpy
-.extern vEnableIcache
 .extern Main
 
 	# Default entry point
@@ -32,6 +31,16 @@ Reset_Handler:
 
 	# Set SP to temporary stack
 	ldr sp, =_stack_top_addr_temp
+
+#ifdef __ATLAS7_STEP_B__
+.extern vEnableCache
+	# Enable Cache
+	blx vEnableCache
+#else
+.extern vEnableIcache
+	# Enable ICache
+	blx vEnableIcache
+#endif
 
 	# Set parameters for memset, stack grows from high to low
 	ldr r0, =_stack_bottom_addr
@@ -116,9 +125,6 @@ Reset_Handler:
 	# Set Global offset table address to PIC register
 	ldr r9, =_m3_got_table_addr
 #endif
-
-	# Enable m3 icache
-	blx vEnableIcache
 
 	# Walkaround Cortex M3 Errata#838469
 	dsb
