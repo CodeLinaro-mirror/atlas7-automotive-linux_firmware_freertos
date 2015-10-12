@@ -82,6 +82,10 @@ OBJS += ${COMPILER}/gpio_test.o
 CFLAGS+=-D CONFIG_ENABLE_GPT_TEST
 OBJS += ${COMPILER}/gpt_test.o
 
+# Objects for CACHE test
+CFLAGS+=-D CONFIG_ENABLE_CACHE_TEST
+OBJS += ${COMPILER}/cache_test.o
+
 ifeq (${BENCHMARK_ENABLE}, yes)
 # Objects for dhrystone benchmark test
 CFLAGS+=-D CONFIG_BENCHMARK_TEST
