@@ -177,9 +177,9 @@ static inline u32 os_get_current_tick (void)
 #endif
 }
 
-void us_wait(u32 us);
+void __on_retain us_wait(uint32_t uxUs);
 /* microsecond  */
-void set_timeout(u32 us);
+void set_timeout(uint32_t us);
 /* microsecond  */
 u32 get_spend_time(void);
 u32 is_timeout(void);
