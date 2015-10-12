@@ -110,16 +110,16 @@ static portBASE_TYPE powermodecmd( char *pcWriteBuffer,
 	case ACTIVE:
 		break;
 	case DEEPSLEEP_M3:
-		goto_power_saving_mode( PM_DEEP_SLEEP );
+		vGotoPowerSavingMode( PM_DEEP_SLEEP );
 		break;
 	case HIBERNATE_M3:
-		goto_power_saving_mode( PM_HIBERNATION );
+		vGotoPowerSavingMode( PM_HIBERNATION );
 		break;
 	case DEEPSLEEP:
-		goto_power_saving_mode( PM_DEEP_SLEEP );
+		vGotoPowerSavingMode( PM_DEEP_SLEEP );
 		break;
 	case HIBERNATE:
-		goto_power_saving_mode( PM_HIBERNATION );
+		vGotoPowerSavingMode( PM_HIBERNATION );
 		break;
 	default:
 		DebugMsg("cannot support such type.\r\n");
@@ -149,7 +149,7 @@ static portBASE_TYPE prvPwrcCanWakeupCommand( char *pcWriteBuffer, size_t xWrite
 	}
 
 	DebugMsg( "pwrc canbus wakeup type is %d\r\n", type );
-	pm_enable_can_wakup( type );
+	vPmEnableCanWakeup( type );
 	return 0;
 }
 

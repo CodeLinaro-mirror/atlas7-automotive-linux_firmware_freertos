@@ -126,11 +126,11 @@ static uint32_t uxWakeSrc, uxBootMode;
 void vCheckAndBoostIndepMode(void)
 {
 
-	uxWakeSrc = pm_check_wakeup_source();
+	uxWakeSrc = uxPmCheckWakeupSource();
 	if( PM_WAKE_WARM_BOOT == uxWakeSrc || PM_WAKE_CAN == uxWakeSrc )
 		return;
 
-	uxBootMode = pm_check_boot_mode();
+	uxBootMode = uxPmCheckBootMode();
 	if( PM_BOOT_INDEPENDENT == uxBootMode )
 		vQspiBoost();
 }
@@ -254,7 +254,7 @@ void prvSetupHardware( void )
 
 #ifndef __PXP_ENABLE__
 	/* Enable canbus wakeup */
-	pm_enable_can_wakup( PM_CAN_WAKEUP_CONTROLLER0 );
+	vPmEnableCanWakeup( PM_CAN_WAKEUP_CONTROLLER0 );
 
 	if( configCPU_CLOCK_HZ == 192000000 )
 		vCanbusInitialize( CAN_PORT0, CAN_SPEED_48M_1M );
