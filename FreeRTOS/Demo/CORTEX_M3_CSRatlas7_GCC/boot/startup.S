@@ -131,7 +131,18 @@ Reset_Handler:
 .extern xPortPendSVHandler
 .extern xPortSysTickHandler
 .extern vPortSVCHandler
+.extern INT_TIMER_0_Handler
+.extern INT_TIMER_1_Handler
+.extern INT_TIMER_2_Handler
+.extern INT_TIMER_3_Handler
+.extern INT_TIMER_4_Handler
 .extern INT_TIMER_5_Handler
+.extern INT_TIMER_6_Handler
+.extern INT_TIMER_7_Handler
+.extern INT_TIMER_8_Handler
+.extern INT_TIMER_9_Handler
+.extern INT_TIMER_10_Handler
+.extern INT_TIMER_11_Handler
 .extern INT_SYSRTC_ALARM0_Handler
 .extern INT_SYSRTC_ALARM1_Handler
 .extern INT_IPC_TRGT2_INIT0_INTR1_Handler
@@ -238,7 +249,7 @@ Vectors:
 	.long	INT_DMAC2_Handler	/* 55 */
 	.long	INT_DMAC3_Handler	/* 56 */
 	.long	INT_A7CA_WRAP_Handler	/* 57 */
-	.long	INT_RESERVED1_Handler	/* 58 */
+	.long	INT_TIMER_WATCHDOG_1ST_Handler	/* 58 */
 	.long	INT_GMAC_SBD_Handler	/* 59 */
 	.long	INT_IACC_Handler	/* 60 */
 	.long	INT_G2D_Handler		/* 61 */
@@ -291,9 +302,9 @@ Vectors:
 	.long	INT_NOC_MEDIAM_INTR_Handler	/* 108 */
 	.long	INT_NOC_RTCM_INTR_Handler	/* 109 */
 	.long	INT_NOC_VDIFM_INTR_Handler	/* 110 */
-	.long	INT_RESERVED2_Handler	/* 111 */
-	.long	INT_RESERVED3_Handler	/* 112 */
-	.long	INT_RESERVED4_Handler	/* 113 */
+	.long	INT_TIMER_M3_0_Handler	/* 111 */
+	.long	INT_TIMER_M3_1_Handler	/* 112 */
+	.long	INT_TIMER_M3_2_Handler	/* 113 */
 	.long	INT_RESERVED5_Handler	/* 114 */
 	.long	INT_RESERVED6_Handler	/* 115 */
 	.long	INT_RESERVED7_Handler	/* 116 */
@@ -389,7 +400,7 @@ Vectors:
 	Exception_Handler INT_DMAC2_Handler			/* 55 */
 	Exception_Handler INT_DMAC3_Handler			/* 56 */
 	Exception_Handler INT_A7CA_WRAP_Handler			/* 57 */
-	Exception_Handler INT_RESERVED1_Handler			/* 58 */
+	Exception_Handler INT_TIMER_WATCHDOG_1ST_Handler			/* 58 */
 	Exception_Handler INT_GMAC_SBD_Handler			/* 59 */
 	Exception_Handler INT_IACC_Handler			/* 60 */
 	Exception_Handler INT_G2D_Handler			/* 61 */
@@ -442,9 +453,9 @@ Vectors:
 	Exception_Handler INT_NOC_MEDIAM_INTR_Handler		/* 108 */
 	Exception_Handler INT_NOC_RTCM_INTR_Handler		/* 109 */
 	Exception_Handler INT_NOC_VDIFM_INTR_Handler		/* 110 */
-	Exception_Handler INT_RESERVED2_Handler			/* 111 */
-	Exception_Handler INT_RESERVED3_Handler			/* 112 */
-	Exception_Handler INT_RESERVED4_Handler			/* 113 */
+	Exception_Handler INT_TIMER_M3_0_Handler			/* 111 */
+	Exception_Handler INT_TIMER_M3_1_Handler			/* 112 */
+	Exception_Handler INT_TIMER_M3_2_Handler			/* 113 */
 	Exception_Handler INT_RESERVED5_Handler			/* 114 */
 	Exception_Handler INT_RESERVED6_Handler			/* 115 */
 	Exception_Handler INT_RESERVED7_Handler			/* 116 */

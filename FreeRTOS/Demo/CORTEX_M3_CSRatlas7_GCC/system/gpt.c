@@ -74,10 +74,14 @@
 
 #define GPT_IRQ_NUM(chip,timer)					(pxGptChip->xTimerReg.ucIrq[timer])
 
-#define GPT_ISR(id,chip,timer)                  \
+#define GPT_ISR(id,chip,timer,irqn)             \
     void INT_TIMER_##id##_Handler(void)         \
     {                                           \
+		NVIC_DisableIRQ(irqn);					\
+		NVIC_ClearPendingIRQ(irqn);				\
+		GPT_DEBUG_MSG("  # %s()\r\n",__func__);	\
         prvGptIsrHandler(chip,timer);           \
+        NVIC_EnableIRQ(irqn);					\
     }
 
 //#define GPT_ENABLE_LOCK
@@ -154,15 +158,10 @@ static void prvGptIsrHandler(eGptChipId eChipId,uint8_t ucTimerIdx)
 {
     xGptTimerISR *pxIsrCallback;
     void *pxIsrData;
-    uint8_t ucIrq;
     xGptChip *pxGptChip;
     pxGptChip = pxGptChipList[ eChipId ];
-    ucIrq = GPT_IRQ_NUM(eChipId,ucTimerIdx);
 
     GPT_DEBUG_MSG("  # prvGptIsrHandler(%d,%d)\r\n",eChipId,ucTimerIdx);
-
-    NVIC_DisableIRQ( ucIrq );
-    NVIC_ClearPendingIRQ( ucIrq );
 
     /* check whether it is watchdog 1 stage timeout */
     if( (ucTimerIdx==GPT_WDG_TIMER(eChipId)) &&
@@ -190,7 +189,6 @@ static void prvGptIsrHandler(eGptChipId eChipId,uint8_t ucTimerIdx)
         pxIsrCallback( eChipId, ucTimerIdx, pxIsrData );
     }
 
-    NVIC_EnableIRQ( ucIrq );
 }
 static void prvGptSetupRegInfo(xGptChip *pxGptChip,eGptChipId  eChipId)
 {
@@ -607,6 +605,10 @@ int32_t xGptStartWdg( eGptChipId eChipId,const xWdgParameter* pxParam)
         xSemaphoreTake( pxGptChip->xLock, portMAX_DELAY );
         #endif
         NVIC_ClearPendingIRQ( GPT_IRQ_NUM(pxGptChip,GPT_WDG_TIMER(eChipId)) );
+        if(eGptOsTimerA == eChipId)
+		{	/* A7 Timer A to M3 */
+			NVIC_ClearPendingIRQ( INT_TIMER_WATCHDOG_1ST_IRQn );
+		}
 
         GPT_REG_WATCHDOG_EN(pxGptChip) = 0;
         GPT_REG_CTRL(pxGptChip,GPT_WDG_TIMER(eChipId))    = 0;
@@ -690,35 +692,27 @@ void    vGptStopWdg( eGptChipId eChipId)
 
 }
 /* ------------------------ ISR ------------------------------------------------------- */
-GPT_ISR(0,eGptOsTimerA,0)
-GPT_ISR(1,eGptOsTimerA,1)
-GPT_ISR(2,eGptOsTimerA,2)
-GPT_ISR(3,eGptOsTimerA,3)
-GPT_ISR(4,eGptOsTimerA,4)
-GPT_ISR(5,eGptOsTimerA,5)
+GPT_ISR(0,eGptOsTimerA,0,INT_TIMER_0_IRQn)
+GPT_ISR(1,eGptOsTimerA,1,INT_TIMER_1_IRQn)
+GPT_ISR(2,eGptOsTimerA,2,INT_TIMER_2_IRQn)
+GPT_ISR(3,eGptOsTimerA,3,INT_TIMER_3_IRQn)
+GPT_ISR(4,eGptOsTimerA,4,INT_TIMER_4_IRQn)
+GPT_ISR(5,eGptOsTimerA,5,INT_TIMER_5_IRQn)
 
-GPT_ISR(6,eGptOsTimerB,0)
-GPT_ISR(7,eGptOsTimerB,1)
-GPT_ISR(8,eGptOsTimerB,2)
-GPT_ISR(9,eGptOsTimerB,3)
-GPT_ISR(10,eGptOsTimerB,4)
-GPT_ISR(11,eGptOsTimerB,5)
+GPT_ISR(6,eGptOsTimerB,0,INT_TIMER_6_IRQn)
+GPT_ISR(7,eGptOsTimerB,1,INT_TIMER_7_IRQn)
+GPT_ISR(8,eGptOsTimerB,2,INT_TIMER_8_IRQn)
+GPT_ISR(9,eGptOsTimerB,3,INT_TIMER_9_IRQn)
+GPT_ISR(10,eGptOsTimerB,4,INT_TIMER_10_IRQn)
+GPT_ISR(11,eGptOsTimerB,5,INT_TIMER_11_IRQn)
 
-GPT_ISR(M3_0,eGptOsTimerM3,0)
-GPT_ISR(M3_1,eGptOsTimerM3,1)
-GPT_ISR(M3_2,eGptOsTimerM3,2)
+GPT_ISR(M3_0,eGptOsTimerM3,0,INT_M3_TIMER_0_IRQn)
+GPT_ISR(M3_1,eGptOsTimerM3,1,INT_M3_TIMER_1_IRQn)
+GPT_ISR(M3_2,eGptOsTimerM3,2,INT_M3_TIMER_2_IRQn)
 
 
 /* from A7 to M3: IRQ NUMBER 58 */
-void INT_TIMER_WATCHDOG_1ST_Handler(void)
-{
-	NVIC_DisableIRQ( INT_TIMER_WATCHDOG_1ST_IRQn );
-	NVIC_ClearPendingIRQ(INT_TIMER_WATCHDOG_1ST_IRQn);
-
-	prvGptIsrHandler(eGptOsTimerA,5);	/* 5 is the wdg timer */
-
-	NVIC_EnableIRQ( INT_TIMER_WATCHDOG_1ST_IRQn );
-}
+GPT_ISR(WATCHDOG_1ST,eGptOsTimerA,5,INT_TIMER_WATCHDOG_1ST_IRQn)
 
 /* from M3 to A7: IRQ NUMBER 58 */
 /*	This interrupt is not visible by M3

@@ -1,5 +1,5 @@
 /*
- * gpt_test.c - Util to test Atlas7 OS TImer
+ * gpt_test.c - Util to test Atlas7 OS Timer
  *
  * Copyright (c) 2015-2016, The Linux Foundation. All rights reserved.
  *
@@ -69,6 +69,19 @@ static const xGptParameter x1ShotParam[3] =
     {.TIMER_DIV=1,.LOOP_EN=0,.INTR_EN=1,.uxPeriod=configSOC_IO_CLK/(2*100) }, /* 10ms parameter  */
     {.TIMER_DIV=3,.LOOP_EN=0,.INTR_EN=1,.uxPeriod=configSOC_IO_CLK/(4*10)  }  /* 100ms parameter */
 };
+
+static const xGptParameter xLoopParam_M3[3] =
+{
+    {.TIMER_DIV=0,.LOOP_EN=1,.INTR_EN=1,.uxPeriod=configCPU_CLOCK_HZ/1000    }, /* 1ms parameter,  loop */
+    {.TIMER_DIV=1,.LOOP_EN=1,.INTR_EN=1,.uxPeriod=configCPU_CLOCK_HZ/(2*100) }, /* 10ms parameter, loop */
+    {.TIMER_DIV=3,.LOOP_EN=1,.INTR_EN=1,.uxPeriod=configCPU_CLOCK_HZ/(4*10)  }  /* 100ms parameter,loop */
+};
+static const xGptParameter x1ShotParam_M3[3] =
+{
+    {.TIMER_DIV=0,.LOOP_EN=0,.INTR_EN=1,.uxPeriod=configCPU_CLOCK_HZ/1000    }, /* 1ms parameter   */
+    {.TIMER_DIV=1,.LOOP_EN=0,.INTR_EN=1,.uxPeriod=configCPU_CLOCK_HZ/(2*100) }, /* 10ms parameter  */
+    {.TIMER_DIV=3,.LOOP_EN=0,.INTR_EN=1,.uxPeriod=configCPU_CLOCK_HZ/(4*10)  }  /* 100ms parameter */
+};
 static const uint32_t xLoopTimes[3] =
 {
     1000,
@@ -79,9 +92,17 @@ static const xWdgParameter xWdgParam =
 {
     .TIMER_DIV1=0,.TIMER_DIV2=0,.ux1stPeriod = configSOC_IO_CLK,.ux2ndPeriod = configSOC_IO_CLK*5 /*1s first stage 5s second stage parameter */
 };
+static const xWdgParameter xWdgParam_M3 =
+{
+    .TIMER_DIV1=0,.TIMER_DIV2=0,.ux1stPeriod = configCPU_CLOCK_HZ,.ux2ndPeriod = configCPU_CLOCK_HZ*5 /*1s first stage 5s second stage parameter */
+};
 static const xGptParameter xTimeParam =
 {
    .TIMER_DIV=(configSOC_IO_CLK/1000000 -1),.LOOP_EN=0,.INTR_EN=0,.uxPeriod = 10000000, /* 1 MHz, one shot,10s */
+};
+static const xGptParameter xTimeParam_M3 =
+{
+   .TIMER_DIV=(configCPU_CLOCK_HZ/1000000 -1),.LOOP_EN=0,.INTR_EN=0,.uxPeriod = 10000000, /* 1 MHz, one shot,10s */
 };
 /* ================================================ [ FUNC  ] ====================================================== */
 static void prvGptHandler(eGptChipId eChipId,uint8_t ucGptIdx,void *pxData)
@@ -121,24 +142,38 @@ static portBASE_TYPE prvGptCmd( char *pcWriteBuffer, size_t xWriteBufferLen, con
             goto error_exit;
         }
     }
+
+    if(eGptOsTimerM3 == request)
+    {	/* patch as someone start M3 timer 0 before */
+    	vGptStopTimer(request,0);
+    }
 /* -------- 1 loop mode test -------- */
     DebugMsg("  >> 1. Gpt Loop test with loop enabled, check call times within 1 second.\r\n",xRet);
     memset(xCounters,0,sizeof(xCounters));
     for(i=0;i<GPT_TIMER_NUM(request);i++)
     {
-        (void)xGptRegisterInterrupt(prvGptHandler,request,i,NULL);
+    	xRet = xGptRegisterInterrupt(prvGptHandler,request,i,NULL);
+    	if(xRet !=0) { DebugMsg("    # xGptRegisterInterrupt(%d,%d) failed with code %d\r\n",request,i,xRet); }
     }
 
     for(i=0;i<GPT_TIMER_NUM(request);i++)
     {
-        (void)xGptStartTimer( request,i, &xLoopParam[i%3]);
+    	if(eGptOsTimerM3 == request)
+    	{
+    		xRet = xGptStartTimer( request,i, &xLoopParam_M3[i%3]);
+    	}
+    	else
+    	{
+    		xRet = xGptStartTimer( request,i, &xLoopParam[i%3]);
+    	}
+        if(xRet !=0) { DebugMsg("    # xGptStartTimer(%d,%d) failed with code %d\r\n",request,i,xRet); }
     }
 
     vTaskDelay(configTICK_RATE_HZ);
 
     for(i=0;i<GPT_TIMER_NUM(request);i++)
     {
-        (void)vGptStopTimer(request,i);
+        vGptStopTimer(request,i);
     }
 
     for(i=0;i<GPT_TIMER_NUM(request);i++)
@@ -151,14 +186,22 @@ static portBASE_TYPE prvGptCmd( char *pcWriteBuffer, size_t xWriteBufferLen, con
 
     for(i=0;i<GPT_TIMER_NUM(request);i++)
     {
-        (void)xGptStartTimer( request,i, &x1ShotParam[i%3]);
+    	if(eGptOsTimerM3 == request)
+    	{
+    		xRet = xGptStartTimer( request,i, &x1ShotParam_M3[i%3]);
+    	}
+    	else
+    	{
+    		xRet = xGptStartTimer( request,i, &x1ShotParam[i%3]);
+    	}
+        if(xRet !=0) { DebugMsg("    # xGptStartTimer(%d,%d) failed with code %d\r\n",request,i,xRet); }
     }
 
     vTaskDelay(configTICK_RATE_HZ);
 
     for(i=0;i<GPT_TIMER_NUM(request);i++)
     {
-        (void)vGptStopTimer(request,i);
+        vGptStopTimer(request,i);
     }
 
     for(i=0;i<GPT_TIMER_NUM(request);i++)
@@ -169,7 +212,15 @@ static portBASE_TYPE prvGptCmd( char *pcWriteBuffer, size_t xWriteBufferLen, con
     DebugMsg("  >> 3. Gpt test elapsed and remaining value\r\n");
     for(i=0;i<GPT_TIMER_NUM(request);i++)
     {
-        (void)xGptStartTimer( request,i, &xTimeParam);
+    	if(eGptOsTimerM3 == request)
+    	{
+    		xRet=xGptStartTimer( request,i, &xTimeParam_M3);
+    	}
+    	else
+    	{
+    		xRet=xGptStartTimer( request,i, &xTimeParam);
+    	}
+        if(xRet !=0) { DebugMsg("    # xGptStartTimer(%d,%d) failed with code %d\r\n",request,i,xRet); }
     }
 
     vTaskDelay(configTICK_RATE_HZ);
@@ -184,14 +235,21 @@ static portBASE_TYPE prvGptCmd( char *pcWriteBuffer, size_t xWriteBufferLen, con
 
     for(i=0;i<GPT_TIMER_NUM(request);i++)
     {
-        (void)vGptStopTimer(request,i);
+        vGptStopTimer(request,i);
     }
 /* -------- 4 get 64 bit timer test  -------- */
     DebugMsg("  >> 4. Gpt test 64 bit timer\r\n");
     if(request<=eGptOsTimerB)
     {
     	uint64_t xValue;
-    	xGptStart64Timer(request,(configSOC_IO_CLK/1000000)-1);	/* 1 MHz*/
+    	if(eGptOsTimerM3 == request)
+    	{
+    		xGptStart64Timer(request,(configCPU_CLOCK_HZ/1000000)-1);	/* 1 MHz*/
+    	}
+    	else
+    	{
+    		xGptStart64Timer(request,(configSOC_IO_CLK/1000000)-1);	/* 1 MHz*/
+    	}
 
     	vTaskDelay(configTICK_RATE_HZ);
     	xValue=xGptRead64Timer(request);
@@ -205,10 +263,19 @@ static portBASE_TYPE prvGptCmd( char *pcWriteBuffer, size_t xWriteBufferLen, con
     	DebugMsg("    # M3 Timer has no 64 bit timer\r\n");
     }
 /* -------- 5 watch dog test -------- */
-    xGptRegisterWdgInterrupt(prvWdgHandler,request,NULL);
     DebugMsg("  >> 5. Gpt Start watchdog(%d) (1s --> 5s)\r\n",request);
+    xRet=xGptRegisterWdgInterrupt(prvWdgHandler,request,NULL);
+    if(xRet !=0) { DebugMsg("    # xGptRegisterWdgInterrupt(%d) failed with code %d\r\n",request,xRet); }
 
-    xGptStartWdg(request,&xWdgParam);
+    if(eGptOsTimerM3 == request)
+    {
+    	xRet=xGptStartWdg(request,&xWdgParam_M3);
+    }
+    else
+    {
+    	xRet=xGptStartWdg(request,&xWdgParam);
+    }
+    if(xRet !=0) { DebugMsg("    # xGptStartWdg(%d) failed with code %d\r\n",request,xRet); }
     for(i=0;i<6;i++)
     {
         vTaskDelay(configTICK_RATE_HZ/2); /* 0.5s */
@@ -218,7 +285,7 @@ static portBASE_TYPE prvGptCmd( char *pcWriteBuffer, size_t xWriteBufferLen, con
     DebugMsg("    # let watchdog timeout, reset will happen\r\n");
     vTaskDelay(configTICK_RATE_HZ*12/10);    /* 1.2s */
     vTaskDelay(configTICK_RATE_HZ*5);         /* 5s */
-    DebugMsg("    # if you see this message, then watchdog test failed.\r\n");
+    DebugMsg("    # if you see this message, then watchdog test failed,but if it is OS Timer B, it is OK.\r\n");
 
 error_exit:
     return 0;
