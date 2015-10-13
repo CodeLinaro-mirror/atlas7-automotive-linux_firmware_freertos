@@ -363,12 +363,6 @@ void __on_retain vGotoPowerSavingMode( uint32_t uxPmLevel )
 	xCanSuspend( CAN_PORT0, &Filter, 0 );
 #endif
 
-#ifndef __PIC_ENABLE__
-	/* save context for wake up */
-	extern unsigned long _m3_rom_start_addr;
-	MEM(PM_ARG_BOOT_ENTRY) = (ulong)&_m3_rom_start_addr;
-#endif
-
 	if( uxPmLevel == PM_DEEP_SLEEP || uxPmLevel == PM_DEEP_SLEEP_M3 )
 	{
 		/* make ddr enter self-reflesh */

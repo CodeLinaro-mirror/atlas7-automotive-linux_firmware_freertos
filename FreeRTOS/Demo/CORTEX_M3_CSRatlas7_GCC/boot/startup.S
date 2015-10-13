@@ -14,9 +14,7 @@
 	.align 1
 	.type Reset_Handler, %function
 
-#ifdef __PIC_ENABLE__
 	.equ PM_ARG_BOOT_ENTRY, 0x17E0FFC0
-#endif
 
 .extern vIcacheEnable
 .extern vDcacheEnable
@@ -30,6 +28,10 @@ Reset_Handler:
 
 	# Dectect PIC execute address
 	adr r9, Reset_Handler
+
+	# save context for wake up
+	ldr r0, =PM_ARG_BOOT_ENTRY
+	str r9, [r0]
 
 	# Set SP to temporary stack
 	ldr sp, =_stack_top_addr_temp
@@ -78,11 +80,6 @@ Reset_Handler:
 .extern vRelocateVectorTable
 .extern vRelocateGlobalOffsetTable
 .extern vRelocateDataRel
-
-	# save context for wake up
-	ldr r0, =PM_ARG_BOOT_ENTRY
-	str r9, [r0]
-
 	# Copy vector table to relocated address
 	ldr r0, =_m3_vector_table_addr
 	ldr r1, =_vtbl_load_offset

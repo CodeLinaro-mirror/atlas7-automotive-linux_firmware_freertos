@@ -41,6 +41,7 @@ export SCRIPTS_DIR=${DIR_PROJECT}/scripts
 export PXP_ENABLE ?= no
 export PIC_ENABLE ?= no
 export BENCHMARK_ENABLE ?= no
+export FREERTOS_KAS_FW_ENABLE ?= no
 export STACK_SZ ?= 0x800
 export VECTOR_TBL_SZ ?= 0x300
 export GOT_TBL_SZ ?= 0x1000

@@ -1,11 +1,37 @@
-/******************************************************************************
+/*
  * kas.c - Kaliba driver for Atlas7
  *
- * Copyright Cambridge Silicon Radio Limited 2015.
+ * Copyright (c) 2015-2016, The Linux Foundation. All rights reserved.
  *
- ******************************************************************************/
+ * Redistribution and use in source and binary forms, with or without
+ * modification, are permitted provided that the following conditions are
+ * met:
+ *
+ *    * Redistributions of source code must retain the above copyright
+ *      notice, this list of conditions and the following disclaimer.
+ *
+ *    * Redistributions in binary form must reproduce the above
+ *      copyright notice, this list of conditions and the following
+ *      disclaimer in the documentation and/or other materials provided
+ *      with the distribution.
+ *
+ *    * Neither the name of The Linux Foundation nor the names of its
+ *      contributors may be used to endorse or promote products derived
+ *      from this software without specific prior written permission.
+ *
+ * THIS SOFTWARE IS PROVIDED "AS IS" AND ANY EXPRESS OR IMPLIED
+ * WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF
+ * MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NON-INFRINGEMENT
+ * ARE DISCLAIMED.  IN NO EVENT SHALL THE COPYRIGHT OWNER OR CONTRIBUTORS
+ * BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR
+ * CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF
+ * SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR
+ * BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY,
+ * WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE
+ * OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN
+ * IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+ */
 
-/* Scheduler include files. */
 #include "FreeRTOS.h"
 #include "task.h"
 #include "queue.h"
@@ -21,7 +47,7 @@
 #include "sizes.h"
 #include "utils.h"
 #include "debug.h"
-
+#include "pm.h"
 #include "soc_clkc.h"
 #include "soc_kas.h"
 
@@ -207,44 +233,47 @@ static void firmware_download_code(struct firmware_code *code)
 
 void prvSetupKas( void )
 {
-	u32 i;
-	struct firmware_code kas_code, *code;
-	struct kas_image_header *header;
-	u8 *ptmp = (void *)&_kas_firmware_offset;
+	uint32_t uxIdx;
+	struct firmware_code kas_code, *puxCode;
+	struct kas_image_header *pxHeader;
+	uint8_t *pucData = (uint8_t *)&_kas_firmware_offset;
 
-	for (i = 0; i < 16; i++) {
-		if (ptmp[i] == 0x22 && ptmp[i + 1] == 0x18 &&
-			ptmp[i + 2] == 0xDA && ptmp[i + 3] == 0xCB)
+	pucData += MEM(PM_ARG_BOOT_ENTRY);
+
+	DebugMsg("KAS FW address %08x\n", pucData);
+	for( uxIdx = 0; uxIdx < 16; uxIdx++ )
+	{
+		if( pucData[ uxIdx ] == 0x22 && pucData[ uxIdx + 1 ] == 0x18 && pucData[ uxIdx + 2 ] == 0xDA && pucData[ uxIdx + 3 ] == 0xCB )
 			break;
 	}
 
-	if (i >= 16) {
-		LOG("Could not find KAS image\r\n");
+	if( uxIdx >= 16 )
+	{
+		DebugMsg("Could not find KAS image\r\n");
 		return;
 	}
 
-	header = (void *)(ptmp + i);
+	pxHeader = (void *)( pucData + uxIdx );
 
-	LOG("header = %X\r\n", header);
-	LOG("magic = %X\r\n", header->magic);
-	LOG("pm_img_ofs = %X\r\n", header->pm_img_ofs);
-	LOG("pm_img_len = %d\r\n", header->pm_img_len);
-	LOG("dm1_img_ofs = %X\r\n", header->dm1_img_ofs);
-	LOG("dm1_img_len = %d\r\n", header->dm1_img_len);
-	LOG("dm2_img_ofs = %X\r\n", header->dm2_img_ofs);
-	LOG("dm2_img_len = %d\r\n", header->dm2_img_len);
+	DebugMsg("pxHeader = %X\r\n", pxHeader);
+	DebugMsg("magic = %X\r\n", pxHeader->magic);
+	DebugMsg("pm_img_ofs = %X\r\n", pxHeader->pm_img_ofs);
+	DebugMsg("pm_img_len = %d\r\n", pxHeader->pm_img_len);
+	DebugMsg("dm1_img_ofs = %X\r\n", pxHeader->dm1_img_ofs);
+	DebugMsg("dm1_img_len = %d\r\n", pxHeader->dm1_img_len);
+	DebugMsg("dm2_img_ofs = %X\r\n", pxHeader->dm2_img_ofs);
+	DebugMsg("dm2_img_len = %d\r\n", pxHeader->dm2_img_len);
 
-	code = &kas_code;
-	code->code = header;
-	code->head.code_size = header->pm_img_len +
-			header->dm1_img_len + header->dm2_img_len;
-	code->head.pm_offset = header->pm_img_ofs;
-	code->head.dm1_offset = header->dm1_img_ofs;
-	code->head.dm2_offset = header->dm2_img_ofs;
+	puxCode = &kas_code;
+	puxCode->code = pxHeader;
+	puxCode->head.code_size = pxHeader->pm_img_len + pxHeader->dm1_img_len + pxHeader->dm2_img_len;
+	puxCode->head.pm_offset = pxHeader->pm_img_ofs;
+	puxCode->head.dm1_offset = pxHeader->dm1_img_ofs;
+	puxCode->head.dm2_offset = pxHeader->dm2_img_ofs;
 
 	clkc_enable_kalimba();
 
-	firmware_download_code(code);
+	firmware_download_code( puxCode );
 	firmware_stop_pm();
 	firmware_run_pm(0);
 }

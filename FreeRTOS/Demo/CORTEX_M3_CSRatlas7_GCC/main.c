@@ -283,9 +283,11 @@ void Main(void)
 	prvSetupHardware();
 
 #ifdef __PIC_ENABLE__
-	DebugMsg("FreeRTOS-PIE main entry, %s boot, %s mode\r\n", pcWakeSrcString[uxWakeSrc], ( PM_BOOT_INDEPENDENT == uxBootMode ) ? "Independent" : "Dependent");
+	DebugMsg("FreeRTOS-PIE main entry:0x%08x, %s boot, %s mode\r\n",
+			MEM(PM_ARG_BOOT_ENTRY), pcWakeSrcString[uxWakeSrc], ( PM_BOOT_INDEPENDENT == uxBootMode ) ? "Independent" : "Dependent");
 #else
-	DebugMsg("FreeRTOS main entry, %s boot, %s mode\r\n", pcWakeSrcString[uxWakeSrc], ( PM_BOOT_INDEPENDENT == uxBootMode ) ? "Independent" : "Dependent");
+	DebugMsg("FreeRTOS main entry:0x%08x, %s boot, %s mode\r\n",
+			MEM(PM_ARG_BOOT_ENTRY), pcWakeSrcString[uxWakeSrc], ( PM_BOOT_INDEPENDENT == uxBootMode ) ? "Independent" : "Dependent");
 #endif
 
 	vTaskRemoteprocCreate();
