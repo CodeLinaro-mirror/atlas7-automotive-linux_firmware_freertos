@@ -207,7 +207,6 @@ INT32 xCanDeinit( UINT8 ucPort )
 		return CAN_ERR;
 	}
 
-
 	CANmod3_UnRegisterRxCallback( ucPort  );
 
 	CANmod3_UnRegisterErrCallback( ucPort  );

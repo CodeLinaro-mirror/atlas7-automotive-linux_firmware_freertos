@@ -140,7 +140,7 @@ canmod3_instance_t g_can[ 2 ];
 static UINT32 prvCanDataAlign(UINT32 value, UINT32 len, UINT32 uxLittleEnd )
 {
 	if( false == uxLittleEnd )
-		return value >> 8 * ( 4 - len );
+		return value >> ( 8 * ( 4 - len ) ) << ( 8 * ( 4 - len ) );
 	else
 		return value & ( 0xffffffff >> 8 * ( 4 - len ) );
 }
@@ -162,12 +162,14 @@ static void prvCanRxHandle( canmod3_instance_t* this_can, UINT8 ucPort )
 			if( CANmod3_VALID_MSG == CANmod3_GetMessageN( this_can, ucNum, &xCanMod3Msg ) )
 			{
 				xCanMod3Msg.dataHigh = prvCanDataAlign( xCanMod3Msg.dataHigh,
-							xCanMod3Msg.dlc >= 4 ? 4 : 4 - xCanMod3Msg.dlc,
+							xCanMod3Msg.dlc >= 4 ? 4 : xCanMod3Msg.dlc,
 							this_can->hw_reg->Config.endian );
 				if( xCanMod3Msg.dlc > 4 )
 					xCanMod3Msg.dataLow = prvCanDataAlign( xCanMod3Msg.dataLow,
-							xCanMod3Msg.dlc == 8 ? 4 : 8 - xCanMod3Msg.dlc,
+							xCanMod3Msg.dlc == 8 ? 4 : xCanMod3Msg.dlc - 4,
 							this_can->hw_reg->Config.endian );
+				else
+					xCanMod3Msg.dataLow = 0;
 
 				pxRxCallback = this_can->pxCanIsrRxCallback;
 				if ( pxRxCallback )
