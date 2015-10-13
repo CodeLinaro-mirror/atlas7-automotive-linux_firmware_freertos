@@ -75,12 +75,12 @@ static portBASE_TYPE prvCacheTestCmd( char *pcWriteBuffer, size_t xWriteBufferLe
 		if ( uxOperation == 0 )
 		{
 			DebugMsg("Enable ...");
-			vEnableDcache();
+			vDcacheEnable();
 		}
 		else if ( uxOperation == 1 )
 		{
 			DebugMsg("Disable ...");
-			vDisableDcache();
+			vDcacheDisable();
 		}
 		else if ( uxOperation == 2 )
 		{
@@ -100,12 +100,12 @@ static portBASE_TYPE prvCacheTestCmd( char *pcWriteBuffer, size_t xWriteBufferLe
 		if ( uxOperation == 0 )
 		{
 			DebugMsg("Enable ...");
-			vEnableIcache();
+			vIcacheEnable();
 		}
 		else if ( uxOperation == 1 )
 		{
 			DebugMsg("Disable ...");
-			vDisableIcache();
+			vIcacheDisable();
 		}
 		else if ( uxOperation == 2 )
 		{
@@ -124,12 +124,12 @@ static portBASE_TYPE prvCacheTestCmd( char *pcWriteBuffer, size_t xWriteBufferLe
 		if ( uxOperation == 0 )
 		{
 			DebugMsg("Enable ...");
-			vEnableCache();
+			vCacheEnable();
 		}
 		else if ( uxOperation == 1 )
 		{
 			DebugMsg("Disable ...");
-			vDisableCache();
+			vCacheDisable();
 		}
 		else if ( uxOperation == 2 )
 		{

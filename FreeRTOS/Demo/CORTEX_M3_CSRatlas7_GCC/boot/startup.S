@@ -18,6 +18,8 @@
 	.equ PM_ARG_BOOT_ENTRY, 0x17E0FFC0
 #endif
 
+.extern vIcacheEnable
+.extern vDcacheEnable
 .extern memset
 .extern memcpy
 .extern Main
@@ -32,14 +34,12 @@ Reset_Handler:
 	# Set SP to temporary stack
 	ldr sp, =_stack_top_addr_temp
 
-#ifdef __ATLAS7_STEP_B__
-.extern vEnableCache
-	# Enable Cache
-	blx vEnableCache
-#else
-.extern vEnableIcache
 	# Enable ICache
-	blx vEnableIcache
+	blx vIcacheEnable
+
+#ifdef __ATLAS7_STEP_B__
+	# Enable DCache
+	# blx vDcacheEnable
 #endif
 
 	# Set parameters for memset, stack grows from high to low

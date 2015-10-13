@@ -270,7 +270,7 @@ static portBASE_TYPE dhrystonecmd(char *pcWriteBuffer,
   printf ("Execution starts, %d runs through Dhrystone\r\n", Number_Of_Runs);
 
   /* enable dcache, icache has been enabled when setup */
-  vEnableDcache();
+  vDcacheEnable();
   for (Run_Index = 1; Run_Index <= Number_Of_Runs; ++Run_Index)
   {
     Proc_5();
