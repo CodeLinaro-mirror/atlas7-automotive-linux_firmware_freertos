@@ -125,7 +125,6 @@ const static char *pcWakeSrcString[] = {
 static uint32_t uxWakeSrc, uxBootMode;
 void vCheckAndBoostIndepMode(void)
 {
-
 	uxWakeSrc = uxPmCheckWakeupSource();
 	if( PM_WAKE_WARM_BOOT == uxWakeSrc || PM_WAKE_CAN == uxWakeSrc )
 		return;
@@ -208,7 +207,7 @@ static void vHandshakeWithCa7( void )
 	clkc_set_m3_ready_flags();
 #if 1
 	/* Wait A7 ready */
-	vClkcCheckCa7ReadyFlagsTimeOut();
+	clkc_check_a7_ready_flags();
 #endif
 	/* clear flag register */
 	clkc_clr_m3_ready_flags();
@@ -268,55 +267,6 @@ void prvSetupHardware( void )
 #endif
 
 #endif	/* __PXP_ENABLE__ */
-}
-
-static void vChangeCpuClock192Mhz(void)
-{
-	volatile UINT32 uxRtcPllCtl, uxRtcPllCtlOld;
-
-	uxRtcPllCtlOld = uxIoBridgeRead( A7DA_PWRC_RTC_PLL_CTRL );
-
-#ifndef __ATLAS7_STEP_B__
-	uxRtcPllCtl = uxRtcPllCtlOld;
-	uxRtcPllCtl &= ( ~( 0x3FFF << 1 ) );
-	uxRtcPllCtl |= ( 0x1404 << 1 ); /* 168MHZ */
-	vIoBridgeWrite( A7DA_PWRC_RTC_PLL_CTRL, uxRtcPllCtl );
-	uxRtcPllCtlOld = uxIoBridgeRead( A7DA_PWRC_RTC_PLL_CTRL );
-	if( ( ( uxRtcPllCtlOld >> 1 ) & 0x3FFF ) != 0x1404 )
-	{
-		return;
-	}
-
-	uxRtcPllCtl = uxRtcPllCtlOld;
-	uxRtcPllCtl &= ( ~( 0x3FFF << 1 ) );
-	uxRtcPllCtl |= ( 0x14FB << 1 ); /* 176MHZ */
-	vIoBridgeWrite( A7DA_PWRC_RTC_PLL_CTRL, uxRtcPllCtl );
-	uxRtcPllCtlOld = uxIoBridgeRead( A7DA_PWRC_RTC_PLL_CTRL );
-	if( ( ( uxRtcPllCtlOld >> 1 ) & 0x3FFF ) != 0x14FB )
-	{
-		return;
-	}
-
-	uxRtcPllCtl = uxRtcPllCtlOld;
-	uxRtcPllCtl &= ( ~( 0x3FFF << 1 ) );
-	uxRtcPllCtl |= ( 0x15EC << 1 ); /* 184MHZ */
-	vIoBridgeWrite( A7DA_PWRC_RTC_PLL_CTRL, uxRtcPllCtl );
-	uxRtcPllCtlOld = uxIoBridgeRead( A7DA_PWRC_RTC_PLL_CTRL );
-	if( ( ( uxRtcPllCtlOld >> 1 ) & 0x3FFF ) != 0x15EC )
-	{
-		return;
-	}
-#endif
-
-	uxRtcPllCtl = uxRtcPllCtlOld;
-	uxRtcPllCtl &= ( ~( 0x3FFF << 1 ) );
-	uxRtcPllCtl |= ( 0x16E0 << 1 ); /* 192MHZ */
-	vIoBridgeWrite( A7DA_PWRC_RTC_PLL_CTRL, uxRtcPllCtl );
-	uxRtcPllCtlOld = uxIoBridgeRead( A7DA_PWRC_RTC_PLL_CTRL );
-	if( ( ( uxRtcPllCtlOld >> 1 ) & 0x3FFF ) != 0x16E0 )
-	{
-		return;
-	}
 }
 
 extern unsigned int debugRecorderDataPtr;

@@ -84,6 +84,56 @@ void __on_retain vNoOsDelayTicks( uint32_t uxTicks )
 	}
 }
 
+void __on_retain vChangeCpuClock192Mhz( void )
+{
+	volatile UINT32 uxRtcPllCtl, uxRtcPllCtlOld;
+
+	uxRtcPllCtlOld = uxIoBridgeRead( A7DA_PWRC_RTC_PLL_CTRL );
+
+#ifndef __ATLAS7_STEP_B__
+	uxRtcPllCtl = uxRtcPllCtlOld;
+	uxRtcPllCtl &= ( ~( 0x3FFF << 1 ) );
+	uxRtcPllCtl |= ( 0x1404 << 1 ); /* 168MHZ */
+	vIoBridgeWrite( A7DA_PWRC_RTC_PLL_CTRL, uxRtcPllCtl );
+	uxRtcPllCtlOld = uxIoBridgeRead( A7DA_PWRC_RTC_PLL_CTRL );
+	if( ( ( uxRtcPllCtlOld >> 1 ) & 0x3FFF ) != 0x1404 )
+	{
+		return;
+	}
+
+	uxRtcPllCtl = uxRtcPllCtlOld;
+	uxRtcPllCtl &= ( ~( 0x3FFF << 1 ) );
+	uxRtcPllCtl |= ( 0x14FB << 1 ); /* 176MHZ */
+	vIoBridgeWrite( A7DA_PWRC_RTC_PLL_CTRL, uxRtcPllCtl );
+	uxRtcPllCtlOld = uxIoBridgeRead( A7DA_PWRC_RTC_PLL_CTRL );
+	if( ( ( uxRtcPllCtlOld >> 1 ) & 0x3FFF ) != 0x14FB )
+	{
+		return;
+	}
+
+	uxRtcPllCtl = uxRtcPllCtlOld;
+	uxRtcPllCtl &= ( ~( 0x3FFF << 1 ) );
+	uxRtcPllCtl |= ( 0x15EC << 1 ); /* 184MHZ */
+	vIoBridgeWrite( A7DA_PWRC_RTC_PLL_CTRL, uxRtcPllCtl );
+	uxRtcPllCtlOld = uxIoBridgeRead( A7DA_PWRC_RTC_PLL_CTRL );
+	if( ( ( uxRtcPllCtlOld >> 1 ) & 0x3FFF ) != 0x15EC )
+	{
+		return;
+	}
+#endif
+
+	uxRtcPllCtl = uxRtcPllCtlOld;
+	uxRtcPllCtl &= ( ~( 0x3FFF << 1 ) );
+	uxRtcPllCtl |= ( 0x16E0 << 1 ); /* 192MHZ */
+	vIoBridgeWrite( A7DA_PWRC_RTC_PLL_CTRL, uxRtcPllCtl );
+	uxRtcPllCtlOld = uxIoBridgeRead( A7DA_PWRC_RTC_PLL_CTRL );
+	if( ( ( uxRtcPllCtlOld >> 1 ) & 0x3FFF ) != 0x16E0 )
+	{
+		return;
+	}
+
+}
+
 #define RESET_LATCH_FLAG	0x3C1A
 #define RESET_LATCH_STANDALONE	0x00BA
 uint32_t __on_retain uxPmCheckBootMode( void )
