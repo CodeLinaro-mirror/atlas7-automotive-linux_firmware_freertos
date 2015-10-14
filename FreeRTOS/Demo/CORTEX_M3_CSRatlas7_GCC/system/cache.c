@@ -40,52 +40,48 @@
 
 void vIcacheInvalidate( void )
 {
-	REG( ARMM3_ICM ) = REG( ARMM3_ICM ) | ICACHE_INVALIDATE;
-	while( REG( ARMM3_ICM ) & ICACHE_INVALIDATE );
-	__DSB();
+	REG( ARMM3_NATIVE_ICM ) |= ICACHE_MGM_INVALIDATE;
+	while( REG( ARMM3_NATIVE_ICM ) & ICACHE_MGM_INVALIDATE );
+}
+
+void vIcacheDisable( void )
+{
+	REG( ARMM3_NATIVE_ICC ) &= ( ~ICACHE_CONFIG_ENABLE );
+	while( REG( ARMM3_NATIVE_ICC ) & ICACHE_CONFIG_ENABLE );
 }
 
 void vIcacheEnable( void )
 {
 	vIcacheInvalidate();
-	REG( ARMM3_ICC ) = REG( ARMM3_ICC ) | ICACHE_ENABLE;
-	while( !( REG( ARMM3_ICC ) & ICACHE_ENABLE ) );
-	__DSB();
-}
 
-void vIcacheDisable( void )
-{
-	REG( ARMM3_ICC ) = REG( ARMM3_ICC ) & ( ~ICACHE_ENABLE );
-	while( REG( ARMM3_ICC ) & ICACHE_ENABLE );
-	__DSB();
+	REG( ARMM3_NATIVE_ICC ) |= ICACHE_CONFIG_ENABLE;
+	while( !( REG( ARMM3_NATIVE_ICC ) & ICACHE_CONFIG_ENABLE ) );
 }
 
 void vDcacheFlush( void )
 {
-	REG( ARMM3_DCM ) = REG( ARMM3_DCM ) | DCACHE_FLUSH;
-	while( REG( ARMM3_DCM ) & DCACHE_FLUSH );
-	__DSB();
+	REG( ARMM3_NATIVE_DCM ) |= DCACHE_MGM_FLUSH;
+	while( REG( ARMM3_NATIVE_DCM ) & DCACHE_MGM_FLUSH );
 }
 
 void vDcacheInvalidate( void )
 {
-	REG( ARMM3_DCM ) = REG( ARMM3_DCM ) | DCACHE_INVALIDATE;
-	while( REG( ARMM3_DCM ) & DCACHE_INVALIDATE );
-	__DSB();
+	REG( ARMM3_NATIVE_DCM ) |= DCACHE_MGM_INVALIDATE;
+	while( REG( ARMM3_NATIVE_DCM ) & DCACHE_MGM_INVALIDATE );
 }
 
 void vDcacheEnable( void )
 {
 	vDcacheInvalidate();
-	REG( ARMM3_DCC ) = REG( ARMM3_DCC ) | DCACHE_ENABLE;
-	while( !( REG( ARMM3_DCC ) & DCACHE_ENABLE ) );
-	__DSB();
+
+	REG( ARMM3_NATIVE_DCC ) |= DCACHE_CONFIG_ENABLE;
+	while( !( REG( ARMM3_NATIVE_DCC ) & DCACHE_CONFIG_ENABLE ) );
 }
 
 void vDcacheDisable( void )
 {
 	vDcacheFlush();
-	REG( ARMM3_DCC ) = REG( ARMM3_DCC ) & ( ~DCACHE_ENABLE );
-	while( REG( ARMM3_DCC ) & DCACHE_ENABLE );
-	__DSB();
+
+	REG( ARMM3_NATIVE_DCC ) &= ( ~DCACHE_CONFIG_ENABLE );
+	while( REG( ARMM3_NATIVE_DCC ) & DCACHE_CONFIG_ENABLE );
 }

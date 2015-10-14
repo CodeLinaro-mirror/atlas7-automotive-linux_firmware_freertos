@@ -18,6 +18,8 @@
 
 .extern vIcacheEnable
 .extern vDcacheEnable
+.extern vDcacheFlush
+
 .extern memset
 .extern memcpy
 .extern Main
@@ -41,7 +43,7 @@ Reset_Handler:
 
 #ifdef __ATLAS7_STEP_B__
 	# Enable DCache
-	# blx vDcacheEnable
+	blx vDcacheEnable
 #endif
 
 	# Set parameters for memset, stack grows from high to low
@@ -122,6 +124,9 @@ Reset_Handler:
 	# Set Global offset table address to PIC register
 	ldr r9, =_m3_got_table_addr
 #endif
+
+	# Flush Retain Section from Dcache to Memory for I-port access
+	blx vDcacheFlush
 
 	# Walkaround Cortex M3 Errata#838469
 	dsb

@@ -35,18 +35,11 @@
 #ifndef __ATLAS7_CM3_CACHE_H__
 #define __ATLAS7_CM3_CACHE_H__
 
-#define ICACHE_INVALIDATE	( 0x1 )
-#define ICACHE_ENABLE		( 0x1 )
-#define DCACHE_INVALIDATE	( 0x1 )
-#define DCACHE_ENABLE		( 0x1 )
-#define DCACHE_FLUSH		( 0x1 << 1 )
-
-
 void vIcacheInvalidate( void );
-void vIcacheEnable( void );
 void vIcacheDisable( void );
-void vDcacheFlush( void );
+void vIcacheEnable( void );
 void vDcacheInvalidate( void );
+void vDcacheFlush( void );
 void vDcacheEnable( void );
 void vDcacheDisable( void );
 
