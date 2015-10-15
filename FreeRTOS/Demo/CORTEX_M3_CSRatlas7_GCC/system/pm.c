@@ -466,7 +466,7 @@ void __on_retain vGotoPowerResetA7( void )
 #endif
 }
 
-void __on_retain INT_IPC_TRGT2_INIT0_INTR2_Handler( void )
+void __on_retain INT_IPC_TRGT2_INIT1_INTR2_Handler( void )
 {
 	volatile uint32_t uxReg;
 	uint32_t uxEvent;

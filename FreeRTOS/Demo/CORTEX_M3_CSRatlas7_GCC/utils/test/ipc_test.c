@@ -1,10 +1,37 @@
-/******************************************************************************
+/*
  * ipc_test.c - Util to test Atlas7 IPC
  *
- * Copyright Cambridge Silicon Radio Limited 2015.
+ * Copyright (c) 2015-2016, The Linux Foundation. All rights reserved.
  *
- ******************************************************************************/
-/* FreeRTOS include files. */
+ * Redistribution and use in source and binary forms, with or without
+ * modification, are permitted provided that the following conditions are
+ * met:
+ *
+ *    * Redistributions of source code must retain the above copyright
+ *      notice, this list of conditions and the following disclaimer.
+ *
+ *    * Redistributions in binary form must reproduce the above
+ *      copyright notice, this list of conditions and the following
+ *      disclaimer in the documentation and/or other materials provided
+ *      with the distribution.
+ *
+ *    * Neither the name of The Linux Foundation nor the names of its
+ *      contributors may be used to endorse or promote products derived
+ *      from this software without specific prior written permission.
+ *
+ * THIS SOFTWARE IS PROVIDED "AS IS" AND ANY EXPRESS OR IMPLIED
+ * WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF
+ * MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NON-INFRINGEMENT
+ * ARE DISCLAIMED.  IN NO EVENT SHALL THE COPYRIGHT OWNER OR CONTRIBUTORS
+ * BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR
+ * CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF
+ * SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR
+ * BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY,
+ * WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE
+ * OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN
+ * IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+ */
+
 #include "FreeRTOS.h"
 #include "task.h"
 
@@ -36,14 +63,13 @@ void INT_IPC_TRGT2_INIT0_INTR1_Handler(void)
 	reg = reg;
 }
 
-/* A7_NS to M3 Interrupt#2 Handler */
-void INT_IPC_TRGT2_INIT1_INTR2_Handler(void)
+void INT_IPC_TRGT2_INIT0_INTR2_Handler(void)
 {
 	u32 reg;
 	/* read register to clear the interrupt */
-	reg = SOC_REG(A7DA_IPC_TRGT2_INIT1_2);
+	reg = SOC_REG(A7DA_IPC_TRGT2_INIT0_2);
 	reg = reg; /* remove complier warning */
-	LOG("INT_IPC_TRGT2_INIT1_INTR2_Handler Unhandled!\r\n");
+	LOG("INT_IPC_TRGT2_INIT0_INTR2_Handler Unhandled!\r\n");
 }
 
 void INT_IPC_TRGT2_INIT3_INTR1_Handler(void)
@@ -87,20 +113,16 @@ static portBASE_TYPE ipccmd( char *pcWriteBuffer,
 
 	/* Setup IPC interrupts' priority */
 	NVIC_SetPriority(INT_IPC_TRGT2_INIT0_INTR1_IRQn, API_SAFE_INTR_PRIO_0);
-	NVIC_SetPriority(INT_IPC_TRGT2_INIT1_INTR2_IRQn, API_SAFE_INTR_PRIO_0);
+	NVIC_SetPriority(INT_IPC_TRGT2_INIT0_INTR2_IRQn, API_SAFE_INTR_PRIO_0);
 
 	/* enable ipc irq from m3 side */
 	NVIC_EnableIRQ(INT_IPC_TRGT2_INIT0_INTR1_IRQn);
-	NVIC_EnableIRQ(INT_IPC_TRGT2_INIT1_INTR2_IRQn);
+	NVIC_EnableIRQ(INT_IPC_TRGT2_INIT0_INTR2_IRQn);
 
 
 	SOC_REG(A7DA_IPC_TRGT0_INIT2_1) = 0x1;
 	vTaskDelay( 1 );
 	SOC_REG(A7DA_IPC_TRGT0_INIT2_2) = 0x1;
-	vTaskDelay( 1 );
-	SOC_REG(A7DA_IPC_TRGT1_INIT2_1) = 0x1;
-	vTaskDelay( 1 );
-	SOC_REG(A7DA_IPC_TRGT1_INIT2_2) = 0x1;
 	vTaskDelay( 1 );
 
 	DebugMsg( "end m3-a7 ipc test\r\n" );
