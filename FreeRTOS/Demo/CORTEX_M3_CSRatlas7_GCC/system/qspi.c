@@ -554,9 +554,9 @@ void __on_retain vQspiBoost( void )
 	while( os_get_current_tick() < uxToUs );
 
 	/* Configure QSPI Registers, save for Power Management Wake up */
-	/* set Control Register, clock_div =0, 160/2=80MHz*/
+	/* set Control Register, clock_div =0, 192/2=96MHz*/
 	MEM( PM_ARG_QSPI_REG_CTRL ) = QSPI_CLK_DIV( 0 ) | QSPI_TX_FIFO_THD( 0x10 ) |
-				QSPI_RX_FIFO_THD( 0x10 ) | QSPI_CLK_DELAY( 0x12 );
+				QSPI_RX_FIFO_THD( 0x10 ) | QSPI_CLK_DELAY( 0x14 );
 	SOC_REG( A7DA_QSPI_CTRL ) = MEM( PM_ARG_QSPI_REG_CTRL );
 
 	/* set uxRxDelay*/
