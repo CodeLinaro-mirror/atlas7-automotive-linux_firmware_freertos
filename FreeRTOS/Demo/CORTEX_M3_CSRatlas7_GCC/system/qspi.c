@@ -81,9 +81,10 @@ static void prvQspiNorMacronixQuadEnable( void );
 static void prvQspiNorSpansionQuadEnable( void );
 static void prvQspiNorWinbondQuadEnable( void );
 
+#define DEF_NOR_FLASH_TYPE 0
 struct nor_flash_info flash_types[] = {
 	/* default */
-	{ "default", 0, 0, 8, 8, 0 },
+	{ "default", 0, 0, 8, 8, 0, 0 },
 	/* Micron n25xxx */
 	{ "n25q256a", 0x20ba19, 0, 4, 8, 10, 0 },
 	/*Micronix mx25xx */
@@ -541,9 +542,8 @@ void __on_retain vQspiBoost( void )
 	pxInfo = xQspiNorJedecProbe();
 	if( !pxInfo )
 	{
-		/* keep 1 bit and default clock, re-rnable XIP */
-		SOC_REG( A7DA_QSPI_XOTF_EN ) |= QSPI_XOTF_ACTIVATED;
-		return;
+		/* Use the default nor flash configuration */
+		pxInfo = &flash_types[DEF_NOR_FLASH_TYPE];
 	}
 
 	/* Check for ready */
