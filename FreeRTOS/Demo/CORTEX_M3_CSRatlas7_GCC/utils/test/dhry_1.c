@@ -227,7 +227,7 @@ static portBASE_TYPE dhrystonecmd(char *pcWriteBuffer,
 	portDISABLE_INTERRUPTS();
 
 #ifdef TIME
-	os_timer_init(configSOC_IO_CLK, 0);
+	vOsTimerInit(configSOC_IO_CLK, 0);
 #endif
 
   /* Initializations */
@@ -325,7 +325,7 @@ static portBASE_TYPE dhrystonecmd(char *pcWriteBuffer,
   Begin_Time = (long) time_info.tms_utime;
 #endif
 #ifdef TIME
-  Begin_Time = os_get_current_tick(); //os_get_current_tick() return ms
+  Begin_Time = uxOsGetCurrentTick(); //uxOsGetCurrentTick() return ms
 #endif
 
   for (Run_Index = 1; Run_Index <= Number_Of_Runs; ++Run_Index)
@@ -383,7 +383,7 @@ static portBASE_TYPE dhrystonecmd(char *pcWriteBuffer,
   End_Time = (long) time_info.tms_utime;
 #endif
 #ifdef TIME
-  End_Time = os_get_current_tick();
+  End_Time = uxOsGetCurrentTick();
 #endif
 
 portENABLE_INTERRUPTS();

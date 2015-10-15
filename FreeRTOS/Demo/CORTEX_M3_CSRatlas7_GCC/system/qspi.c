@@ -387,7 +387,7 @@ void vQspiSetXipBase( UINT32 uxBase )
 void vQspiSwitchHost( void )
 {
 	SOC_REG( A7DA_QSPI_XOTF_EN ) = 0;
-	us_wait( 10 );
+	vUsWait( 10 );
 	prvQspiReadyWait();
 }
 
@@ -413,7 +413,7 @@ void vQspiInit( void )
 	SOC_REG( A7DA_QSPI_DEFMEM ) = 0;
 
 	/*After write to DMR, need wait at least 4 clock cycles*/
-	us_wait( 1 );
+	vUsWait( 1 );
 
 	/*Disable XOTF for safety
 	Wait QSPI controller ready for next command
@@ -448,7 +448,7 @@ void vQspiEraseSector( UINT32 uxFlashAddr )
 	SOC_REG( A7DA_QSPI_ACCRR0 ) = uxFlashAddr;
 	SOC_REG( A7DA_QSPI_ACCRR1 ) = 0;
 	SOC_REG( A7DA_QSPI_ACCRR2 ) = 0x2;
-	us_wait( 10 );
+	vUsWait( 10 );
 
 	prvQspiReadyWait();
 }
@@ -535,8 +535,8 @@ void __on_retain vQspiBoost( void )
 	SOC_REG( A7DA_QSPI_XOTF_EN ) |= QSPI_XOTF_DEACTIVATED;
 
 	/* Wait 10 us for QSPI controller ready */
-	uxToUs = os_get_current_tick() + 11;
-	while( os_get_current_tick() < uxToUs );
+	uxToUs = uxOsGetCurrentTick() + 11;
+	while( uxOsGetCurrentTick() < uxToUs );
 
 	pxInfo = xQspiNorJedecProbe();
 	if( !pxInfo )
@@ -550,8 +550,8 @@ void __on_retain vQspiBoost( void )
 	prvQspiReadyWait();
 
 	/* Wait 1 us for QSPI controller ready */
-	uxToUs = os_get_current_tick() + 2;
-	while( os_get_current_tick() < uxToUs );
+	uxToUs = uxOsGetCurrentTick() + 2;
+	while( uxOsGetCurrentTick() < uxToUs );
 
 	/* Configure QSPI Registers, save for Power Management Wake up */
 	/* set Control Register, clock_div =0, 192/2=96MHz*/

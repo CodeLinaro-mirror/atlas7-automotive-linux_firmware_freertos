@@ -148,25 +148,24 @@
 #define A7DA_M3_TIMER_WATCHDOG_EN		0x18850044
 #define A7DA_M3_TIMER_INTR_STATUS		0x18850048
 
-static inline void os_timer_init(uint32_t sys_clk, uint32_t value)
+static inline void vOsTimerInit( uint32_t uxSysClk, uint32_t uxVal )
 {
 	/* Set DIV */
 #ifdef __ATLAS7_STEP_B__
-	SOC_REG(A7DA_M3_TIMER_32COUNTER_0_CTRL) = (sys_clk / TIMER_FREQUENCY - 1) << 16;
-	SOC_REG(A7DA_M3_TIMER_COUNTER_0) = value;
+	SOC_REG(A7DA_M3_TIMER_32COUNTER_0_CTRL) = (uxSysClk / TIMER_FREQUENCY - 1) << 16;
+	SOC_REG(A7DA_M3_TIMER_COUNTER_0) = uxVal;
 	SOC_REG(A7DA_M3_TIMER_MATCH_0) = TIMER_MATCH_COUNT;
 	SOC_REG(A7DA_M3_TIMER_32COUNTER_0_CTRL) |= (TIMER_32_EN | TIMER_32_LOOP);
 #else
-	SOC_REG(A7DA_TIMER_64COUNTER_CTRL) =
-			(sys_clk / TIMER_FREQUENCY - 1) << 16;
-	SOC_REG(A7DA_TIMER_64COUNTER_LOAD_LO) = value;
+	SOC_REG(A7DA_TIMER_64COUNTER_CTRL) = (uxSysClk / TIMER_FREQUENCY - 1) << 16;
+	SOC_REG(A7DA_TIMER_64COUNTER_LOAD_LO) = uxVal;
 	SOC_REG(A7DA_TIMER_64COUNTER_LOAD_HI) = 0;
 	SOC_REG(A7DA_TIMER_64COUNTER_CTRL) |= TIMER_64_LOAD;
 
 #endif
 }
 
-static inline u32 os_get_current_tick (void)
+static inline uint32_t uxOsGetCurrentTick( void )
 {
 #ifdef __ATLAS7_STEP_B__
 	return SOC_REG(A7DA_M3_TIMER_COUNTER_0);
@@ -177,11 +176,11 @@ static inline u32 os_get_current_tick (void)
 #endif
 }
 
-void __on_retain us_wait(uint32_t uxUs);
+void vUsWait( uint32_t uxUs );
 /* microsecond  */
-void set_timeout(uint32_t us);
+void vSetTimeout( uint32_t uxUs );
 /* microsecond  */
-u32 get_spend_time(void);
-u32 is_timeout(void);
+uint32_t uxGetSpendTime( void );
+uint32_t uxIsTimeout( void );
 
 #endif /* __ATLAS7_TIMER_H__ */

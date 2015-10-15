@@ -234,7 +234,7 @@ uint32_t uxUartDeviceHwInitialize( xUartDevice *pxUartDevice )
 
 	SOC_REG( pxUartDevice->xRegisters.uxDivisor ) = CalBaudRate( pxUartDevice->uxBaudRate, pxUartDevice->uxIoClk );
 
-	us_wait(10);
+	vUsWait(10);
 
 	/* 8 data bits, 1 stop bit, no parity bit */
 	SOC_REG( pxUartDevice->xRegisters.uxLineCtrl ) = 0x00000003;
@@ -260,7 +260,7 @@ uint32_t uxUartDeviceHwInitialize( xUartDevice *pxUartDevice )
 	SOC_REG( pxUartDevice->xRegisters.uxTxFifoOp ) = UART_TXFIFO_START;
 	SOC_REG( pxUartDevice->xRegisters.uxRxFifoOp ) = UART_RXFIFO_START;
 
-	us_wait(10);
+	vUsWait(10);
 
 	SOC_REG( pxUartDevice->xRegisters.uxTxRxEnaReg ) = UART_RX_EN | UART_TX_EN;
 

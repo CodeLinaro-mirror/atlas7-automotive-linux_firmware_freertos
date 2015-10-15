@@ -192,17 +192,6 @@ void vApplicationMallocFailedHook( void )
 /*-----------------------------------------------------------*/
 extern unsigned int Vectors;
 /*-----------------------------------------------------------*/
-static void vClkcCheckCa7ReadyFlagsTimeOut(void)
-{
-	uint32_t uxCount = 1000;
-	while(SOC_REG(A7DA_CLKC_CLKC_SW_REG5) != BOOT_TEST_A7_READY)
-	{
-		if( uxCount-- == 0 )
-			break;
-		us_wait(1000);
-	}
-}
-
 static void vHandshakeWithCa7( void )
 {
 	/* tell A7, M3 is ready */

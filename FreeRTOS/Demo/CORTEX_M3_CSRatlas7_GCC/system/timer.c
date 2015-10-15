@@ -37,18 +37,18 @@
 #include "io.h"
 #include "soc_timer.h"
 
-static u32 s_timeout_value;
-static u32 s_timer_start_point;
+static uint32_t uxTimerOutValue;
+static uint32_t uxTimerStartPoint;
 
-void __on_retain us_wait(uint32_t uxUs)
+void __on_retain vUsWait( uint32_t uxUs )
 {
 	uint32_t uxTick;
 	uint32_t uxTarget;
 
-	if(uxUs > 0x10000000)
+	if( uxUs > 0x10000000 )
 		uxUs = 0x10000000;
 
-	uxTick = os_get_current_tick();
+	uxTick = uxOsGetCurrentTick();
 	uxTarget = uxTick + uxUs + 1;
 
 #ifdef __ATLAS7_STEP_B__
@@ -60,32 +60,31 @@ void __on_retain us_wait(uint32_t uxUs)
 		uxTarget = uxUs + 1;
 	}
 #endif
-	while (os_get_current_tick() < uxTarget) ;
-
+	while( uxOsGetCurrentTick() < uxTarget ) ;
 }
 
 /* microsecond  */
-void set_timeout(uint32_t us)
+void vSetTimeout( uint32_t uxUs )
 {
-	s_timer_start_point = os_get_current_tick();
-	s_timeout_value = s_timer_start_point+us+1;
+	uxTimerStartPoint = uxOsGetCurrentTick();
+	uxTimerOutValue = uxTimerStartPoint + uxUs + 1;
 }
 
 /* microsecond  */
-u32 get_spend_time(void)
+uint32_t uxGetSpendTime(void)
 {
-	return os_get_current_tick() - s_timer_start_point;
+	return uxOsGetCurrentTick() - uxTimerStartPoint;
 }
 
 
-u32 is_timeout(void)
+uint32_t uxIsTimeout(void)
 {
-	if(os_get_current_tick() < s_timeout_value)
+	if( uxOsGetCurrentTick() < uxTimerOutValue )
 		return 0;
 	return 1;
 }
 
 uint32_t ulGetRunTimeCounterValue( void )
 {
-	return os_get_current_tick();
+	return uxOsGetCurrentTick();
 }
