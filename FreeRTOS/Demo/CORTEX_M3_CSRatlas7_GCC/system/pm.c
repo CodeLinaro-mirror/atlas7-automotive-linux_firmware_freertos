@@ -329,6 +329,7 @@ void __on_retain vWakeUpEntry( void )
 	}
 	else
 	{
+		vChangeCpuClock( configCPU_CLOCK_HZ );
 		vQspiEnableXipFromWakeup();
 	}
 
