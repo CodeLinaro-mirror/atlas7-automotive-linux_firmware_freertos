@@ -123,11 +123,13 @@ const static char *pcWakeSrcString[] = {
 	"Cold", "Warm", "CAN", "Watchdog"
 };
 static uint32_t uxWakeSrc, uxBootMode;
-void vCheckAndBoostIndepMode(void)
+static void prvCheckAndBoostIndepMode( void )
 {
 	uxWakeSrc = uxPmCheckWakeupSource();
 	if( PM_WAKE_WARM_BOOT == uxWakeSrc || PM_WAKE_CAN == uxWakeSrc )
 		return;
+
+	vChangeCpuClock( configCPU_CLOCK_HZ );
 
 	uxBootMode = uxPmCheckBootMode();
 	if( PM_BOOT_INDEPENDENT == uxBootMode )
@@ -217,7 +219,7 @@ static void vHandshakeWithCa7( void )
 void prvSetupHardware( void )
 {
 	/* boost QSPI in independent mode */
-	vCheckAndBoostIndepMode();
+	prvCheckAndBoostIndepMode();
 
 	/* IPC need this clk */
 	clkc_enable_vdifm_nocr();
@@ -235,7 +237,7 @@ void prvSetupHardware( void )
 	clkc_enable_timer_io();
 
 	/* Write Vector table to SCB */
-	SCB->VTOR = (unsigned int)(&Vectors);
+	SCB->VTOR = (uint32_t)( &Vectors );
 
 	/* set priority grouping */
 	NVIC_SetPriorityGrouping(0x0);
@@ -243,8 +245,8 @@ void prvSetupHardware( void )
 	vHandshakeWithCa7();
 
 	/* Enable IPC interrupt for PM */
-	NVIC_SetPriority(INT_IPC_TRGT2_INIT0_INTR2_IRQn, API_SAFE_INTR_PRIO_0);
-	NVIC_EnableIRQ(INT_IPC_TRGT2_INIT0_INTR2_IRQn);
+	NVIC_SetPriority( INT_IPC_TRGT2_INIT0_INTR2_IRQn, API_SAFE_INTR_PRIO_0 );
+	NVIC_EnableIRQ( INT_IPC_TRGT2_INIT0_INTR2_IRQn );
 
 	xGpioChipInitialize( eGpioRtcm );
 	/* set it for lcdvip domain gpio test */
@@ -270,14 +272,11 @@ void prvSetupHardware( void )
 }
 
 extern unsigned int debugRecorderDataPtr;
-void Main(void)
+void Main( void )
 {
 #if configINCLUDE_TRACE_RELATED_CLI_COMMANDS == 1
 	vTraceInitTraceData();
 #endif
-
-	if( configCPU_CLOCK_HZ == 192000000 )
-		vChangeCpuClock192Mhz();
 
 	/* Setup the ports used by the demo and the clock. */
 	prvSetupHardware();

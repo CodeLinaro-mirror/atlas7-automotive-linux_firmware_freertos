@@ -88,7 +88,7 @@ enum {
 #define PM_WAKEUP_CANBUS_MODE_WAKEUP_A7		(0x2)
 #define PM_WAKEUP_CANBUS_MODE_TRIGGER_REARVIEW	(0x3)
 
-void vChangeCpuClock192Mhz( void );
+void vChangeCpuClock( uint32_t uxClk );
 uint32_t uxPmCheckBootMode( void );
 uint32_t uxPmCheckWakeupSource( void );
 void vPmClearWakeupSource( uint32_t uxVal );

@@ -84,13 +84,15 @@ void __on_retain vNoOsDelayTicks( uint32_t uxTicks )
 	}
 }
 
-void __on_retain vChangeCpuClock192Mhz( void )
+void __on_retain vChangeCpuClock( uint32_t uxClk )
 {
-	volatile UINT32 uxRtcPllCtl, uxRtcPllCtlOld;
-
-	uxRtcPllCtlOld = uxIoBridgeRead( A7DA_PWRC_RTC_PLL_CTRL );
+	volatile uint32_t uxRtcPllCtl, uxRtcPllCtlOld;
 
 #ifndef __ATLAS7_STEP_B__
+	if( uxClk != configCPU_CLOCK_HZ )
+		return;
+
+	uxRtcPllCtlOld = uxIoBridgeRead( A7DA_PWRC_RTC_PLL_CTRL );
 	uxRtcPllCtl = uxRtcPllCtlOld;
 	uxRtcPllCtl &= ( ~( 0x3FFF << 1 ) );
 	uxRtcPllCtl |= ( 0x1404 << 1 ); /* 168MHZ */
@@ -120,18 +122,21 @@ void __on_retain vChangeCpuClock192Mhz( void )
 	{
 		return;
 	}
-#endif
+#else
+	uint32_t uxDiv;
+	uxDiv = uxClk / 1000000 * 1000000 / 32768;
 
+	uxRtcPllCtlOld = uxIoBridgeRead( A7DA_PWRC_RTC_PLL_CTRL );
 	uxRtcPllCtl = uxRtcPllCtlOld;
 	uxRtcPllCtl &= ( ~( 0x3FFF << 1 ) );
-	uxRtcPllCtl |= ( 0x16E0 << 1 ); /* 192MHZ */
+	uxRtcPllCtl |= ( uxDiv << 1 );
 	vIoBridgeWrite( A7DA_PWRC_RTC_PLL_CTRL, uxRtcPllCtl );
 	uxRtcPllCtlOld = uxIoBridgeRead( A7DA_PWRC_RTC_PLL_CTRL );
-	if( ( ( uxRtcPllCtlOld >> 1 ) & 0x3FFF ) != 0x16E0 )
+	if( ( ( uxRtcPllCtlOld >> 1 ) & 0x3FFF ) != uxDiv )
 	{
 		return;
 	}
-
+#endif
 }
 
 #define RESET_LATCH_FLAG	0x3C1A
