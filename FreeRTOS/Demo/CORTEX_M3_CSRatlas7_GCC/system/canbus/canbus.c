@@ -44,6 +44,7 @@
 
 #include "soc_irq.h"
 #include "soc_pwrc.h"
+#include "soc_cache.h"
 #include "soc_can.h"
 #include "soc_gpio.h"
 #include "soc_iobridge.h"
@@ -841,6 +842,7 @@ UINT32 __on_retain xCanResume( void )
 	case CANBUS_ID_REARVIEW_START:
 		ucMode = PM_WAKEUP_CANBUS_MODE_TRIGGER_REARVIEW;
 		MEM( PM_ARG_CAN_TRIGGER_REARVIEW ) = CANBUS_TRIGGER_REARVIEW_MAGIC;
+		vDcacheFlush();
 		break;
 	default:
 		ucMode = PM_WAKEUP_CANBUS_MODE_GOTO_SLEEP;

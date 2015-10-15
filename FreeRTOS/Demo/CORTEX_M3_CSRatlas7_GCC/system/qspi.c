@@ -41,6 +41,7 @@
 #include "misclib.h"
 
 #include "soc_qspi.h"
+#include "soc_cache.h"
 #include "soc_pwrc.h"
 #include "soc_timer.h"
 #include "soc_ioc.h"
@@ -538,7 +539,8 @@ void __on_retain vQspiBoost( void )
 	while( os_get_current_tick() < uxToUs );
 
 	pxInfo = xQspiNorJedecProbe();
-	if( !pxInfo )  {
+	if( !pxInfo )
+	{
 		/* keep 1 bit and default clock, re-rnable XIP */
 		SOC_REG( A7DA_QSPI_XOTF_EN ) |= QSPI_XOTF_ACTIVATED;
 		return;
@@ -578,4 +580,7 @@ void __on_retain vQspiBoost( void )
 
         /* Enable XIP */
         SOC_REG( A7DA_QSPI_XOTF_EN ) |= QSPI_XOTF_ACTIVATED;
+
+        /* Flush QSPI Parameters into Memory */
+        vDcacheFlush();
 }
