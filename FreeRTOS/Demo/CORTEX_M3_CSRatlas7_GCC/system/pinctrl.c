@@ -46,177 +46,180 @@
 #include "soc_pinctrl.h"
 #include "io.h"
 
-const struct xPinctrlPinDesc xPinctrlIocPads[] = {
-	/* RTC PADs */
-	PINCTRL_PIN(0, "rtc_gpio_0"),
-	PINCTRL_PIN(1, "rtc_gpio_1"),
-	PINCTRL_PIN(2, "rtc_gpio_2"),
-	PINCTRL_PIN(3, "rtc_gpio_3"),
-	PINCTRL_PIN(4, "low_bat_ind_b"),
-	PINCTRL_PIN(5, "on_key_b"),
-	PINCTRL_PIN(6, "ext_on"),
-	PINCTRL_PIN(7, "mem_on"),
-	PINCTRL_PIN(8, "core_on"),
-	PINCTRL_PIN(9, "io_on"),
-	PINCTRL_PIN(10, "can0_tx"),
-	PINCTRL_PIN(11, "can0_rx"),
-	PINCTRL_PIN(12, "spi0_clk"),
-	PINCTRL_PIN(13, "spi0_cs_b"),
-	PINCTRL_PIN(14, "spi0_io_0"),
-	PINCTRL_PIN(15, "spi0_io_1"),
-	PINCTRL_PIN(16, "spi0_io_2"),
-	PINCTRL_PIN(17, "spi0_io_3"),
+/*
+ * This table will not be use in code, it's only a text description of PIN list
+ *	const struct xPinctrlPinDesc xPinctrlIocPads[] = {
+ *		RTC PADs
+ *		PINCTRL_PIN(0, "rtc_gpio_0"),
+ *		PINCTRL_PIN(1, "rtc_gpio_1"),
+ *		PINCTRL_PIN(2, "rtc_gpio_2"),
+ *		PINCTRL_PIN(3, "rtc_gpio_3"),
+ *		PINCTRL_PIN(4, "low_bat_ind_b"),
+ *		PINCTRL_PIN(5, "on_key_b"),
+ *		PINCTRL_PIN(6, "ext_on"),
+ *		PINCTRL_PIN(7, "mem_on"),
+ *		PINCTRL_PIN(8, "core_on"),
+ *		PINCTRL_PIN(9, "io_on"),
+ *		PINCTRL_PIN(10, "can0_tx"),
+ *		PINCTRL_PIN(11, "can0_rx"),
+ *		PINCTRL_PIN(12, "spi0_clk"),
+ *		PINCTRL_PIN(13, "spi0_cs_b"),
+ *		PINCTRL_PIN(14, "spi0_io_0"),
+ *		PINCTRL_PIN(15, "spi0_io_1"),
+ *		PINCTRL_PIN(16, "spi0_io_2"),
+ *		PINCTRL_PIN(17, "spi0_io_3"),
+ *
+ *		TOP PADs
+ *		PINCTRL_PIN(18, "spi1_en"),
+ *		PINCTRL_PIN(19, "spi1_clk"),
+ *		PINCTRL_PIN(20, "spi1_din"),
+ *		PINCTRL_PIN(21, "spi1_dout"),
+ *		PINCTRL_PIN(22, "trg_spi_clk"),
+ *		PINCTRL_PIN(23, "trg_spi_di"),
+ *		PINCTRL_PIN(24, "trg_spi_do"),
+ *		PINCTRL_PIN(25, "trg_spi_cs_b"),
+ *		PINCTRL_PIN(26, "trg_acq_d1"),
+ *		PINCTRL_PIN(27, "trg_irq_b"),
+ *		PINCTRL_PIN(28, "trg_acq_d0"),
+ *		PINCTRL_PIN(29, "trg_acq_clk"),
+ *		PINCTRL_PIN(30, "trg_shutdown_b_out"),
+ *		PINCTRL_PIN(31, "sdio2_clk"),
+ *		PINCTRL_PIN(32, "sdio2_cmd"),
+ *		PINCTRL_PIN(33, "sdio2_dat_0"),
+ *		PINCTRL_PIN(34, "sdio2_dat_1"),
+ *		PINCTRL_PIN(35, "sdio2_dat_2"),
+ *		PINCTRL_PIN(36, "sdio2_dat_3"),
+ *		PINCTRL_PIN(37, "df_ad_7"),
+ *		PINCTRL_PIN(38, "df_ad_6"),
+ *		PINCTRL_PIN(39, "df_ad_5"),
+ *		PINCTRL_PIN(40, "df_ad_4"),
+ *		PINCTRL_PIN(41, "df_ad_3"),
+ *		PINCTRL_PIN(42, "df_ad_2"),
+ *		PINCTRL_PIN(43, "df_ad_1"),
+ *		PINCTRL_PIN(44, "df_ad_0"),
+ *		PINCTRL_PIN(45, "df_dqs"),
+ *		PINCTRL_PIN(46, "df_cle"),
+ *		PINCTRL_PIN(47, "df_ale"),
+ *		PINCTRL_PIN(48, "df_we_b"),
+ *		PINCTRL_PIN(49, "df_re_b"),
+ *		PINCTRL_PIN(50, "df_ry_by"),
+ *		PINCTRL_PIN(51, "df_cs_b_1"),
+ *		PINCTRL_PIN(52, "df_cs_b_0"),
+ *		PINCTRL_PIN(53, "l_pclk"),
+ *		PINCTRL_PIN(54, "l_lck"),
+ *		PINCTRL_PIN(55, "l_fck"),
+ *		PINCTRL_PIN(56, "l_de"),
+ *		PINCTRL_PIN(57, "ldd_0"),
+ *		PINCTRL_PIN(58, "ldd_1"),
+ *		PINCTRL_PIN(59, "ldd_2"),
+ *		PINCTRL_PIN(60, "ldd_3"),
+ *		PINCTRL_PIN(61, "ldd_4"),
+ *		PINCTRL_PIN(62, "ldd_5"),
+ *		PINCTRL_PIN(63, "ldd_6"),
+ *		PINCTRL_PIN(64, "ldd_7"),
+ *		PINCTRL_PIN(65, "ldd_8"),
+ *		PINCTRL_PIN(66, "ldd_9"),
+ *		PINCTRL_PIN(67, "ldd_10"),
+ *		PINCTRL_PIN(68, "ldd_11"),
+ *		PINCTRL_PIN(69, "ldd_12"),
+ *		PINCTRL_PIN(70, "ldd_13"),
+ *		PINCTRL_PIN(71, "ldd_14"),
+ *		PINCTRL_PIN(72, "ldd_15"),
+ *		PINCTRL_PIN(73, "lcd_gpio_20"),
+ *		PINCTRL_PIN(74, "vip_0"),
+ *		PINCTRL_PIN(75, "vip_1"),
+ *		PINCTRL_PIN(76, "vip_2"),
+ *		PINCTRL_PIN(77, "vip_3"),
+ *		PINCTRL_PIN(78, "vip_4"),
+ *		PINCTRL_PIN(79, "vip_5"),
+ *		PINCTRL_PIN(80, "vip_6"),
+ *		PINCTRL_PIN(81, "vip_7"),
+ *		PINCTRL_PIN(82, "vip_pxclk"),
+ *		PINCTRL_PIN(83, "vip_hsync"),
+ *		PINCTRL_PIN(84, "vip_vsync"),
+ *		PINCTRL_PIN(85, "sdio3_clk"),
+ *		PINCTRL_PIN(86, "sdio3_cmd"),
+ *		PINCTRL_PIN(87, "sdio3_dat_0"),
+ *		PINCTRL_PIN(88, "sdio3_dat_1"),
+ *		PINCTRL_PIN(89, "sdio3_dat_2"),
+ *		PINCTRL_PIN(90, "sdio3_dat_3"),
+ *		PINCTRL_PIN(91, "sdio5_clk"),
+ *		PINCTRL_PIN(92, "sdio5_cmd"),
+ *		PINCTRL_PIN(93, "sdio5_dat_0"),
+ *		PINCTRL_PIN(94, "sdio5_dat_1"),
+ *		PINCTRL_PIN(95, "sdio5_dat_2"),
+ *		PINCTRL_PIN(96, "sdio5_dat_3"),
+ *		PINCTRL_PIN(97, "rgmii_txd_0"),
+ *		PINCTRL_PIN(98, "rgmii_txd_1"),
+ *		PINCTRL_PIN(99, "rgmii_txd_2"),
+ *		PINCTRL_PIN(100, "rgmii_txd_3"),
+ *		PINCTRL_PIN(101, "rgmii_txclk"),
+ *		PINCTRL_PIN(102, "rgmii_tx_ctl"),
+ *		PINCTRL_PIN(103, "rgmii_rxd_0"),
+ *		PINCTRL_PIN(104, "rgmii_rxd_1"),
+ *		PINCTRL_PIN(105, "rgmii_rxd_2"),
+ *		PINCTRL_PIN(106, "rgmii_rxd_3"),
+ *		PINCTRL_PIN(107, "rgmii_rx_clk"),
+ *		PINCTRL_PIN(108, "rgmii_rxc_ctl"),
+ *		PINCTRL_PIN(109, "rgmii_mdio"),
+ *		PINCTRL_PIN(110, "rgmii_mdc"),
+ *		PINCTRL_PIN(111, "rgmii_intr_n"),
+ *		PINCTRL_PIN(112, "i2s_mclk"),
+ *		PINCTRL_PIN(113, "i2s_bclk"),
+ *		PINCTRL_PIN(114, "i2s_ws"),
+ *		PINCTRL_PIN(115, "i2s_dout0"),
+ *		PINCTRL_PIN(116, "i2s_dout1"),
+ *		PINCTRL_PIN(117, "i2s_dout2"),
+ *		PINCTRL_PIN(118, "i2s_din"),
+ *		PINCTRL_PIN(119, "gpio_0"),
+ *		PINCTRL_PIN(120, "gpio_1"),
+ *		PINCTRL_PIN(121, "gpio_2"),
+ *		PINCTRL_PIN(122, "gpio_3"),
+ *		PINCTRL_PIN(123, "gpio_4"),
+ *		PINCTRL_PIN(124, "gpio_5"),
+ *		PINCTRL_PIN(125, "gpio_6"),
+ *		PINCTRL_PIN(126, "gpio_7"),
+ *		PINCTRL_PIN(127, "sda_0"),
+ *		PINCTRL_PIN(128, "scl_0"),
+ *		PINCTRL_PIN(129, "coex_pio_0"),
+ *		PINCTRL_PIN(130, "coex_pio_1"),
+ *		PINCTRL_PIN(131, "coex_pio_2"),
+ *		PINCTRL_PIN(132, "coex_pio_3"),
+ *		PINCTRL_PIN(133, "uart0_tx"),
+ *		PINCTRL_PIN(134, "uart0_rx"),
+ *		PINCTRL_PIN(135, "uart1_tx"),
+ *		PINCTRL_PIN(136, "uart1_rx"),
+ *		PINCTRL_PIN(137, "uart3_tx"),
+ *		PINCTRL_PIN(138, "uart3_rx"),
+ *		PINCTRL_PIN(139, "uart4_tx"),
+ *		PINCTRL_PIN(140, "uart4_rx"),
+ *		PINCTRL_PIN(141, "usp0_clk"),
+ *		PINCTRL_PIN(142, "usp0_tx"),
+ *		PINCTRL_PIN(143, "usp0_rx"),
+ *		PINCTRL_PIN(144, "usp0_fs"),
+ *		PINCTRL_PIN(145, "usp1_clk"),
+ *		PINCTRL_PIN(146, "usp1_tx"),
+ *		PINCTRL_PIN(147, "usp1_rx"),
+ *		PINCTRL_PIN(148, "usp1_fs"),
+ *		PINCTRL_PIN(149, "lvds_tx0d4p"),
+ *		PINCTRL_PIN(150, "lvds_tx0d4n"),
+ *		PINCTRL_PIN(151, "lvds_tx0d3p"),
+ *		PINCTRL_PIN(152, "lvds_tx0d3n"),
+ *		PINCTRL_PIN(153, "lvds_tx0d2p"),
+ *		PINCTRL_PIN(154, "lvds_tx0d2n"),
+ *		PINCTRL_PIN(155, "lvds_tx0d1p"),
+ *		PINCTRL_PIN(156, "lvds_tx0d1n"),
+ *		PINCTRL_PIN(157, "lvds_tx0d0p"),
+ *		PINCTRL_PIN(158, "lvds_tx0d0n"),
+ *		PINCTRL_PIN(159, "jtag_tdo"),
+ *		PINCTRL_PIN(160, "jtag_tms"),
+ *		PINCTRL_PIN(161, "jtag_tck"),
+ *		PINCTRL_PIN(162, "jtag_tdi"),
+ *		PINCTRL_PIN(163, "jtag_trstn"),
+ *	};
+ */
 
-	/* TOP PADs */
-	PINCTRL_PIN(18, "spi1_en"),
-	PINCTRL_PIN(19, "spi1_clk"),
-	PINCTRL_PIN(20, "spi1_din"),
-	PINCTRL_PIN(21, "spi1_dout"),
-	PINCTRL_PIN(22, "trg_spi_clk"),
-	PINCTRL_PIN(23, "trg_spi_di"),
-	PINCTRL_PIN(24, "trg_spi_do"),
-	PINCTRL_PIN(25, "trg_spi_cs_b"),
-	PINCTRL_PIN(26, "trg_acq_d1"),
-	PINCTRL_PIN(27, "trg_irq_b"),
-	PINCTRL_PIN(28, "trg_acq_d0"),
-	PINCTRL_PIN(29, "trg_acq_clk"),
-	PINCTRL_PIN(30, "trg_shutdown_b_out"),
-	PINCTRL_PIN(31, "sdio2_clk"),
-	PINCTRL_PIN(32, "sdio2_cmd"),
-	PINCTRL_PIN(33, "sdio2_dat_0"),
-	PINCTRL_PIN(34, "sdio2_dat_1"),
-	PINCTRL_PIN(35, "sdio2_dat_2"),
-	PINCTRL_PIN(36, "sdio2_dat_3"),
-	PINCTRL_PIN(37, "df_ad_7"),
-	PINCTRL_PIN(38, "df_ad_6"),
-	PINCTRL_PIN(39, "df_ad_5"),
-	PINCTRL_PIN(40, "df_ad_4"),
-	PINCTRL_PIN(41, "df_ad_3"),
-	PINCTRL_PIN(42, "df_ad_2"),
-	PINCTRL_PIN(43, "df_ad_1"),
-	PINCTRL_PIN(44, "df_ad_0"),
-	PINCTRL_PIN(45, "df_dqs"),
-	PINCTRL_PIN(46, "df_cle"),
-	PINCTRL_PIN(47, "df_ale"),
-	PINCTRL_PIN(48, "df_we_b"),
-	PINCTRL_PIN(49, "df_re_b"),
-	PINCTRL_PIN(50, "df_ry_by"),
-	PINCTRL_PIN(51, "df_cs_b_1"),
-	PINCTRL_PIN(52, "df_cs_b_0"),
-	PINCTRL_PIN(53, "l_pclk"),
-	PINCTRL_PIN(54, "l_lck"),
-	PINCTRL_PIN(55, "l_fck"),
-	PINCTRL_PIN(56, "l_de"),
-	PINCTRL_PIN(57, "ldd_0"),
-	PINCTRL_PIN(58, "ldd_1"),
-	PINCTRL_PIN(59, "ldd_2"),
-	PINCTRL_PIN(60, "ldd_3"),
-	PINCTRL_PIN(61, "ldd_4"),
-	PINCTRL_PIN(62, "ldd_5"),
-	PINCTRL_PIN(63, "ldd_6"),
-	PINCTRL_PIN(64, "ldd_7"),
-	PINCTRL_PIN(65, "ldd_8"),
-	PINCTRL_PIN(66, "ldd_9"),
-	PINCTRL_PIN(67, "ldd_10"),
-	PINCTRL_PIN(68, "ldd_11"),
-	PINCTRL_PIN(69, "ldd_12"),
-	PINCTRL_PIN(70, "ldd_13"),
-	PINCTRL_PIN(71, "ldd_14"),
-	PINCTRL_PIN(72, "ldd_15"),
-	PINCTRL_PIN(73, "lcd_gpio_20"),
-	PINCTRL_PIN(74, "vip_0"),
-	PINCTRL_PIN(75, "vip_1"),
-	PINCTRL_PIN(76, "vip_2"),
-	PINCTRL_PIN(77, "vip_3"),
-	PINCTRL_PIN(78, "vip_4"),
-	PINCTRL_PIN(79, "vip_5"),
-	PINCTRL_PIN(80, "vip_6"),
-	PINCTRL_PIN(81, "vip_7"),
-	PINCTRL_PIN(82, "vip_pxclk"),
-	PINCTRL_PIN(83, "vip_hsync"),
-	PINCTRL_PIN(84, "vip_vsync"),
-	PINCTRL_PIN(85, "sdio3_clk"),
-	PINCTRL_PIN(86, "sdio3_cmd"),
-	PINCTRL_PIN(87, "sdio3_dat_0"),
-	PINCTRL_PIN(88, "sdio3_dat_1"),
-	PINCTRL_PIN(89, "sdio3_dat_2"),
-	PINCTRL_PIN(90, "sdio3_dat_3"),
-	PINCTRL_PIN(91, "sdio5_clk"),
-	PINCTRL_PIN(92, "sdio5_cmd"),
-	PINCTRL_PIN(93, "sdio5_dat_0"),
-	PINCTRL_PIN(94, "sdio5_dat_1"),
-	PINCTRL_PIN(95, "sdio5_dat_2"),
-	PINCTRL_PIN(96, "sdio5_dat_3"),
-	PINCTRL_PIN(97, "rgmii_txd_0"),
-	PINCTRL_PIN(98, "rgmii_txd_1"),
-	PINCTRL_PIN(99, "rgmii_txd_2"),
-	PINCTRL_PIN(100, "rgmii_txd_3"),
-	PINCTRL_PIN(101, "rgmii_txclk"),
-	PINCTRL_PIN(102, "rgmii_tx_ctl"),
-	PINCTRL_PIN(103, "rgmii_rxd_0"),
-	PINCTRL_PIN(104, "rgmii_rxd_1"),
-	PINCTRL_PIN(105, "rgmii_rxd_2"),
-	PINCTRL_PIN(106, "rgmii_rxd_3"),
-	PINCTRL_PIN(107, "rgmii_rx_clk"),
-	PINCTRL_PIN(108, "rgmii_rxc_ctl"),
-	PINCTRL_PIN(109, "rgmii_mdio"),
-	PINCTRL_PIN(110, "rgmii_mdc"),
-	PINCTRL_PIN(111, "rgmii_intr_n"),
-	PINCTRL_PIN(112, "i2s_mclk"),
-	PINCTRL_PIN(113, "i2s_bclk"),
-	PINCTRL_PIN(114, "i2s_ws"),
-	PINCTRL_PIN(115, "i2s_dout0"),
-	PINCTRL_PIN(116, "i2s_dout1"),
-	PINCTRL_PIN(117, "i2s_dout2"),
-	PINCTRL_PIN(118, "i2s_din"),
-	PINCTRL_PIN(119, "gpio_0"),
-	PINCTRL_PIN(120, "gpio_1"),
-	PINCTRL_PIN(121, "gpio_2"),
-	PINCTRL_PIN(122, "gpio_3"),
-	PINCTRL_PIN(123, "gpio_4"),
-	PINCTRL_PIN(124, "gpio_5"),
-	PINCTRL_PIN(125, "gpio_6"),
-	PINCTRL_PIN(126, "gpio_7"),
-	PINCTRL_PIN(127, "sda_0"),
-	PINCTRL_PIN(128, "scl_0"),
-	PINCTRL_PIN(129, "coex_pio_0"),
-	PINCTRL_PIN(130, "coex_pio_1"),
-	PINCTRL_PIN(131, "coex_pio_2"),
-	PINCTRL_PIN(132, "coex_pio_3"),
-	PINCTRL_PIN(133, "uart0_tx"),
-	PINCTRL_PIN(134, "uart0_rx"),
-	PINCTRL_PIN(135, "uart1_tx"),
-	PINCTRL_PIN(136, "uart1_rx"),
-	PINCTRL_PIN(137, "uart3_tx"),
-	PINCTRL_PIN(138, "uart3_rx"),
-	PINCTRL_PIN(139, "uart4_tx"),
-	PINCTRL_PIN(140, "uart4_rx"),
-	PINCTRL_PIN(141, "usp0_clk"),
-	PINCTRL_PIN(142, "usp0_tx"),
-	PINCTRL_PIN(143, "usp0_rx"),
-	PINCTRL_PIN(144, "usp0_fs"),
-	PINCTRL_PIN(145, "usp1_clk"),
-	PINCTRL_PIN(146, "usp1_tx"),
-	PINCTRL_PIN(147, "usp1_rx"),
-	PINCTRL_PIN(148, "usp1_fs"),
-	PINCTRL_PIN(149, "lvds_tx0d4p"),
-	PINCTRL_PIN(150, "lvds_tx0d4n"),
-	PINCTRL_PIN(151, "lvds_tx0d3p"),
-	PINCTRL_PIN(152, "lvds_tx0d3n"),
-	PINCTRL_PIN(153, "lvds_tx0d2p"),
-	PINCTRL_PIN(154, "lvds_tx0d2n"),
-	PINCTRL_PIN(155, "lvds_tx0d1p"),
-	PINCTRL_PIN(156, "lvds_tx0d1n"),
-	PINCTRL_PIN(157, "lvds_tx0d0p"),
-	PINCTRL_PIN(158, "lvds_tx0d0n"),
-	PINCTRL_PIN(159, "jtag_tdo"),
-	PINCTRL_PIN(160, "jtag_tms"),
-	PINCTRL_PIN(161, "jtag_tck"),
-	PINCTRL_PIN(162, "jtag_tdi"),
-	PINCTRL_PIN(163, "jtag_trstn"),
-};
-
-struct xPinctrlPadConfig xPinctrlIocPadConfs[] = {
+const struct xPinctrlPadConfig xPinctrlIocPadConfs[] = {
 	/* The Configuration of IOC_RTC Pads */
 	PADCONF(0, 3, 0x0, 0x100, 0x200, -1, 0, 0, 0, 0),
 	PADCONF(1, 3, 0x0, 0x100, 0x200, -1, 4, 2, 2, 0),
@@ -404,7 +407,7 @@ const struct xPinctrlDsMaInfo xPinctrlMa2dsMap[] = {
 	{32, DS_16ST_15, DS_NULL, DS_NULL, DS_NULL},
 };
 
-struct xPinctrlDsInfo xPinctrlDsMap[] = {
+const struct xPinctrlDsInfo xPinctrlDsMap[] = {
 	{ePAD_T_4WE_PD, DS_2BIT_MASK, DS_2BIT_IM_VAL},
 	{ePAD_T_4WE_PU, DS_2BIT_MASK, DS_2BIT_IM_VAL},
 	{ePAD_T_16ST, DS_4BIT_MASK, DS_4BIT_IM_VAL},
@@ -479,7 +482,7 @@ const struct xPinctrlMapData xPinctrlPangdPullS2v[] = {
 	{PULL_ENABLE, -1},
 };
 
-struct xPinctrlPullInfo xPinctrlPullMap[] = {
+const struct xPinctrlPullInfo xPinctrlPullMap[] = {
 	{ePAD_T_4WE_PD, P4WE_PULL_MASK, xPinctrlP4wePullV2s,
 	 xPinctrlP4wePullS2v},
 	{ePAD_T_4WE_PU, P4WE_PULL_MASK, xPinctrlP4wePullV2s,
@@ -498,195 +501,142 @@ struct xPinctrlPullInfo xPinctrlPullMap[] = {
 	 xPinctrlPangdPullS2v},
 };
 
-static inline uint32_t prvPinctrlPinToRegs(uint32_t uxPin)
-{
-	if (uxPin >= ATLAS7_PINCTRL_BANK_0_PINS)
-		return _IOC_TOP_REG_BASE;
-	else
-		return _IOC_RTC_REG_BASE;
-}
-
-static uint32_t prvPinctrlPmxPinAdSel(uint32_t uxPin, uint32_t uxAdSel)
-{
-	uint32_t uxRegv, uxRegBase;
-	struct xPinctrlPadConfig *pxPad;
-
-	uxRegBase = prvPinctrlPinToRegs(uxPin);
-	pxPad = &xPinctrlIocPadConfs[uxPin];
-
-	/* Write to clear register to clear A/D selector */
-	SOC_REG(uxRegBase + CLR_REG(pxPad->uxAdCtrlReg)) =
-	    ANA_CLEAR_MASK << pxPad->ucAdCtrlBit;
-	/* Set target pad A/D selector */
-	uxRegv = SOC_REG(uxRegBase + pxPad->uxAdCtrlReg);
-	uxRegv &= ~(ANA_CLEAR_MASK << pxPad->ucAdCtrlBit);
-	SOC_REG(uxRegBase + pxPad->uxAdCtrlReg) =
-	    uxRegv | (uxAdSel << pxPad->ucAdCtrlBit);
-	uxRegv = SOC_REG(uxRegBase + pxPad->uxAdCtrlReg);
-	DebugMsg("Reg:0x%04x Val:0x%08lx\n", pxPad->uxAdCtrlReg, uxRegv);
-
-	return 0;
-}
-
-static uint32_t prvPinctrlPmxPinAnalogEnable(uint32_t uxPin)
-{
-	struct xPinctrlPadConfig *pxPad;
-	pxPad = &xPinctrlIocPadConfs[uxPin];
-	/* Only ePAD_T_AD pins can change between Analogue&Digital */
-	if (pxPad->eType != ePAD_T_AD)
-		return -EINVAL;
-
-	return prvPinctrlPmxPinAdSel(uxPin, 0);
-}
-
-static int prvPinctrlPmxPinDigitalEnable(uint32_t uxPin)
-{
-	struct xPinctrlPadConfig *pxPad;
-	pxPad = &xPinctrlIocPadConfs[uxPin];
-	/* Other type pads are always digital */
-	if (pxPad->eType != ePAD_T_AD)
-		return 0;
-
-	return prvPinctrlPmxPinAdSel(uxPin, 1);
-}
-
-/*
- * uxPinctrlPinFuncSel:	set pin's work function
- * @uxPinIndex:	the index of pin
- * @uxFuncIndex:	the index of setted function
- *
- * set the pin@vPinIndex to function@vFuncIndex, the default function
- * is gpio function(FUNC_GPIO).
- */
-uint32_t uxPinctrlPinFuncSel(uint32_t uxPinIndex, uint32_t uxFuncIndex)
-{
-	uint32_t uxRegBase, uxRegv, uxOldReg, uxNewReg;
-	struct xPinctrlPinDesc xPin;
-	struct xPinctrlPadConfig *pxPad;
-
-	uxRegBase = prvPinctrlPinToRegs(uxPinIndex);
-	pxPad = &xPinctrlIocPadConfs[uxPinIndex];
-	xPin = xPinctrlIocPads[uxPinIndex];
-	/* analog? */
-	if (uxFuncIndex == FUNC_ANALOGUE) {
-		/* set it to analog function */
-		prvPinctrlPmxPinAnalogEnable(uxPinIndex);
-		return -1;
-	}
-	/* set to digtal function */
-	prvPinctrlPmxPinDigitalEnable(uxPinIndex);
-	/* Write to clear register to clear current function */
-	SOC_REG(uxRegBase + CLR_REG(pxPad->uxMuxReg)) =
-	    FUNC_CLEAR_MASK << pxPad->ucMuxBit;
-	/* Set target pad mux function */
-	uxOldReg = uxRegv = SOC_REG(uxRegBase + pxPad->uxMuxReg);
-	uxRegv &= ~(FUNC_CLEAR_MASK << pxPad->ucMuxBit);
-	SOC_REG(uxRegBase + pxPad->uxMuxReg) =
-	    uxRegv | (uxFuncIndex << pxPad->ucMuxBit);
-	/* debug message by pin */
-	uxNewReg = SOC_REG(uxRegBase + pxPad->uxMuxReg);
-	DebugMsg("%s PinNum:%d PinName:%s OldReg:0x%x NewReg:0x%x Set:0x%x\r\n",
-		 __func__, xPin.ucNumber, xPin.pcName, uxOldReg, uxNewReg,
-		 uxRegv | (uxFuncIndex << pxPad->ucMuxBit));
-
-	return 0;
-}
-
-static uint32_t prvPinctrlConvertCurrentToDS(uint32_t uxType, uint32_t uxMa)
+static uint32_t prvPinctrlConvertCurrentToDS( uint32_t uxType, uint32_t uxMa )
 {
 	uint32_t uxIdx;
 
-	for (uxIdx = 0; uxIdx < ARRAY_SIZE(xPinctrlMa2dsMap); uxIdx++) {
-		if (xPinctrlMa2dsMap[uxIdx].uxMa != uxMa)
+	for( uxIdx = 0; uxIdx < ARRAY_SIZE( xPinctrlMa2dsMap ); uxIdx++ )
+	{
+		if( xPinctrlMa2dsMap[uxIdx].uxMa != uxMa )
 			continue;
 
-		if (uxType == ePAD_T_4WE_PD || uxType == ePAD_T_4WE_PU)
+		if( uxType == ePAD_T_4WE_PD || uxType == ePAD_T_4WE_PU )
 			return xPinctrlMa2dsMap[uxIdx].uxDs4we;
-		else if (uxType == ePAD_T_16ST)
+		else if( uxType == ePAD_T_16ST )
 			return xPinctrlMa2dsMap[uxIdx].uxDs16st;
-		else if (uxType == ePAD_T_M31_0204_PD
-			 || uxType == ePAD_T_M31_0204_PU)
+		else if( uxType == ePAD_T_M31_0204_PD || uxType == ePAD_T_M31_0204_PU )
 			return xPinctrlMa2dsMap[uxIdx].uxDs0204m31;
-		else if (uxType == ePAD_T_M31_0610_PD
-			 || uxType == ePAD_T_M31_0610_PU)
+		else if( uxType == ePAD_T_M31_0610_PD || uxType == ePAD_T_M31_0610_PU )
 			return xPinctrlMa2dsMap[uxIdx].uxDs0610m31;
 	}
 
 	return DS_NULL;
 }
 
+static void prvPinctrlSetRegister( uint32_t uxPin, uint32_t uxRegAddr, uint8_t ucVal, uint8_t ucMask, uint8_t ucShift )
+{
+	if( uxPin >= ATLAS7_PINCTRL_BANK_0_PINS )
+		uxRegAddr += _IOC_TOP_REG_BASE;
+	else
+		uxRegAddr += _IOC_RTC_REG_BASE;
+
+	/* Clear register bits */
+	SOC_REG( CLR_REG( uxRegAddr ) ) = ucMask << ucShift;
+
+	/* Set new value to register */
+	SOC_REG( uxRegAddr ) = ( ucVal & ucMask ) << ucShift;
+}
+
+static uint32_t prvPinctrlPmxPinAnalogEnable( uint32_t uxPin )
+{
+	const struct xPinctrlPadConfig *pxPad = &xPinctrlIocPadConfs[ uxPin ];
+
+	/* Only ePAD_T_AD pins can change between Analogue&Digital */
+	if( pxPad->eType != ePAD_T_AD )
+		return -EINVAL;
+
+	prvPinctrlSetRegister( uxPin, pxPad->uxAdCtrlReg, 0, ANA_CLEAR_MASK, pxPad->ucAdCtrlBit );
+
+	return 0;
+}
+
+static int prvPinctrlPmxPinDigitalEnable( uint32_t uxPin )
+{
+	const struct xPinctrlPadConfig *pxPad = &xPinctrlIocPadConfs[ uxPin ];
+
+	/* Other type pads are always digital */
+	if( pxPad->eType != ePAD_T_AD )
+		return 0;
+
+	prvPinctrlSetRegister( uxPin, pxPad->uxAdCtrlReg, 1, ANA_CLEAR_MASK, pxPad->ucAdCtrlBit );
+
+	return 0;
+}
+
+/*
+ * uxPinctrlPinFuncSel:	set pin's work function
+ * @uxPin:	the index of pin
+ * @uxFunc:	the index of setted function
+ *
+ * set the pin@vPinIndex to function@vFuncIndex, the default function
+ * is gpio function(FUNC_GPIO).
+ */
+uint32_t uxPinctrlPinFuncSel( uint32_t uxPin, uint32_t uxFunc )
+{
+	const struct xPinctrlPadConfig *pxPad = &xPinctrlIocPadConfs[ uxPin ];
+
+	/* analog? */
+	if( uxFunc == FUNC_ANALOGUE )
+	{
+		/* set it to analog function */
+		return prvPinctrlPmxPinAnalogEnable( uxPin );
+	}
+
+	/* Set to digtal function */
+	prvPinctrlPmxPinDigitalEnable( uxPin );
+
+	/* Set target pad mux function */
+	prvPinctrlSetRegister( uxPin, pxPad->uxMuxReg, uxFunc, FUNC_CLEAR_MASK, pxPad->ucMuxBit );
+
+	return 0;
+}
+
 /*
  * uxPinctrlPinDsSel:	set pin's drive strength
- * @uxPinIndex:	the index of pin
+ * @uxPin:	the index of pin
  * @uxMa:	the setted current(ma)
  *
  * first convert the setted current into specified bit value, write them
  * into related drive strength setting register. more info please refer to
  * include/soc_pinctrl.h "Drive-Strength" parts.
  */
-uint32_t uxPinctrlPinDsSel(uint32_t uxPinIndex, uint32_t uxMa)
+uint32_t uxPinctrlPinDsSel( uint32_t uxPin, uint32_t uxMa )
 {
-	uint32_t uxRegBase, uxDsSelReg, uxDsIndex, uxOldReg, uxNewReg;
-	struct xPinctrlPinDesc xPin;
-	struct xPinctrlPadConfig *pxPad;
-	struct xPinctrlDsInfo *pxDsInfo;
+	const struct xPinctrlPadConfig *pxPad = &xPinctrlIocPadConfs[ uxPin ];
+	const struct xPinctrlDsInfo *pxDsInfo;
+	uint32_t uxDsIndex;
 
-	uxRegBase = prvPinctrlPinToRegs(uxPinIndex);
-	pxPad = &xPinctrlIocPadConfs[uxPinIndex];
-	xPin = xPinctrlIocPads[uxPinIndex];
-	pxDsInfo = &xPinctrlDsMap[pxPad->eType];
+	pxDsInfo = &xPinctrlDsMap[ pxPad->eType ];
 	/* convert current to driver strength */
-	uxDsIndex = prvPinctrlConvertCurrentToDS(pxPad->eType, uxMa);
-	if (uxDsIndex & (~(pxDsInfo->ucMask)))
+	uxDsIndex = prvPinctrlConvertCurrentToDS( pxPad->eType, uxMa );
+	if( uxDsIndex & ( ~( pxDsInfo->ucMask ) ) )
 		goto unsupport;
-	uxDsSelReg = uxRegBase + pxPad->uxDrvstrReg;
-	SOC_REG(CLR_REG(uxDsSelReg)) = pxDsInfo->ucImval << pxPad->ucDrvstrBit;
-	uxOldReg = SOC_REG(uxDsSelReg);
-	SOC_REG(uxDsSelReg) = uxDsIndex << pxPad->ucDrvstrBit;
-	uxNewReg = SOC_REG(uxDsSelReg);
-	DebugMsg
-	    ("%s PinNum:%d PinName:%s uxOldReg:0x%x uxNewReg:0x%x Set:0x%x\r\n",
-	     __func__, xPin.ucNumber, xPin.pcName, uxOldReg, uxNewReg,
-	     uxOldReg | (uxDsIndex << pxPad->ucDrvstrBit));
+
+	prvPinctrlSetRegister( uxPin, pxPad->uxDrvstrReg, uxDsIndex, pxDsInfo->ucMask, pxPad->ucDrvstrBit );
 
 	return 0;
 unsupport:
-	DebugMsg("Pad#%d type[%d] doesn't support ds code[%d]!\n",
-		 uxPinIndex, pxPad->eType, uxDsIndex);
-	return -1;
+	DebugMsg("Pad#%d type[%d] doesn't support ds code[%d]!\n", uxPin, pxPad->eType, uxDsIndex);
+	return -EINVAL;
 }
 
 /*
  * uxPinctrlPinPullSel:	set pin's pull select
- * @uxPinIndex:		the index of pin
+ * @uxPin:		the index of pin
  * @uxPullIndex:	the pull index of pin
  *
  * different type of pad have different pull sel function, more info
  * please refer to include/soc_pinctrl.h for "Definition of Pull Types" parts.
  */
-uint32_t uxPinctrlPinPullSel(uint32_t uxPinIndex, uint32_t uxPullIndex)
+uint32_t uxPinctrlPinPullSel( uint32_t uxPin, uint32_t uxPullIndex )
 {
-	uint32_t uxRegBase, uxPullSelReg, uxRegv, uxOldReg, uxNewReg;
-	struct xPinctrlPinDesc xPin;
-	struct xPinctrlPadConfig *pxPad;
-	struct xPinctrlPullInfo *pxPullInfo;
+	const struct xPinctrlPadConfig *pxPad;
+	const struct xPinctrlPullInfo *pxPullInfo;
 
-	uxRegBase = prvPinctrlPinToRegs(uxPinIndex);
-	pxPad = &xPinctrlIocPadConfs[uxPinIndex];
-	xPin = xPinctrlIocPads[uxPinIndex];
-	uxPullSelReg = uxRegBase + pxPad->uxPupdReg;
-	pxPullInfo = &xPinctrlPullMap[pxPad->eType];
-	/* Retrieve correspond register value from table by sel */
-	uxRegv = pxPullInfo->pxS2v[uxPullIndex].ucData & pxPullInfo->ucMask;
-	/* Clear & Set vNewReg value to pull register */
-	SOC_REG(CLR_REG(uxPullSelReg)) = pxPullInfo->ucMask << pxPad->ucPupdBit;
-	uxOldReg = SOC_REG(uxPullSelReg);
-	SOC_REG(uxPullSelReg) = uxRegv << pxPad->ucPupdBit;
-	uxNewReg = SOC_REG(uxPullSelReg);
-	DebugMsg
-	    ("%s PinNum:%d PinName:%s uxOldReg:0x%X uxNewReg:0x%x Set:0x%x\r\n",
-	     __func__, xPin.ucNumber, xPin.pcName, uxOldReg, uxNewReg,
-	     uxOldReg | (uxRegv << pxPad->ucPupdBit));
+	pxPad = &xPinctrlIocPadConfs[ uxPin ];
+	pxPullInfo = &xPinctrlPullMap[ pxPad->eType ];
+
+	prvPinctrlSetRegister( uxPin, pxPad->uxPupdReg, pxPullInfo->pxS2v[uxPullIndex].ucData, pxPullInfo->ucMask, pxPad->ucPupdBit );
 
 	return 0;
 }

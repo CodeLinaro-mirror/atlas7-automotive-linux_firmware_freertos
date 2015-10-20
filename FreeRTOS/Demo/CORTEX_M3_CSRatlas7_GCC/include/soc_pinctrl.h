@@ -43,6 +43,7 @@
 #define FUNC_GPIO               0
 #define FUNC_ANALOGUE           0x8
 #define ANA_CLEAR_MASK          0x1
+
 /* Clear Register offset */
 #define CLR_REG(r)      ((r) + 0x04)
 /* Raw value of Driver-Strength Bits */
