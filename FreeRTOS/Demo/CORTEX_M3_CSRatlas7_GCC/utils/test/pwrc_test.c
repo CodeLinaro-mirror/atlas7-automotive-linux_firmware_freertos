@@ -177,7 +177,7 @@ static const CLI_Command_Definition_t powermodeParameter =
 };
 const CLI_Command_Definition_t *P_PWRC_PowerMode_CLI_Parameter = &powermodeParameter;
 
-CLI_Command_Definition_t xPwrcCanWakeupParameter =
+const CLI_Command_Definition_t xPwrcCanWakeupParameter =
 {
 	"pm_can",
 	"\r\npm_can <wakeup_source>\r\n \

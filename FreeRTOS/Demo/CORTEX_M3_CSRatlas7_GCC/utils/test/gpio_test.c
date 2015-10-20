@@ -112,7 +112,7 @@ static portBASE_TYPE prvGpioIntrTestCmd( char *pcWriteBuffer,
 	return pdFALSE;
 }
 
-CLI_Command_Definition_t xGpioIntrTestCmdParameter =
+const CLI_Command_Definition_t xGpioIntrTestCmdParameter =
 {
 	"gpio_test",
 	"\r\ngpio_test: <direction> <en/out_val> <int_type>\r\n \

@@ -147,7 +147,7 @@ static portBASE_TYPE prvCacheTestCmd( char *pcWriteBuffer, size_t xWriteBufferLe
 	return pdFALSE;
 }
 
-CLI_Command_Definition_t xCacheTestCmdParameter =
+const CLI_Command_Definition_t xCacheTestCmdParameter =
 {
 	"cache",
 	"\r\ncache: <TYPE> <OPERATION> \r\n \

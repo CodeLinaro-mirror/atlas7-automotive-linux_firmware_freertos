@@ -1,10 +1,37 @@
-/******************************************************************************
+/*
  * qspi_test.c - util for QSPI test
  *
- * Copyright Cambridge Silicon Radio Limited 2015.
+ * Copyright (c) 2015-2016, The Linux Foundation. All rights reserved.
  *
- ******************************************************************************/
-/* Scheduler include files. */
+ * Redistribution and use in source and binary forms, with or without
+ * modification, are permitted provided that the following conditions are
+ * met:
+ *
+ *    * Redistributions of source code must retain the above copyright
+ *      notice, this list of conditions and the following disclaimer.
+ *
+ *    * Redistributions in binary form must reproduce the above
+ *      copyright notice, this list of conditions and the following
+ *      disclaimer in the documentation and/or other materials provided
+ *      with the distribution.
+ *
+ *    * Neither the name of The Linux Foundation nor the names of its
+ *      contributors may be used to endorse or promote products derived
+ *      from this software without specific prior written permission.
+ *
+ * THIS SOFTWARE IS PROVIDED "AS IS" AND ANY EXPRESS OR IMPLIED
+ * WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF
+ * MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NON-INFRINGEMENT
+ * ARE DISCLAIMED.  IN NO EVENT SHALL THE COPYRIGHT OWNER OR CONTRIBUTORS
+ * BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR
+ * CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF
+ * SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR
+ * BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY,
+ * WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE
+ * OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN
+ * IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+ */
+
 #include "FreeRTOS.h"
 #include "task.h"
 #include "queue.h"
@@ -76,7 +103,7 @@ static portBASE_TYPE prvQspiDpmPrintStatusCommand( char *pcWriteBuffer,
 	return 0;
 }
 
-CLI_Command_Definition_t xQspiXipTestParameter =
+const CLI_Command_Definition_t xQspiXipTestParameter =
 {
 	"qspi_xip",
 	"\r\nqspi_xip\r\n",
@@ -85,7 +112,7 @@ CLI_Command_Definition_t xQspiXipTestParameter =
 };
 
 const CLI_Command_Definition_t *P_QSPI_XIPTest_CLI_Parameter = &xQspiXipTestParameter;
-CLI_Command_Definition_t xQspiInitParameter =
+const CLI_Command_Definition_t xQspiInitParameter =
 {
 	"qspi_init",
 	"\r\nqspi_init\r\n",
@@ -94,7 +121,7 @@ CLI_Command_Definition_t xQspiInitParameter =
 };
 const CLI_Command_Definition_t *P_QSPI_INIT_CLI_Parameter = &xQspiInitParameter;
 
-CLI_Command_Definition_t xQspiDpmTestParameter =
+const CLI_Command_Definition_t xQspiDpmTestParameter =
 {
 	"qspi_dpm",
 	"\r\nqspi_dpm <type>\r\n \
@@ -104,7 +131,7 @@ CLI_Command_Definition_t xQspiDpmTestParameter =
 };
 const CLI_Command_Definition_t *P_QSPI_DpmTest_CLI_Parameter = &xQspiDpmTestParameter;
 
-CLI_Command_Definition_t xQspiDpmPrintStatusParameter =
+const CLI_Command_Definition_t xQspiDpmPrintStatusParameter =
 {
 	"qspi_print",
 	"\r\nqspi_print: print out the status register.\r\n",

@@ -507,7 +507,7 @@ INT32 qspi_test_bitflip_comparison( ulv *pxBufA, ulv *pxBufB, size_t uxCount )
 }
 #endif
 
-struct qspi_test tests[] = {
+const struct qspi_test tests[] = {
 	{"Random Value", prvQspiTestRandomValue},
 	{NULL, NULL}
 };

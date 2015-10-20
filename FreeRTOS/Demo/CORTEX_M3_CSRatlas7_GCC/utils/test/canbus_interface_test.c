@@ -243,7 +243,7 @@ static portBASE_TYPE prvCanBusArbTestCommand( char *pcWriteBuffer,
 }
 
 
-CLI_Command_Definition_t xCanbusHFTestInitParameter =
+const CLI_Command_Definition_t xCanbusHFTestInitParameter =
 {
 	"can_hf_init",
 	"\r\ncan_hf_init <uxEn> <uxClk>\r\n \
