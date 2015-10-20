@@ -48,6 +48,7 @@
 
 #include "soc_sysrtc.h"
 #include "soc_iobridge.h"
+#include "soc_pwrc.h"
 
 void INT_SYSRTC_ALARM0_Handler(void)
 {
@@ -76,6 +77,8 @@ void atlas7_m3_rtc_config(void)
 {
 	DebugMsg("start sysrtc test\r\n");
 	u32 value;
+
+	vIoBridgeWrite( A7DA_PWRC_TRIGGER_EN_SET, BIT5 );
 
 	/* configure the clock switch registers to 0x3 */
 	vIoBridgeWrite(A7DA_SYSRTC_CLK_SWITCH, 0x3);
