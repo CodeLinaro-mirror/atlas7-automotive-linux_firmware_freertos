@@ -63,6 +63,7 @@ void INT_IPC_TRGT2_INIT0_INTR1_Handler(void)
 	reg = reg;
 }
 
+#ifdef __ATLAS7_STEP_B__
 void INT_IPC_TRGT2_INIT0_INTR2_Handler(void)
 {
 	u32 reg;
@@ -71,6 +72,16 @@ void INT_IPC_TRGT2_INIT0_INTR2_Handler(void)
 	reg = reg; /* remove complier warning */
 	LOG("INT_IPC_TRGT2_INIT0_INTR2_Handler Unhandled!\r\n");
 }
+#else
+void INT_IPC_TRGT2_INIT1_INTR2_Handler(void)
+{
+	u32 reg;
+	/* read register to clear the interrupt */
+	reg = SOC_REG(A7DA_IPC_TRGT2_INIT1_2);
+	reg = reg; /* remove complier warning */
+	LOG("INT_IPC_TRGT2_INIT1_INTR2_Handler Unhandled!\r\n");
+}
+#endif
 
 void INT_IPC_TRGT2_INIT3_INTR1_Handler(void)
 {
@@ -109,20 +120,32 @@ static portBASE_TYPE ipccmd( char *pcWriteBuffer,
 			size_t xWriteBufferLen,
 			const char *pcCommandString )
 {
+	uint32_t uxIpcTestIrq0, uxIpcTestIrq1;
+
+	uxIpcTestIrq0 = INT_IPC_TRGT2_INIT0_INTR1_IRQn;
+#ifdef __ATLAS7_STEP_B__
+	uxIpcTestIrq1 = INT_IPC_TRGT2_INIT0_INTR2_IRQn;
+#else
+	uxIpcTestIrq1 = INT_IPC_TRGT2_INIT1_INTR2_IRQn;
+#endif
 	DebugMsg( "start m3-a7 ipc test\r\n" );
 
 	/* Setup IPC interrupts' priority */
-	NVIC_SetPriority(INT_IPC_TRGT2_INIT0_INTR1_IRQn, API_SAFE_INTR_PRIO_0);
-	NVIC_SetPriority(INT_IPC_TRGT2_INIT0_INTR2_IRQn, API_SAFE_INTR_PRIO_0);
+	NVIC_SetPriority(uxIpcTestIrq0, API_SAFE_INTR_PRIO_0);
+	NVIC_SetPriority(uxIpcTestIrq1, API_SAFE_INTR_PRIO_0);
 
 	/* enable ipc irq from m3 side */
-	NVIC_EnableIRQ(INT_IPC_TRGT2_INIT0_INTR1_IRQn);
-	NVIC_EnableIRQ(INT_IPC_TRGT2_INIT0_INTR2_IRQn);
+	NVIC_EnableIRQ(uxIpcTestIrq0);
+	NVIC_EnableIRQ(uxIpcTestIrq1);
 
 
 	SOC_REG(A7DA_IPC_TRGT0_INIT2_1) = 0x1;
 	vTaskDelay( 1 );
 	SOC_REG(A7DA_IPC_TRGT0_INIT2_2) = 0x1;
+	vTaskDelay( 1 );
+	SOC_REG(A7DA_IPC_TRGT1_INIT2_1) = 0x1;
+	vTaskDelay( 1 );
+	SOC_REG(A7DA_IPC_TRGT1_INIT2_2) = 0x1;
 	vTaskDelay( 1 );
 
 	DebugMsg( "end m3-a7 ipc test\r\n" );
