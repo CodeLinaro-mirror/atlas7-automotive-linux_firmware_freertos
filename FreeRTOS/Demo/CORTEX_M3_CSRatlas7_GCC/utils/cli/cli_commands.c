@@ -75,8 +75,8 @@ extern CLI_Command_Definition_t *P_TSADC_INIT_CLI_Parameter;
 extern CLI_Command_Definition_t *P_TSADC_ENABLE_CLI_Parameter;
 extern CLI_Command_Definition_t *P_TSADC_DISABLE_CLI_Parameter;
 extern CLI_Command_Definition_t *P_TSADC_GetVolt_CLI_Parameter;
-
 extern CLI_Command_Definition_t *P_GPT_CLI_Parameter;
+extern CLI_Command_Definition_t *P_GPT2PWM_CLI_Parameter;
 extern CLI_Command_Definition_t *P_CACHE_TEST_CLI_Parameter;
 #endif
 
@@ -167,6 +167,7 @@ void vRegisterSampleCLICommands( void )
 
 #ifdef CONFIG_ENABLE_GPIO_TEST
 	FreeRTOS_CLIRegisterCommand( P_GPIO_INTR_CLI_Parameter );
+    FreeRTOS_CLIRegisterCommand( P_GPT2PWM_CLI_Parameter );
 #endif
 
 #ifdef CONFIG_ENABLE_TSADC_TEST

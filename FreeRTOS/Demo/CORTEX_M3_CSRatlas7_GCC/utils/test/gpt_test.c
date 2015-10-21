@@ -47,15 +47,29 @@
 /* ================================================ [ TYPE  ] ====================================================== */
 /* ================================================ [ DECL  ] ====================================================== */
 static portBASE_TYPE prvGptCmd( char *pcWriteBuffer, size_t xWriteBufferLen, const char *pcCommandString );
+static portBASE_TYPE prvGpt2PwmCmd( char *pcWriteBuffer, size_t xWriteBufferLen, const char *pcCommandString );
+void __on_retain vGotoPowerResetA7( void );
 /* ================================================ [ DATA  ] ====================================================== */
 const CLI_Command_Definition_t gptParameter =
 {
     "gpt",
-    "\rgpt < OSTimer >:\r\nOSTimer: 0 - OS TImer A; 1 - OS TImer B; 2 - OS TImer M3\r\n",
+    "\rgpt < OSTimer >:\r\n    OSTimer: 0 - OS TImer A; 1 - OS TImer B; 2 - OS TImer M3\r\n",
     prvGptCmd,
     -1
 };
 const CLI_Command_Definition_t *P_GPT_CLI_Parameter = &gptParameter;
+
+const CLI_Command_Definition_t gpt2pwmParameter =
+{
+    "gpt2pwm",
+    "\rgpt2pwm < OSTimer > < Channel> <Hz>:\r\n"
+    "    OSTimer: 0 - OS TImer A; 1 - OS TImer B; 2 - OS TImer M3\r\n"
+    "    Channel: id of the timer\r\n"
+    "    Hz: frequency of PWM range (1~1000000)Hz, last for 30s and then auto-stop, output on gpio0 r81\r\n",
+    prvGpt2PwmCmd,
+    -1
+};
+const CLI_Command_Definition_t *P_GPT2PWM_CLI_Parameter = &gpt2pwmParameter;
 static uint32_t xCounters[eGptChipMax][GPT_MAX_TIMER];
 static const xGptParameter xLoopParam[3] =
 {
@@ -112,6 +126,16 @@ static void prvGptHandler(eGptChipId eChipId,uint8_t ucGptIdx,void *pxData)
 static void prvWdgHandler( eGptChipId eChipId,uint8_t ucGptIdx,void *pxData)
 {
     DebugMsg("    # Wdg Interrupt from OS Timer %s\r\n",(eGptOsTimerA==eChipId)?"A":((eGptOsTimerB==eChipId)?"B":"M3"));
+
+    if( (eGptOsTimerA==eChipId) || (eGptOsTimerB==eChipId) )
+    {
+    	DebugMsg("    # Reset A7 by M3, so that M3 will not died\r\n");
+    	vGotoPowerResetA7();
+    }
+    else
+    {
+    	/* This is M3 watchdog timeout, A7 should save important context */
+    }
 }
 static portBASE_TYPE prvGptCmd( char *pcWriteBuffer, size_t xWriteBufferLen, const char *pcCommandString )
 {
@@ -285,8 +309,114 @@ static portBASE_TYPE prvGptCmd( char *pcWriteBuffer, size_t xWriteBufferLen, con
     DebugMsg("    # let watchdog timeout, reset will happen\r\n");
     vTaskDelay(configTICK_RATE_HZ*12/10);    /* 1.2s */
     vTaskDelay(configTICK_RATE_HZ*5);         /* 5s */
-    DebugMsg("    # if you see this message, then watchdog test failed,but if it is OS Timer B, it is OK.\r\n");
+    DebugMsg("    # if you see this message, then watchdog test failed,but if it is OS Timer A or B, it is OK.\r\n");
 
 error_exit:
     return 0;
+}
+static char now_state;
+static void prvDioInit(void)
+{
+	now_state = 0;
+	SOC_REG(0x13300000)= 0x20;
+}
+static void prvDioToggleState(void)
+{
+	/* Use Gpio_0, detect R81. */
+	if(now_state)
+	{
+		now_state = 0;
+		SOC_REG(0x13300000)= 0x20;
+	}
+	else
+	{
+		now_state = 1;
+		SOC_REG(0x13300000)= 0x60;
+	}
+}
+static void prvGpt2PwmHandler(eGptChipId eChipId,uint8_t ucGptIdx,void *pxData)
+{
+	prvDioToggleState();
+}
+static portBASE_TYPE prvGpt2PwmCmd( char *pcWriteBuffer, size_t xWriteBufferLen, const char *pcCommandString )
+{
+    char *pcParameter1;
+    char *pcParameter2;
+    char *pcParameter3;
+    uint32_t request,timerid,freq;
+    uint32_t clck;
+    int xRet;
+    BaseType_t xParameter1StringLength;
+    BaseType_t xParameter2StringLength;
+    BaseType_t xParameter3StringLength;
+    xGptParameter xParam;
+
+
+    pcParameter1 = ( char * )FreeRTOS_CLIGetParameter( pcCommandString, 1, &xParameter1StringLength );
+    pcParameter2 = ( char * )FreeRTOS_CLIGetParameter( pcCommandString, 2, &xParameter2StringLength );
+    pcParameter3 = ( char * )FreeRTOS_CLIGetParameter( pcCommandString, 3, &xParameter3StringLength );
+    if( (pcParameter1 == NULL) || (pcParameter2 == NULL) || (pcParameter3 == NULL) ) {
+        DebugMsg( "failed: invalid input paramter\r\n" );
+        goto error_exit;
+    }
+    request = (uint32_t)strtoul(pcParameter1, NULL, 0);
+    if((request != 0) && (request != 1) && (request != 2)) {
+        DebugMsg( "failed: invalid input paramter OSTimer \r\n" );
+        goto error_exit;
+    }
+
+    timerid = (uint32_t)strtoul(pcParameter2, NULL, 0);
+	if(timerid >= GPT_TIMER_NUM(request)) {
+		DebugMsg( "failed: invalid input paramter Channel\r\n" );
+		goto error_exit;
+	}
+
+	freq = (uint32_t)strtoul(pcParameter3, NULL, 0);
+	if( (freq >= 1000000) || (freq < 1) ){
+		DebugMsg( "failed: invalid input paramter Hz\r\n" );
+		goto error_exit;
+	}
+
+    /* Initialization */
+    xRet = xGptInitialize(request);
+    if(xRet != 0)
+    {
+        DebugMsg("  >> Gpt Initialize failed with code %d\r\n",xRet);
+        if ( -EEXIST != xRet )
+        {
+            goto error_exit;
+        }
+    }
+
+    if(eGptOsTimerM3 == request)
+    {	/* patch as someone start M3 timer 0 before */
+    	vGptStopTimer(request,0);
+    	clck = configCPU_CLOCK_HZ;
+    }
+    else
+    {
+    	clck = configSOC_IO_CLK;
+    }
+
+    DebugMsg("  >> Test Gpt Period accuracy: on <%d,%d> %d Hz 50%% PWM, tap GPIO0 R81 to measure\r\n",request,timerid,freq);
+
+    xRet = xGptRegisterInterrupt(prvGpt2PwmHandler,request,timerid,NULL);
+    if(xRet !=0) { DebugMsg("    # xGptRegisterInterrupt(%d,%d) failed with code %d\r\n",request,timerid,xRet); }
+
+    /* set up parameter */
+    xParam.TIMER_DIV = (1<<timerid)-1;
+    xParam.uxPeriod=clck/((1<<timerid)*freq*2);
+    xParam.INTR_EN = 1;
+    xParam.LOOP_EN = 1;
+
+    prvDioInit();
+    xRet=xGptStartTimer( request,timerid, &xParam);
+    if(xRet !=0) { DebugMsg("    # xGptStartTimer(%d,%d) failed with code %d\r\n",request,timerid,xRet); }
+
+    vTaskDelay(configTICK_RATE_HZ*30); /* 30s */
+
+    vGptStopTimer(request,timerid);
+
+error_exit:
+	return 0;
 }
