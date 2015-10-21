@@ -258,7 +258,7 @@ static portBASE_TYPE prvCanBusCoreDebugmodeCommand( char *pcWriteBuffer, size_t 
 		pcParameter2[ xParameter2StringLength ] = 0x00;
 		uxMode = ( uint32_t )strtoul( pcParameter2, NULL, 0 );
 	}
-	DebugMsg( "can port is %d\r\n", uxPort );
+	DebugMsg( "can port is %d, mode is %d\r\n", uxPort, uxMode );
 
 	switch( uxMode )
 	{

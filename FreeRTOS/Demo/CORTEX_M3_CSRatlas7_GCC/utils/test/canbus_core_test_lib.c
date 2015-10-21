@@ -1,10 +1,37 @@
-/******************************************************************************
- * canbus_core_test_lib.c -  Util for CANBUS core validation test
+/*
+ * canbus_core_test_lib.c - Util for CANBUS core validation test
  *
- * Copyright Cambridge Silicon Radio Limited 2015.
+ * Copyright (c) 2015-2016, The Linux Foundation. All rights reserved.
  *
- ******************************************************************************/
-/* Scheduler include files. */
+ * Redistribution and use in source and binary forms, with or without
+ * modification, are permitted provided that the following conditions are
+ * met:
+ *
+ *    * Redistributions of source code must retain the above copyright
+ *      notice, this list of conditions and the following disclaimer.
+ *
+ *    * Redistributions in binary form must reproduce the above
+ *      copyright notice, this list of conditions and the following
+ *      disclaimer in the documentation and/or other materials provided
+ *      with the distribution.
+ *
+ *    * Neither the name of The Linux Foundation nor the names of its
+ *      contributors may be used to endorse or promote products derived
+ *      from this software without specific prior written permission.
+ *
+ * THIS SOFTWARE IS PROVIDED "AS IS" AND ANY EXPRESS OR IMPLIED
+ * WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF
+ * MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NON-INFRINGEMENT
+ * ARE DISCLAIMED.  IN NO EVENT SHALL THE COPYRIGHT OWNER OR CONTRIBUTORS
+ * BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR
+ * CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF
+ * SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR
+ * BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY,
+ * WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE
+ * OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN
+ * IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+ */
+
 #include "FreeRTOS.h"
 #include "task.h"
 #include "queue.h"
@@ -118,6 +145,7 @@ xCanbusBasicRTRTest( UINT8 ucRxPort,
 				DebugMsg( "buffer (%d) , test (%d) data check error:\r\n", ucBufNum, uxN );
 				return false;
 			}
+			vTaskDelay( CAN_TEST_INTERVAL );
 		}
 		DebugMsg( "test(%d) success.\r\n", uxN );
 	}
@@ -189,6 +217,7 @@ prvCanbusBasicFilterIdeTest( UINT8 ucRxPort,
 					}
 				}
 				DebugMsg( "test(%d) success.\r\n", uxN );
+				vTaskDelay( CAN_TEST_INTERVAL );
 			}
 		}
 	}
@@ -266,6 +295,7 @@ prvCanbusBasicFilterRTRTest( UINT8 ucRxPort,
 					}
 				}
 				DebugMsg( "test(%d) success.\r\n", uxN );
+				vTaskDelay( CAN_TEST_INTERVAL );
 			}
 		}
 	}
@@ -341,6 +371,7 @@ prvCanbusBasicFilterIdTest( UINT8 ucRxPort,
 					return false;
 				}
 			}
+			vTaskDelay( CAN_TEST_INTERVAL );
 		}
 		DebugMsg( "test(%d) success.\r\n", uxN );
 	}
@@ -410,6 +441,7 @@ prvCanbusBasicFilterDataTest( UINT8 ucRxPort,
 					return false;
 				}
 			}
+			vTaskDelay( CAN_TEST_INTERVAL );
 		}
 		DebugMsg( "test(%d) success.\r\n", uxN );
 	}
@@ -457,6 +489,7 @@ xCanbusBasicDataTest( UINT8 ucRxPort,
 	CAN_FILTEROBJECT xFilter;
 	UINT8 ucIde;
 	UINT32 uxDlc;
+	int ret;
 
 	xFilter.amr.l = 0xffffffff;
 	xFilter.acr.l = 0;
@@ -474,7 +507,7 @@ xCanbusBasicDataTest( UINT8 ucRxPort,
 			{
 				DebugMsg( "ide is  %d\r\n", ucIde );
 				DebugMsg( "data length is  %d\r\n", uxDlc );
-				if( ucBufNum < 32 - g_RxBasicCanMb )
+				if( ucBufNum < 31 - g_RxBasicCanMb )
 				{
 					xTxPacket[ ucBufNum ].ide = ucIde;
 					xTxPacket[ ucBufNum ].dlc = uxDlc;
@@ -485,7 +518,9 @@ xCanbusBasicDataTest( UINT8 ucRxPort,
 					xTxPacket[ ucBufNum ].dataHigh = rand_ul();
 					xTxPacket[ ucBufNum ].dataLow = rand_ul();
 					xTxPacket[ ucBufNum ].rtr = 0;
-					xCanSend( ucTxPort, &xTxPacket[ ucBufNum ], ucBufNum, CAN_SEND_NORMAL );
+					ret = xCanSend( ucTxPort, &xTxPacket[ ucBufNum ], ucBufNum, CAN_SEND_NORMAL );
+					if( ret != CAN_OK )
+						DebugMsg("send fail, return status is %d\r\n", ret );
 
 					xRxPacket[ ucBufNum ].dlc = 0;
 					xRxPacket[ ucBufNum ].rtr = 0;
@@ -497,11 +532,12 @@ xCanbusBasicDataTest( UINT8 ucRxPort,
 						DebugMsg( "buffer (%d) , test (%d) data check error:\r\n", ucBufNum, uxN );
 						return false;
 					}
+					vTaskDelay( CAN_TEST_INTERVAL );
 				}
 				else
 				{
 					xCanStop( ucTxPort );
-					for( uxM = 0; uxM < g_RxBasicCanMb; uxM++ )
+					for( uxM = 32 - g_RxBasicCanMb; uxM < 32; uxM++ )
 					{
 						if( 0 == ucIde )
 							xTxPacket[ uxM ].id = rand_ul() % CAN_BUS_TEST_NORMAL_ID_MAX;
@@ -528,7 +564,7 @@ xCanbusBasicDataTest( UINT8 ucRxPort,
 						NVIC_EnableIRQ( INT_CBUS1_IRQn );
 					}
 
-					for( uxM = 0; uxM < g_RxBasicCanMb; uxM++ )
+					for( uxM = 32 - g_RxBasicCanMb; uxM < 32; uxM++ )
 					{
 						xRxPacket[ uxM ].dlc = 0;
 						xRxPacket[ uxM ].rtr = 0;
@@ -536,7 +572,7 @@ xCanbusBasicDataTest( UINT8 ucRxPort,
 						xRxPacket[ uxM ].dataHigh = xRxPacket[ uxM ].dataLow = 0;
 						xQueueReceive( xQueue, &xRxPacket[ uxM ], CAN_BASIC_RECEIVE_TIMEOUT );
 					}
-					for( uxM = 0; uxM < g_RxBasicCanMb; uxM++ )
+					for( uxM = 32 - g_RxBasicCanMb; uxM < 32; uxM++ )
 					{
 						if( false == prvCanDataCheck( &xRxPacket[ uxM ], &xTxPacket[ uxM ], 0, ucLittleEnd ) )
 						{
@@ -544,6 +580,7 @@ xCanbusBasicDataTest( UINT8 ucRxPort,
 							return false;
 						}
 					}
+					vTaskDelay( CAN_TEST_INTERVAL );
 				}
 			}
 		}

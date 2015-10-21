@@ -1,10 +1,37 @@
-/******************************************************************************
- * canbus_core_test_error_detect.c -  Util for CANBUS core validation test
+/*
+ * canbus_core_test_error_detect.c - Util for CANBUS core validation test
  *
- * Copyright Cambridge Silicon Radio Limited 2015.
+ * Copyright (c) 2015-2016, The Linux Foundation. All rights reserved.
  *
- ******************************************************************************/
-/* Scheduler include files. */
+ * Redistribution and use in source and binary forms, with or without
+ * modification, are permitted provided that the following conditions are
+ * met:
+ *
+ *    * Redistributions of source code must retain the above copyright
+ *      notice, this list of conditions and the following disclaimer.
+ *
+ *    * Redistributions in binary form must reproduce the above
+ *      copyright notice, this list of conditions and the following
+ *      disclaimer in the documentation and/or other materials provided
+ *      with the distribution.
+ *
+ *    * Neither the name of The Linux Foundation nor the names of its
+ *      contributors may be used to endorse or promote products derived
+ *      from this software without specific prior written permission.
+ *
+ * THIS SOFTWARE IS PROVIDED "AS IS" AND ANY EXPRESS OR IMPLIED
+ * WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF
+ * MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NON-INFRINGEMENT
+ * ARE DISCLAIMED.  IN NO EVENT SHALL THE COPYRIGHT OWNER OR CONTRIBUTORS
+ * BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR
+ * CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF
+ * SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR
+ * BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY,
+ * WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE
+ * OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN
+ * IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+ */
+
 #include "FreeRTOS.h"
 #include "task.h"
 #include "queue.h"
@@ -148,7 +175,7 @@ void vCanbusCoreTestErrorDetectArbStart( void )
 {
 	DebugMsg( "can arb error detect start.\r\n" );
 	if( !s_xCanCoreErrorArbTask )
-		xTaskCreate( prvCanbusCoreTestErrorDetectArb, 0, configMINIMAL_STACK_SIZE,
+		xTaskCreate( prvCanbusCoreTestErrorDetectArb, 0, configMINIMAL_STACK_SIZE + 64,
 			NULL, tskIDLE_PRIORITY + 1 , &s_xCanCoreErrorArbTask );
 }
 
@@ -248,7 +275,7 @@ void vCanbusCoreTestErrordetectSstStart( void )
 {
 	DebugMsg( "can sst error detect start.\r\n" );
 	if( !s_xCanCoreErrorSSTTask )
-		xTaskCreate( prvCanbusCoreTestErrorDetectSst, 0, configMINIMAL_STACK_SIZE,
+		xTaskCreate( prvCanbusCoreTestErrorDetectSst, 0, configMINIMAL_STACK_SIZE + 64,
 			NULL, tskIDLE_PRIORITY + 1 ,&s_xCanCoreErrorSSTTask );
 }
 
@@ -298,6 +325,7 @@ static void prvCanbusCoreTestOverloadDetectTx( void* pvPort )
 		uxRet = xCanSend( uxPort, &xPacket, CAN_ERROR_TEST_OVER_LOAD_BUF_NUM, CAN_SEND_NORMAL );
 		if ( CAN_OK != uxRet )
 			DebugMsg( "send failed, uxRet is 0x%x \r\n", uxRet);
+		vTaskDelay( CAN_TEST_INTERVAL );
 	}
 }
 
@@ -321,10 +349,10 @@ void vCanbusCoreTestOverloadDetectStart( void )
 void vCanbusCoreTestErrorDetectStart( void )
 {
 	if( !s_xCan0ReceiveTask )
-		xTaskCreate( vCanbusReceiveFunction, 	0, configMINIMAL_STACK_SIZE,
+		xTaskCreate( vCanbusReceiveFunction, 	0, configMINIMAL_STACK_SIZE + 64,
 			( void* )CAN_PORT0, tskIDLE_PRIORITY + 1 , &s_xCan0ReceiveTask );
 	if( !s_xCan1ReceiveTask )
-		xTaskCreate( vCanbusReceiveFunction, 	0, configMINIMAL_STACK_SIZE,
+		xTaskCreate( vCanbusReceiveFunction, 	0, configMINIMAL_STACK_SIZE + 64,
 			( void* )CAN_PORT1, tskIDLE_PRIORITY + 1 , &s_xCan1ReceiveTask );
 }
 

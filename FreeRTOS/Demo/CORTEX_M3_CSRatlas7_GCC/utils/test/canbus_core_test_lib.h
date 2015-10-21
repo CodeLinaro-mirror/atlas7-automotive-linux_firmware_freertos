@@ -36,9 +36,11 @@
 #define CAN_BUS_CORE_LIB_TEST_H
 #include "canbus.h"
 
+#define CAN_TEST_INTERVAL		1
+
 /* can basic test */
-#define CAN_BASIC_TEST_NUM		10
-#define CAN_BASIC_RECEIVE_TIMEOUT	50
+#define CAN_BASIC_TEST_NUM		5
+#define CAN_BASIC_RECEIVE_TIMEOUT	10
 
 #define CAN_BASIC_FILTER_TEST_NUM	10
 

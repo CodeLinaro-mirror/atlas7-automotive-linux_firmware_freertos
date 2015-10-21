@@ -130,6 +130,7 @@ static INT32 prvCanbusBasicBufferTest( UINT8 ucRxPort, UINT8 ucTxPort )
 		}
 		if( false == prvCanbusBasicCfgTest( ucRxPort, xQueue, ucTxPort, xBufNum ) )
 			return false;
+		xCanStopReceiveQueue( ucRxPort, xBufNum );
 		xCanDeleteReceiveQueue( ucRxPort, xBufNum );
 	}
 	return true;
@@ -156,7 +157,7 @@ static void prvCanbusBasicTest(void * pvParameters)
 void vCanbusCoreTestBasicStart( void )
 {
 	if( !s_xCanSWBasicTestTask )
-		xTaskCreate( prvCanbusBasicTest, 0, configMINIMAL_STACK_SIZE + 512,
+		xTaskCreate( prvCanbusBasicTest, 0, 512,
 			"can_basic", tskIDLE_PRIORITY + 1, &s_xCanSWBasicTestTask );
 }
 
