@@ -125,8 +125,10 @@ Reset_Handler:
 	ldr r9, =_m3_got_table_addr
 #endif
 
+#ifdef __ATLAS7_STEP_B__
 	# Flush Retain Section from Dcache to Memory for I-port access
 	blx vDcacheFlush
+#endif
 
 	# Walkaround Cortex M3 Errata#838469
 	dsb

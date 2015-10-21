@@ -38,10 +38,18 @@
 void vIcacheInvalidate( void );
 void vIcacheDisable( void );
 void vIcacheEnable( void );
+
+#ifdef __ATLAS7_STEP_B__
 void vDcacheInvalidate( void );
 void vDcacheFlush( void );
 void vDcacheEnable( void );
 void vDcacheDisable( void );
+#else
+#define vDcacheInvalidate() do { } while(0)
+#define vDcacheFlush() do { } while(0)
+#define vDcacheEnable() do { } while(0)
+#define vDcacheDisable() do { } while(0)
+#endif
 
 #define vCacheEnable()	{ \
 		vIcacheEnable(); \

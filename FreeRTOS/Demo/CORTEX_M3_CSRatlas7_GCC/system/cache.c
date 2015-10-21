@@ -58,6 +58,7 @@ void vIcacheEnable( void )
 	while( !( REG( ARMM3_NATIVE_ICC ) & ICACHE_CONFIG_ENABLE ) );
 }
 
+#ifdef __ATLAS7_STEP_B__
 void vDcacheFlush( void )
 {
 	REG( ARMM3_NATIVE_DCM ) |= DCACHE_MGM_FLUSH;
@@ -85,3 +86,4 @@ void vDcacheDisable( void )
 	REG( ARMM3_NATIVE_DCC ) &= ( ~DCACHE_CONFIG_ENABLE );
 	while( REG( ARMM3_NATIVE_DCC ) & DCACHE_CONFIG_ENABLE );
 }
+#endif
