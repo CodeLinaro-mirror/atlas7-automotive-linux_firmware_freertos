@@ -96,3 +96,7 @@ endif
 # Objects for AES test
 CFLAGS+=-D CONFIG_ENABLE_AES_TEST
 OBJS += ${COMPILER}/aes_io.o
+
+# Objects for NTFW test
+CFLAGS+=-D CONFIG_ENABLE_NOC_NTFW_TEST
+OBJS += ${COMPILER}/noc_ntfw_test.o
