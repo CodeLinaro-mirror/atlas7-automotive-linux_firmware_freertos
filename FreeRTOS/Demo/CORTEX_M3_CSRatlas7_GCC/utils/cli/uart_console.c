@@ -101,6 +101,7 @@ static void prvUARTCommandConsoleTask( void *pvParameters );
 /* Const messages output by the command console. */
 static const char * const pcWelcomeMessage = "FreeRTOS command server.\r\nType Help to view a list of registered commands.\r\n\r\n>";
 static const char * const pcEndOfOutputMessage = "\r\n[Press ENTER to execute the previous command again]\r\n>";
+static const char * const pcNewLine = "\r\n";
 static const char * const pcTopLine = "> ";
 
 signed portBASE_TYPE xSerialPutChar(signed char cOutChar, TickType_t xBlockTime )
@@ -159,6 +160,7 @@ static void prvUARTCommandConsoleTask( void *pvParameters )
 		if( cRxedChar == '\n' || cRxedChar == '\r' )
 		{
 			/* Just to space the output from the input. */
+			xPrintf( pcNewLine );
 			xPrintf( pcTopLine );
 			#if 0
 			/* See if the command is empty, indicating that the last command is
