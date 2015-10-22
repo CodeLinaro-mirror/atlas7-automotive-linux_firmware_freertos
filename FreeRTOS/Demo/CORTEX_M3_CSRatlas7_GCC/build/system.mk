@@ -26,3 +26,11 @@ OBJS += ${COMPILER}/tsadc.o
 OBJS += ${COMPILER}/cache.o
 OBJS += ${COMPILER}/gpt.o
 OBJS += ${COMPILER}/pinctrl.o
+
+ifeq (${M3_MODE}, independent)
+ifeq (${M3_LOADER_ENABLE}, yes)
+	CFLAGS+=-D __M3_LOADER_ENABLE__ 
+	OBJS += ${COMPILER}/ddr.o
+	OBJS += ${COMPILER}/loader.o
+endif
+endif

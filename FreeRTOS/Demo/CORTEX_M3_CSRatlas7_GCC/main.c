@@ -272,6 +272,11 @@ void Main( void )
 	vTraceInitTraceData();
 #endif
 
+#ifdef	__M3_LOADER_ENABLE__
+	void vLoaderStartup(void);
+	vLoaderStartup();
+#endif
+
 	/* Setup the ports used by the demo and the clock. */
 	prvSetupHardware();
 

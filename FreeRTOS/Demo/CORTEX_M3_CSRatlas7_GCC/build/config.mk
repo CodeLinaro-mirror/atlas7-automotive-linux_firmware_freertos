@@ -31,6 +31,13 @@ export BOARD_VER ?= atlas7ca
 export LIBC_USED ?= NO
 
 #
+# only valid in independent mode
+# if m3 mode is independent and loader enabled, M3 will load the
+# u-boot from QSPI to DDRAM and then on A7 start from DDRAM
+#
+export M3_LOADER_ENABLE ?= no
+
+#
 # initialize variables for compiler
 #
 INC_DIR=
