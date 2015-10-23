@@ -46,6 +46,7 @@
 #include "soc_timer.h"
 #include "soc_ioc.h"
 #include "soc_iobridge.h"
+#include "soc_pwrc_retain.h"
 #include "qspi.h"
 
 /* SPI Flash Device Table */
@@ -530,6 +531,8 @@ void __on_retain vQspiBoost( void )
 {
 	UINT32 uxToUs;
 	struct nor_flash_info	*pxInfo;
+	UINT32 uxQspiParam;
+	UINT32 uxQspi32Bits;
 
 	/* Disable QSPI XOTF mode */
 	SOC_REG( A7DA_QSPI_XOTF_EN ) &= ~QSPI_XOTF_ACTIVATED;
@@ -566,7 +569,14 @@ void __on_retain vQspiBoost( void )
 	SOC_REG( A7DA_QSPI_RDC ) = MEM( PM_ARG_QSPI_REG_RDC );
 
 	/* enable 4 bit mode */
+	uxQspiParam = SOC_REG(A7DA_PWRC_QSPI_PARAMS);
+	uxQspiParam >>= 16;
+	uxQspi32Bits = 0;
+	if( ( uxQspiParam & 0xFF ) == 0x5A )
+		uxQspi32Bits = ( uxQspiParam >> 10 ) & 0x1;	/* Bit 26 */
 	MEM( PM_ARG_QSPI_REG_DEFMEM ) = QSPI_DEF_MEM_READ_OPCODE( pxInfo->ucMaxRdOp );
+	if( uxQspi32Bits )
+		MEM( PM_ARG_QSPI_REG_DEFMEM ) |= QSPI_DEF_MEM_ATTR_32;
 	SOC_REG( A7DA_QSPI_DEFMEM ) = MEM( PM_ARG_QSPI_REG_DEFMEM );
 
 	MEM( PM_ARG_QSPI_REG_DELAY_LINE ) = 0;
