@@ -43,6 +43,7 @@
 #include "misclib.h"
 #include "soc_mem.h"
 #include "qspi.h"
+#include "soc_cache.h"
 
 #include "qspi_test_xip.h"
 
@@ -600,6 +601,8 @@ void vQspiXipTestStart( void *pvParameters )
 	UINT32 result = 0;
 	char xNorName[16];
 
+	vDcacheDisable();
+
 	memset( xNorName, 0, sizeof( xNorName ) );
 	vQspiInit();
 	xQspiGetNorName( xNorName );
@@ -649,5 +652,7 @@ void vQspiXipTestStart( void *pvParameters )
 		DebugMsg( "QSPI XIP test failed!\r\n" );
 	else
 		DebugMsg( "QSPI XIP test passed!\r\n" );
+
+	vDcacheEnable();
 	while( 1 );
 }
