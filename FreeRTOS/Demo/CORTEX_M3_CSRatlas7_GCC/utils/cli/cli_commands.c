@@ -84,6 +84,7 @@ extern CLI_Command_Definition_t *P_RunTimeStats_CLI_Parameter;
 extern CLI_Command_Definition_t *P_TaskStats_CLI_Parameter;
 extern CLI_Command_Definition_t *P_StartStopTrace_CLI_Parameter;
 extern CLI_Command_Definition_t *P_BENCHMARK_CLI_Parameter;
+extern CLI_Command_Definition_t *P_AES_CLI_Parameter;
 /*
  * Registers the CLI commands defined within this file with the FreeRTOS+CLI
  * command line interface.
@@ -187,6 +188,10 @@ void vRegisterSampleCLICommands( void )
 
 #ifdef CONFIG_ENABLE_CACHE_TEST
     FreeRTOS_CLIRegisterCommand( P_CACHE_TEST_CLI_Parameter );
+#endif
+
+#ifdef CONFIG_ENABLE_AES_TEST
+    FreeRTOS_CLIRegisterCommand( P_AES_CLI_Parameter );
 #endif
 
 #endif

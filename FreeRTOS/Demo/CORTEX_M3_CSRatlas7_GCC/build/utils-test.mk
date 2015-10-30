@@ -92,3 +92,7 @@ CFLAGS+=-D CONFIG_BENCHMARK_TEST
 OBJS += ${COMPILER}/dhry_1.o
 OBJS += ${COMPILER}/dhry_2.o
 endif
+
+# Objects for AES test
+CFLAGS+=-D CONFIG_ENABLE_AES_TEST
+OBJS += ${COMPILER}/aes_io.o
