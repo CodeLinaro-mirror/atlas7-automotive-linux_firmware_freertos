@@ -520,6 +520,13 @@ void __on_retain INT_IPC_TRGT2_INIT0_INTR2_Handler( void )
 		vNocClkDisconnect();
 		vNocClkReconnectAndNoWait();
 		break;
+	case PM_RESET_M3:
+		DebugMsg("Going to reset m3...\r\n");
+		vNocClkDisconnect();
+		vNocClkReconnectAndNoWait();
+		vIoBridgeWrite(A7DA_PWRC_RTC_SW_RSTC_CLR, PWRC_RESET_M3 );
+		break;
+
 	default:
 		DebugMsg("Unknown Power Management opcode:%d\r\n", uxReg);
 		break;

@@ -95,7 +95,7 @@
 #endif
 
 /* The bits of A7DA_PWRC_PON_STATUS */
-
+#define PWRC_RESET_M3		BIT31
 #ifdef __ATLAS7_STEP_B__
 /* Boot was triggered by a7_warm_reset_b event. */
 #define PWRC_PON_A7_WARM_RST_BOOT	BIT17
