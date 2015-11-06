@@ -44,10 +44,15 @@
 /* ================================================ [ MACRO ] ====================================================== */
 #define GPT_TIMER_NUM(chip)					((eGptOsTimerM3==(chip)) ? GPT_MAX_TIMER_M3 : GPT_MAX_TIMER)
 
+#define WDG_TEST_CMD_START 0
+#define WDG_TEST_CMD_STOP  1
+#define WDG_TEST_CMD_FEED  2
+
 /* ================================================ [ TYPE  ] ====================================================== */
 /* ================================================ [ DECL  ] ====================================================== */
 static portBASE_TYPE prvGptCmd( char *pcWriteBuffer, size_t xWriteBufferLen, const char *pcCommandString );
 static portBASE_TYPE prvGpt2PwmCmd( char *pcWriteBuffer, size_t xWriteBufferLen, const char *pcCommandString );
+static portBASE_TYPE prvWdgCmd( char *pcWriteBuffer, size_t xWriteBufferLen, const char *pcCommandString );
 void __on_retain vGotoPowerResetA7( void );
 /* ================================================ [ DATA  ] ====================================================== */
 const CLI_Command_Definition_t gptParameter =
@@ -58,6 +63,19 @@ const CLI_Command_Definition_t gptParameter =
     -1
 };
 const CLI_Command_Definition_t *P_GPT_CLI_Parameter = &gptParameter;
+
+const CLI_Command_Definition_t wdgCmdParameter =
+{
+    "gptwdg",
+    "\rgptwdg < OSTimer > <cmd> [1st] [2nd] :\r\n"
+	"    OSTimer: 0 - OS TImer A; 1 - OS TImer B; 2 - OS TImer M3\r\n"
+	"    cmd: 0-start; 1-stop; 2-feed;\r\n"
+	"    1st: 1st stage timeout in us for cmd start only\r\n"
+	"    2st: 2nd stage timeout in us for cmd start only\r\n",
+    prvWdgCmd,
+    -1
+};
+const CLI_Command_Definition_t *P_WDG_CLI_Parameter = &wdgCmdParameter;
 
 const CLI_Command_Definition_t gpt2pwmParameter =
 {
@@ -136,6 +154,13 @@ static void prvWdgHandler( eGptChipId eChipId,uint8_t ucGptIdx,void *pxData)
     {
     	/* This is M3 watchdog timeout, A7 should save important context */
     }
+}
+
+static void prvWdgHandler2( eGptChipId eChipId,uint8_t ucGptIdx,void *pxData)
+{
+    DebugMsg("    # Wdg Interrupt from OS Timer %s\r\n",(eGptOsTimerA==eChipId)?"A":((eGptOsTimerB==eChipId)?"B":"M3"));
+
+    vUsWait(1000000);
 }
 static portBASE_TYPE prvGptCmd( char *pcWriteBuffer, size_t xWriteBufferLen, const char *pcCommandString )
 {
@@ -416,6 +441,107 @@ static portBASE_TYPE prvGpt2PwmCmd( char *pcWriteBuffer, size_t xWriteBufferLen,
     vTaskDelay(configTICK_RATE_HZ*30); /* 30s */
 
     vGptStopTimer(request,timerid);
+
+error_exit:
+	return 0;
+}
+
+static portBASE_TYPE prvWdgCmd( char *pcWriteBuffer, size_t xWriteBufferLen, const char *pcCommandString )
+{
+    char *pcParameter1;
+    char *pcParameter2;
+    char *pcParameter3;
+    char *pcParameter4;
+    uint32_t request,cmd,_1st,_2nd;
+    uint32_t clck;
+    int xRet;
+    BaseType_t xParameter1StringLength;
+    BaseType_t xParameter2StringLength;
+    BaseType_t xParameter3StringLength;
+    BaseType_t xParameter4StringLength;
+    xWdgParameter xParam;
+
+
+    pcParameter1 = ( char * )FreeRTOS_CLIGetParameter( pcCommandString, 1, &xParameter1StringLength );
+    pcParameter2 = ( char * )FreeRTOS_CLIGetParameter( pcCommandString, 2, &xParameter2StringLength );
+    pcParameter3 = ( char * )FreeRTOS_CLIGetParameter( pcCommandString, 3, &xParameter3StringLength );
+    pcParameter4 = ( char * )FreeRTOS_CLIGetParameter( pcCommandString, 4, &xParameter4StringLength );
+    if( (pcParameter1 == NULL) || (pcParameter2 == NULL) ) {
+        DebugMsg( "failed: invalid input paramter\r\n" );
+        goto error_exit;
+    }
+    request = (uint32_t)strtoul(pcParameter1, NULL, 0);
+    if((request != 0) && (request != 1) && (request != 2)) {
+        DebugMsg( "failed: invalid input paramter OSTimer \r\n" );
+        goto error_exit;
+    }
+
+	cmd = (uint32_t)strtoul(pcParameter2, NULL, 0);
+	if( (WDG_TEST_CMD_START != cmd) && (WDG_TEST_CMD_STOP != cmd) && (WDG_TEST_CMD_FEED != cmd) ){
+		DebugMsg( "failed: invalid input paramter cmd\r\n" );
+		goto error_exit;
+	}
+
+	if(WDG_TEST_CMD_START == cmd)
+	{
+		if( (pcParameter3 == NULL) || (pcParameter4 == NULL) ) {
+			DebugMsg( "failed: invalid input paramter for cmd start\r\n" );
+			goto error_exit;
+		}
+	}
+
+    /* Initialization */
+    xRet = xGptInitialize(request);
+    if(xRet != 0)
+    {
+        DebugMsg("  >> Gpt Initialize failed with code %d\r\n",xRet);
+        if ( -EEXIST != xRet )
+        {
+            goto error_exit;
+        }
+    }
+
+    if(eGptOsTimerM3 == request)
+    {	/* patch as someone start M3 timer 0 before */
+    	clck = configCPU_CLOCK_HZ;
+    }
+    else
+    {
+    	clck = configSOC_IO_CLK;
+    }
+
+    switch(cmd)
+    {
+		case WDG_TEST_CMD_START:
+
+			_1st = (uint32_t)strtoul(pcParameter3, NULL, 0);
+			_2nd = (uint32_t)strtoul(pcParameter4, NULL, 0);
+
+			DebugMsg("  >> Test Wdg start %d, 1st=%d us 2nd=%d us\r\n",request,_1st,_2nd);
+			xRet = xGptRegisterWdgInterrupt(prvWdgHandler2,request,NULL);
+			if(xRet !=0) { DebugMsg("    # xGptRegisterWdgInterrupt(%d) failed with code %d\r\n",request,xRet); }
+
+			/* set up parameter */
+			xParam.TIMER_DIV1 = clck/1000000-1;
+			xParam.TIMER_DIV2 = clck/1000000-1;
+			xParam.ux1stPeriod=_1st;
+			xParam.ux2ndPeriod=_2nd;
+
+			xRet=xGptStartWdg(request,&xParam);
+			if(xRet !=0) { DebugMsg("    # xGptStartWdg(%d) failed with code %d\r\n",request,xRet); }
+			break;
+		case WDG_TEST_CMD_STOP:
+			DebugMsg("  >> Test Wdg stop\r\n");
+			vGptStopWdg(request);
+			break;
+		case WDG_TEST_CMD_FEED:
+			DebugMsg("  >> Test Wdg feed\r\n");
+			xRet=xGptFeedWdg(request);
+			if(xRet !=0) { DebugMsg("    # xGptFeedWdg(%d) failed with code %d\r\n",request,xRet); }
+			break;
+		default:
+			break;
+    }
 
 error_exit:
 	return 0;
