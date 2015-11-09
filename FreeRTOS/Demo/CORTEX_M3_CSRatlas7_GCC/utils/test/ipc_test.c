@@ -63,26 +63,6 @@ void INT_IPC_TRGT2_INIT0_INTR1_Handler(void)
 	reg = reg;
 }
 
-#ifdef __ATLAS7_STEP_B__
-void INT_IPC_TRGT2_INIT0_INTR2_Handler(void)
-{
-	u32 reg;
-	/* read register to clear the interrupt */
-	reg = SOC_REG(A7DA_IPC_TRGT2_INIT0_2);
-	reg = reg; /* remove complier warning */
-	LOG("INT_IPC_TRGT2_INIT0_INTR2_Handler Unhandled!\r\n");
-}
-#else
-void INT_IPC_TRGT2_INIT1_INTR2_Handler(void)
-{
-	u32 reg;
-	/* read register to clear the interrupt */
-	reg = SOC_REG(A7DA_IPC_TRGT2_INIT1_2);
-	reg = reg; /* remove complier warning */
-	LOG("INT_IPC_TRGT2_INIT1_INTR2_Handler Unhandled!\r\n");
-}
-#endif
-
 void INT_IPC_TRGT2_INIT3_INTR1_Handler(void)
 {
 	u32 reg;

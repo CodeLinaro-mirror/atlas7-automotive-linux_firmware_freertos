@@ -466,11 +466,7 @@ void __on_retain vGotoPowerResetA7( void )
 	vUartDeviceReHwInitialize( UART0 );
 }
 
-#ifdef __ATLAS7_STEP_B__
-void __on_retain INT_IPC_TRGT2_INIT1_INTR2_Handler( void )
-#else
-void __on_retain INT_IPC_TRGT2_INIT0_INTR2_Handler( void )
-#endif
+static void __on_retain prvPowerManagementHandler( void )
 {
 	volatile uint32_t uxReg;
 	uint32_t uxEvent;
@@ -533,4 +529,15 @@ void __on_retain INT_IPC_TRGT2_INIT0_INTR2_Handler( void )
 	}
 
 	portENABLE_INTERRUPTS();
+}
+
+void __on_retain INT_IPC_TRGT2_INIT1_INTR2_Handler( void )
+{
+	prvPowerManagementHandler();
+}
+
+/* IPC_TRGT2_INIT0_INTR2 from U-Boot "reset" command */
+void __on_retain INT_IPC_TRGT2_INIT0_INTR2_Handler( void )
+{
+	prvPowerManagementHandler();
 }
