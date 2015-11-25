@@ -57,7 +57,7 @@
 #include "soc_iobridge.h"
 
 #include "debug.h"
-
+#include "loader.h"
 #if configINCLUDE_TRACE_RELATED_CLI_COMMANDS == 1
 #include "trcUser.h"
 #endif
@@ -133,7 +133,13 @@ static void prvCheckAndBoostIndepMode( void )
 
 	uxBootMode = uxPmCheckBootMode();
 	if( PM_BOOT_INDEPENDENT == uxBootMode )
+	{
 		vQspiBoost();
+		#if defined(__ATLAS7_STEP_B__) && defined(__M3_LOADER_ENABLE__)
+		vLoaderStartup();
+		#endif
+
+	}
 }
 
 /*-----------------------------------------------------------*/
@@ -267,11 +273,6 @@ void Main( void )
 {
 #if configINCLUDE_TRACE_RELATED_CLI_COMMANDS == 1
 	vTraceInitTraceData();
-#endif
-
-#ifdef	__M3_LOADER_ENABLE__
-	void vLoaderStartup(void);
-	vLoaderStartup();
 #endif
 
 	/* Setup the ports used by the demo and the clock. */

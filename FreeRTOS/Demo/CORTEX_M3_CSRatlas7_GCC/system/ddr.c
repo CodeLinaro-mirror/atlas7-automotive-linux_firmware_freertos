@@ -1,3 +1,4 @@
+#ifdef __ATLAS7_STEP_B__
 #include "FreeRTOS.h"
 #include "task.h"
 #include "semphr.h"
@@ -580,3 +581,5 @@ int ddr_init(void)
 
 	return 0;
 }
+#endif /* __ATLAS7_STEP_B__ */
+

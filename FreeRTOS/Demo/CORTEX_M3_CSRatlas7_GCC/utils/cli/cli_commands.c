@@ -81,7 +81,7 @@ extern CLI_Command_Definition_t *P_GPT2PWM_CLI_Parameter;
 extern CLI_Command_Definition_t *P_CACHE_TEST_CLI_Parameter;
 
 extern CLI_Command_Definition_t *P_NTFW_CLI_Parameter;
-
+extern const CLI_Command_Definition_t *P_LOADER_CLI_Parameter;
 #endif
 
 extern CLI_Command_Definition_t *P_RunTimeStats_CLI_Parameter;
@@ -201,6 +201,12 @@ void vRegisterSampleCLICommands( void )
 
 #ifdef CONFIG_ENABLE_NOC_NTFW_TEST
 	FreeRTOS_CLIRegisterCommand(P_NTFW_CLI_Parameter);
+#endif
+
+#ifdef CONFIG_ENABLE_LOADER_TEST
+	#ifdef __ATLAS7_STEP_B__
+	FreeRTOS_CLIRegisterCommand(P_LOADER_CLI_Parameter);
+    #endif
 #endif
 
 #endif

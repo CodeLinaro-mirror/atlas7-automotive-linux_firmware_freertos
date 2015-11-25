@@ -1,5 +1,5 @@
 /*
- * loader.c
+ * loader.c - Util for the DRAM uboot loader
  *
  * Copyright (c) 2015-2016, The Linux Foundation. All rights reserved.
  *
@@ -32,6 +32,8 @@
  * IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
 
+#ifdef __ATLAS7_STEP_B__
+/* Scheduler include files. */
 #include "FreeRTOS.h"
 /* FreeRTOS+CLI includes. */
 #include "FreeRTOS_CLI.h"
@@ -50,6 +52,10 @@
 #define LOADER_U_BOOT_TO_ADDR   0x00100000
 #define LOADER_U_BOOT_SIZE 		(512*1024)
 extern int ddr_init(void);
+
+#ifdef CONFIG_ENABLE_LOADER_TEST
+static uint32_t mark1,mark2,mark3,mark4,mark5,mark6;
+#endif
 
 /*
  *   loader will do load the u-boot.csr which was stored in the address of 0x80000(512K) of QSPI to
@@ -76,6 +82,10 @@ extern int ddr_init(void);
  */
 void vLoaderStartup(void)
 {
+	#ifdef CONFIG_ENABLE_LOADER_TEST
+	mark1 = uxOsGetCurrentTick();
+	#endif
+
 	/* NoC Disconnect */
 	vIoBridgeWrite(A7DA_PWRC_RTC_NOC_PWRCTL_SET, 0x49);
 	while ((uxIoBridgeRead(A7DA_PWRC_RTC_NOC_PWRCTL_SET) & 0x1ff) != 0x1ff);
@@ -92,12 +102,26 @@ void vLoaderStartup(void)
 	/* Wait for core power on */
 	vUsWait(5);
 
+	#ifdef CONFIG_ENABLE_LOADER_TEST
+	mark2 = uxOsGetCurrentTick();
+	#endif
+
 	ddr_init();
 	__asm__ __volatile__ ("dsb" : : : "memory");
 
+	#ifdef CONFIG_ENABLE_LOADER_TEST
+	mark3 = uxOsGetCurrentTick();
+	#endif
+
 	memcpy((void*)LOADER_U_BOOT_TO_ADDR,(void*)LOADER_U_BOOT_FROM_ADDR,LOADER_U_BOOT_SIZE);
+	#ifdef CONFIG_ENABLE_LOADER_TEST
+	mark4 = uxOsGetCurrentTick();
+	#endif
 
 	vDcacheFlush();
+	#ifdef CONFIG_ENABLE_LOADER_TEST
+	mark5 = uxOsGetCurrentTick();
+	#endif
 
 	/* Set DRAM boot tag and address */
 	SOC_REG(PWRC_SCRATCH_PAD1_F) = 0x5AC60909;
@@ -110,5 +134,21 @@ void vLoaderStartup(void)
 	/* NoC Reconnect */
 	vIoBridgeWrite(A7DA_PWRC_RTC_NOC_PWRCTL_CLR, 0x49);
 	while ((uxIoBridgeRead(A7DA_PWRC_RTC_NOC_PWRCTL_SET) & 0x124));
+	#ifdef CONFIG_ENABLE_LOADER_TEST
+	mark6 = uxOsGetCurrentTick();
+	#endif
 
 }
+#ifdef CONFIG_ENABLE_LOADER_TEST
+void vLoaderPerformance(void)
+{
+	DebugMsg("  >> Init hold reset of A7 cost %d=(%d-%d) us\r\n",mark2-mark1,mark2,mark1);
+	DebugMsg("  >> Init DDRAM cost %d=(%d-%d) us\r\n",mark3-mark2,mark3,mark2);
+	DebugMsg("  >> Copy uboot to DDRAM cost %d=(%d-%d) us\r\n",mark4-mark3,mark4,mark3);
+	DebugMsg("  >> Flush cache to DDRAM cost %d=(%d-%d) us\r\n",mark5-mark4,mark5,mark4);
+	DebugMsg("  >> End release reset of A7 cost %d=(%d-%d) us\r\n",mark6-mark5,mark6,mark5);
+	DebugMsg("  >> All cost %d=(%d-%d) us\r\n",mark6-mark1,mark6,mark1);
+}
+#endif
+
+#endif /* __ATLAS7_STEP_B__ */

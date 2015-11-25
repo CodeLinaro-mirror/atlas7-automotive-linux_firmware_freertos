@@ -100,3 +100,8 @@ OBJS += ${COMPILER}/aes_io.o
 # Objects for NTFW test
 CFLAGS+=-D CONFIG_ENABLE_NOC_NTFW_TEST
 OBJS += ${COMPILER}/noc_ntfw_test.o
+
+# Objects for uboot loader test
+CFLAGS+=-D CONFIG_ENABLE_LOADER_TEST
+OBJS += ${COMPILER}/loader_test.o
+
