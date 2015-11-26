@@ -6,7 +6,7 @@
 #*****************************************************************************
 
 # Demo Project Target
-TARGET=RTOSDemo
+TARGET?=RTOSDemo
 
 #
 #include the project config file
@@ -39,27 +39,46 @@ include build/main.mk
 
 CFLAGS+=${INC_DIR}
 
-SCATTER_RTOSDemo=CM3_CSRatlas7.lds
+SCATTER_${TARGET}=CM3_CSRatlas7-${TARGET}.lds
+
+
+image: ${COMPILER}           		\
+	   ${SCATTER_${TARGET}}			\
+       ${COMPILER}/${TARGET}.axf
+
 
 #
 # The default rule, which causes init to be built.
 #
-all: ${COMPILER}           \
-     ${COMPILER}/${TARGET}.axf \
+all: 
+	@rm -f ${COMPILER}/*.d ${COMPILER}/*.o; 								\
+		make image TARGET=freertos-dep
+		
+	@rm -f ${COMPILER}/*.d ${COMPILER}/*.o; 								\
+		make image M3_MODE=independent TARGET=freertos-ind 
+		
+ifeq (${BOARD_VER}, atlas7b)		
+	@rm -f ${COMPILER}/*.d ${COMPILER}/*.o; 								\
+		make image M3_MODE=independent M3_LOADER_ENABLE=yes TARGET=freertos-ind-a7boot	
+endif	
+     
 
 #
 # The rule to clean out all the build products
 #
 
 clean:
-	@rm -rf ${COMPILER} ${wildcard *.bin} ${TARGET}.axf
+	@rm -rf ${COMPILER} ${wildcard *.bin} ${TARGET}.axf ${wildcard *.lds}
 
 #
 # The rule to create the target directory
 #
+${SCATTER_${TARGET}}:
+	@bash ${SCRIPTS_DIR}/lds.gen $@
+	
 ${COMPILER}:
 	@mkdir ${COMPILER}
-	@bash ${SCRIPTS_DIR}/lds.gen ${SCATTER_RTOSDemo}
+	
 
 ${COMPILER}/${TARGET}.axf: ${INIT_OBJS} ${OBJS} ${LIBS}
 
