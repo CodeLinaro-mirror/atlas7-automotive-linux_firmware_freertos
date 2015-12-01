@@ -62,8 +62,6 @@ void vCanbusTriggerRearview( UINT8 ucEn  )
 	SOC_REG( A7DA_IPC_TRGT1_INIT2_2 ) = 0x01;
 }
 
-
-extern int virtio_can_send_frame( u32 chn, void *data, bool wait );
 void vCanbusReceiveFunction( void* pvPort )
 {
 	CAN_MSGOBJECT xRxPacket;
@@ -84,9 +82,6 @@ void vCanbusReceiveFunction( void* pvPort )
 	for( ;; )
 	{
 		xQueueReceive( xQueue, &xRxPacket, portMAX_DELAY );
-
-		virtio_can_send_frame( uxPort, &xRxPacket, true );
-
 		if( CANBUS_ID_REARVIEW_START == xRxPacket.id )
 			vCanbusTriggerRearview( 1 );
 		else if ( CANBUS_ID_REARVIEW_STOP == xRxPacket.id )
@@ -95,6 +90,21 @@ void vCanbusReceiveFunction( void* pvPort )
 		DebugMsg( "can(%d) receive id is 0x%x, dlc is %d, data is 0x%x, 0x%x\r\n",
 			uxPort, xRxPacket.id, xRxPacket.dlc,
 			xRxPacket.dataHigh, xRxPacket.dataLow );
+	}
+}
+
+extern int virtio_can_send_frame( u32 chn, void *data, bool wait );
+void vVirtCanbusReceiveFunction( void* pvPort )
+{
+	CAN_MSGOBJECT xRxPacket;
+	UINT32 uxPort = ( UINT32 )pvPort;
+
+	xQueueHandle xQueue = xGetVirtCanReceiveQueue( uxPort );
+
+	for( ;; )
+	{
+		xQueueReceive( xQueue, &xRxPacket, portMAX_DELAY );
+		virtio_can_send_frame( uxPort, &xRxPacket, true );
 	}
 }
 

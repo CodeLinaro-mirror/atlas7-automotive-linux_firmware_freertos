@@ -149,6 +149,8 @@
 #define CANBUS_BUFFER_IS_USED		0xff
 #define CANBUS_BUFFER_IS_NOT_USED	0
 
+#define CANBUS_DUMP_QUEUE_LENGH		32
+
 typedef struct _CAN_msgobject
 {
 	bool	ide;    	// Extended Identifier Bit 1 == 29 bit identifier, 0 == 11 bit identifier
@@ -185,6 +187,7 @@ typedef struct _CAN_HANDLE
 	UINT8			ucCanPortNum;
 	SemaphoreHandle_t       xRxBufferLock;
 	QueueHandle_t		xRxChannels[CANmod3_RX_MAILBOX];
+	QueueHandle_t		xVirtCanQueue;
 	canmod3_instance_t 	*pxCanMod3Instance;
 } CAN_HANDLE, *PCAN_HANDLE;
 
@@ -215,6 +218,8 @@ INT32 xCanReceiveQueueReConfig( UINT8 ucPort,
 INT32 xCanStopReceiveQueue( UINT8 ucPort, UINT8 ucN );
 
 INT32 xCanDeleteReceiveQueue( UINT8 ucPort, UINT8 ucN );
+
+QueueHandle_t xGetVirtCanReceiveQueue( UINT8 ucPort );
 
 INT32 xCanSend( UINT8 ucPort, PCAN_MSGOBJECT pxMsg, UINT8 ucN, UINT32 uxBsst);
 

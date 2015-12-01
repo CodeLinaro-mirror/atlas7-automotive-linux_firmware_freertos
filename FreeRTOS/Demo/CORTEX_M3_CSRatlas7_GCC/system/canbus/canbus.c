@@ -79,6 +79,12 @@ static void prvCanRxCallBack( UINT8 ucPort, PCANmod3_MSGOBJECT pxCanMod3Msg, UIN
 		if( errQUEUE_FULL == xQueueSendFromISR( pxCanHandle->xRxChannels[ uxBufferNum ], &xMsg, 0 ) )
 			DebugZone( ZONE_CAN_ERROR, "ERR: rx queue is full in prvCanRxHandle!\r\n" );
 	}
+
+	if( pxCanHandle->xVirtCanQueue != NULL )
+	{
+		if( errQUEUE_FULL == xQueueSendFromISR( pxCanHandle->xVirtCanQueue, &xMsg, 0 ) )
+			DebugZone( ZONE_CAN_ERROR, "ERR: rx queue is full in prvCanRxHandle!\r\n" );
+	}
 	return;
 }
 
@@ -155,6 +161,7 @@ INT32 xCanInit( UINT8 ucPortNum, UINT32 uxBitRate, PCAN_CONFIG_REG pxCanConfig,
 	memset( pxCanHandle, 0, sizeof( CAN_HANDLE ) );
 
 	pxCanHandle->ucCanPortNum = ucPortNum;
+	pxCanHandle->xVirtCanQueue = NULL;
 
 	pxCanHandle->xRxBufferLock = xSemaphoreCreateMutex();
 	if( pxCanHandle->xRxBufferLock == NULL )
@@ -174,6 +181,13 @@ INT32 xCanInit( UINT8 ucPortNum, UINT32 uxBitRate, PCAN_CONFIG_REG pxCanConfig,
 					) )
 	{
 		DebugZone( ZONE_CAN_ERROR, "ERR: CANmod3_Init failed in xCanInit!\r\n" );
+		goto ERR_FREE_BUFFER_LOCK;
+	}
+
+	pxCanHandle->xVirtCanQueue = xQueueCreate( CANBUS_DUMP_QUEUE_LENGH, sizeof( CAN_MSGOBJECT ));
+	if( pxCanHandle->xVirtCanQueue == NULL )
+	{
+		DebugZone( ZONE_CAN_ERROR, "ERR: xVirtCanQueue create failed in xCanInit!\r\n" );
 		goto ERR_FREE_BUFFER_LOCK;
 	}
 
@@ -496,6 +510,17 @@ INT32 xCanDeleteReceiveQueue( UINT8 ucPort, UINT8 ucN )
 	taskEXIT_CRITICAL();
 	return CAN_OK;
 }
+
+QueueHandle_t xGetVirtCanReceiveQueue( UINT8 ucPort )
+{
+	PCAN_HANDLE pxCanHandle = NULL;
+
+	configASSERT( ucPort <= CAN_PORT1 );
+	pxCanHandle = s_pxCanHandle[ ucPort ];
+
+	return pxCanHandle->xVirtCanQueue;
+}
+
 
 INT32 xCanSend( UINT8 ucPort, PCAN_MSGOBJECT pxMsg, UINT8 ucN, UINT32 uxBsst ) /* Single Shot Transmission */
 {
