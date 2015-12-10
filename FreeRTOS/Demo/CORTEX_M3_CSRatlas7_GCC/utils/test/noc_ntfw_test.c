@@ -42,6 +42,7 @@
 #include "debug.h"
 #include "io.h"
 #include "misclib.h"
+#include "soc_timer.h"
 
 #define ARRAY_SIZE(x) (sizeof(x)/sizeof(x[0]))
 
@@ -52,12 +53,6 @@
 static char *fw_name[] = {
 	"dmac2", "dmac3", "dmac4", "gpio_vdifm", "gpio_mediam",
 	"dmac0", "clkc", "pwm", "gpio_rtcm",
-};
-
-static uint32_t fw_base[] = {
-	0x10f00000, 0x10f20000, 0x11040000, 0x13320000,
-	0x170c0000, 0x18280000, 0x18660000, 0x18680000,
-	0x18a00000,
 };
 
 /*protected target registers base*/
@@ -72,7 +67,7 @@ static uint32_t fw_protected_reg_offset[] = {
 	0x0, 0x0, 0x0, 0x0,
 	0x0, 0x0, 0x10, 0x0, 0x0,
 };
-static uint32_t fw_default_access_offset = 0x10000;
+
 /*protected target registers by default_access*/
 static uint32_t fw_def_protected_reg_offset[] = {
 	0x900, 0x900, 0x900, 0x8c,
@@ -98,14 +93,12 @@ static portBASE_TYPE ntfw_test(char *pcWriteBuffer,
 			size_t xWriteBufferLen,
 			const char *pcCommandString)
 {
-	char *pcParameter1, *pcParameter2;
-	BaseType_t xParameter1StringLength, xParameter2StringLength;
+	char *pcParameter1;
+	BaseType_t xParameter1StringLength;
 	uint32_t i, ns, val, val_new;
 
 	pcParameter1 = (char *)FreeRTOS_CLIGetParameter(pcCommandString,
 						1, &xParameter1StringLength);
-	pcParameter2 = (char *)FreeRTOS_CLIGetParameter(pcCommandString,
-						2, &xParameter2StringLength);
 
 	if (NULL != pcParameter1) {
 		pcParameter1[xParameter1StringLength] = 0x00;
