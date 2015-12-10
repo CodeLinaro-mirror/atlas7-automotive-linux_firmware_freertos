@@ -25,6 +25,11 @@ export DIR_PROJECT = $(shell pwd -P)
 #
 export BOARD_VER ?= atlas7b
 
+# is backup image of M3 applicaiton
+# offset is 0x10000(1Mb)
+# only for step b
+export M3_BACKUP ?= no
+
 #
 # Should we link to GCC libraries?
 #

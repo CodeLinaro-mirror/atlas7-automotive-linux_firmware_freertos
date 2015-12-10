@@ -50,18 +50,24 @@ image: ${COMPILER}           		\
 #
 # The default rule, which causes init to be built.
 #
-all: 
+all:
 	@rm -f ${COMPILER}/*.d ${COMPILER}/*.o; 								\
 		make image TARGET=freertos-dep
-		
+
 	@rm -f ${COMPILER}/*.d ${COMPILER}/*.o; 								\
-		make image M3_MODE=independent TARGET=freertos-ind 
-		
-ifeq (${BOARD_VER}, atlas7b)		
+		make image M3_MODE=independent TARGET=freertos-ind
+
+ifeq (${BOARD_VER}, atlas7b)
 	@rm -f ${COMPILER}/*.d ${COMPILER}/*.o; 								\
-		make image M3_MODE=independent M3_LOADER_ENABLE=yes TARGET=freertos-ind-a7boot	
-endif	
-     
+		make image M3_MODE=independent TARGET=freertos-ind-bak M3_BACKUP=yes 
+
+	@rm -f ${COMPILER}/*.d ${COMPILER}/*.o; 								\
+		make image M3_MODE=independent M3_LOADER_ENABLE=yes TARGET=freertos-ind-a7boot
+endif
+	@echo
+	@echo "  >> list of image"
+	@ls -l ${COMPILER}/*.bin
+
 
 #
 # The rule to clean out all the build products
