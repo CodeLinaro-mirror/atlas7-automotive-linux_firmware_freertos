@@ -87,9 +87,10 @@ void vCanbusReceiveFunction( void* pvPort )
 		else if ( CANBUS_ID_REARVIEW_STOP == xRxPacket.id )
 			vCanbusTriggerRearview( 0 );
 
-		DebugMsg( "can(%d) receive id is 0x%x, dlc is %d, data is 0x%x, 0x%x\r\n",
+		DebugMsg( "can(%d) receive id is 0x%x, dlc is %d, data is 0x%x, 0x%x, 0x%x, 0x%x, 0x%x, 0x%x, 0x%x, 0x%x\r\n",
 			uxPort, xRxPacket.id, xRxPacket.dlc,
-			xRxPacket.dataHigh, xRxPacket.dataLow );
+			xRxPacket.data[0], xRxPacket.data[1], xRxPacket.data[2], xRxPacket.data[3],
+			xRxPacket.data[4], xRxPacket.data[5], xRxPacket.data[6], xRxPacket.data[7]);
 	}
 }
 
