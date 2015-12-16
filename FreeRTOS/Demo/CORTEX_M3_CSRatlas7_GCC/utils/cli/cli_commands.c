@@ -82,13 +82,14 @@ extern CLI_Command_Definition_t *P_CACHE_TEST_CLI_Parameter;
 
 extern CLI_Command_Definition_t *P_NTFW_CLI_Parameter;
 extern const CLI_Command_Definition_t *P_LOADER_CLI_Parameter;
-#endif
 
 extern CLI_Command_Definition_t *P_RunTimeStats_CLI_Parameter;
 extern CLI_Command_Definition_t *P_TaskStats_CLI_Parameter;
 extern CLI_Command_Definition_t *P_StartStopTrace_CLI_Parameter;
 extern CLI_Command_Definition_t *P_BENCHMARK_CLI_Parameter;
 extern CLI_Command_Definition_t *P_AES_CLI_Parameter;
+#endif
+
 /*
  * Registers the CLI commands defined within this file with the FreeRTOS+CLI
  * command line interface.
@@ -120,9 +121,11 @@ void vRegisterSampleCLICommands( void )
 	FreeRTOS_CLIRegisterCommand( P_WATCHDOG_CLI_Parameter );
 #endif
 
+#ifdef CONFIG_ENABLE_CANBUS_BASIC_TEST
 	FreeRTOS_CLIRegisterCommand( P_CANBUS_TranMes_CLI_Parameter );
 	FreeRTOS_CLIRegisterCommand( P_CANBUS_EnablePort_CLI_Parameter );
 	FreeRTOS_CLIRegisterCommand( P_CANBUS_DisablePort_CLI_Parameter );
+#endif
 
 #ifdef CONFIG_ENABLE_CANBUS_DEMO
 	FreeRTOS_CLIRegisterCommand( P_CANBUS_DemoInit_CLI_Parameter );

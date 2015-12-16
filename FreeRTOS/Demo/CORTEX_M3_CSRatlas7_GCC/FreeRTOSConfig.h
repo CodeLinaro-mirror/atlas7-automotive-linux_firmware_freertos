@@ -93,7 +93,11 @@
 #define configTOTAL_HEAP_SIZE		( ( size_t ) ( 20 * 1024 ) )
 #define configMAX_TASK_NAME_LEN		( 8 )
 #define configUSE_TICKLESS_IDLE		0
+#ifdef configENABLE_FREERTOS_PLUS_TRACE
 #define configUSE_TRACE_FACILITY	1
+#else
+#define configUSE_TRACE_FACILITY	0
+#endif
 #define configUSE_16_BIT_TICKS		0
 #define configIDLE_SHOULD_YIELD		0
 #define configUSE_MUTEXES		1
@@ -125,11 +129,15 @@ to exclude the API function. */
 #define INCLUDE_xTaskGetSchedulerState			1
 #define INCLUDE_xTaskGetCurrentTaskHandle		1
 
+#ifdef configENABLE_FREERTOS_PLUS_TRACE
 /* Run time stats gathering definitions. */
 uint32_t ulGetRunTimeCounterValue( void );
 #define configGENERATE_RUN_TIME_STATS			1
 #define portCONFIGURE_TIMER_FOR_RUN_TIME_STATS()
 #define portGET_RUN_TIME_COUNTER_VALUE() ulGetRunTimeCounterValue()
+#else
+#define configGENERATE_RUN_TIME_STATS			0
+#endif
 
 #ifdef configENABLE_FREERTOS_PLUS_TRACE
 #define configINCLUDE_TRACE_RELATED_CLI_COMMANDS	1

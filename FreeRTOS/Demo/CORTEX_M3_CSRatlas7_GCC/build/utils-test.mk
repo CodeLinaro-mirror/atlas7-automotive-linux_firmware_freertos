@@ -40,6 +40,7 @@ CFLAGS+=-D CONFIG_ENABLE_CANBUS_TEST
 OBJS += ${COMPILER}/canbus_test_lib.o
 
 # Objects for canbus basic cli interface
+CFLAGS+=-D CONFIG_ENABLE_CANBUS_BASIC_TEST
 OBJS += ${COMPILER}/canbus_basic_cli.o
 
 # Objects for canbus demo
