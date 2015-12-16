@@ -927,7 +927,7 @@ void vCanbusInitialize( UINT8 ucPort, UINT32 uxCanClk )
 {
 	configASSERT( ucPort <= CAN_PORT1 );
 
-	if( CAN_OK != xCanInit( ucPort, uxCanClk | CAN_AUTO_RESTART | CAN_BIG_ENDIAN,
+	if( CAN_OK != xCanInit( ucPort, uxCanClk | CAN_AUTO_RESTART | CAN_LITTLE_ENDIAN,
 		( PCAN_CONFIG_REG )0, 0, 0 ) )
 		return;
 
