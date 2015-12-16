@@ -542,7 +542,10 @@ INT32 xCanSend( UINT8 ucPort, PCAN_MSGOBJECT pxMsg, UINT8 ucN, UINT32 uxBsst ) /
 
 	xMod3Msg.dataHigh = pxMsg->dataHigh;
 	xMod3Msg.dataLow = pxMsg->dataLow;
-	xMod3Msg.dlc = pxMsg->dlc;
+	if( pxMsg->dlc > CANBUS_DLC_MAX )
+		xMod3Msg.dlc = CANBUS_DLC_MAX;
+	else
+		xMod3Msg.dlc = pxMsg->dlc;
 	xMod3Msg.ide = pxMsg->ide;
 	xMod3Msg.rtr = pxMsg->rtr;
 
@@ -616,7 +619,10 @@ INT32 xCanRTRMessageNCreate( UINT8 ucPort, PCAN_MSGOBJECT pxMsg,
 	xMod3RxMsg.dataHigh = pxMsg->dataHigh;
 	xMod3RxMsg.rxb.l = 0;
 	xMod3RxMsg.rxb.ide = pxMsg->ide;
-	xMod3RxMsg.rxb.dlc = pxMsg->dlc;
+	if( pxMsg->dlc > CANBUS_DLC_MAX )
+		xMod3RxMsg.rxb.dlc = CANBUS_DLC_MAX;
+	else
+		xMod3RxMsg.rxb.dlc = pxMsg->dlc;
 	xMod3RxMsg.acr.l = pxFilter->acr.l;
 	xMod3RxMsg.amr.l = pxFilter->amr.l;
 	xMod3RxMsg.amr_d = pxFilter->amcr_d.mask;

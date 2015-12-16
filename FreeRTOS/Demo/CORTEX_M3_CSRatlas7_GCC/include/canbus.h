@@ -151,6 +151,8 @@
 
 #define CANBUS_DUMP_QUEUE_LENGH		32
 
+#define CANBUS_DLC_MAX                 0xf
+
 typedef struct _CAN_msgobject
 {
 	bool	ide;    	// Extended Identifier Bit 1 == 29 bit identifier, 0 == 11 bit identifier
