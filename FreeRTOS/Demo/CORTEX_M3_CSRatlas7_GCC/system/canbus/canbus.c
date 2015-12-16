@@ -77,13 +77,13 @@ static void prvCanRxCallBack( UINT8 ucPort, PCANmod3_MSGOBJECT pxCanMod3Msg, UIN
 	if( pxCanHandle->xRxChannels[ uxBufferNum ] != NULL )
 	{
 		if( errQUEUE_FULL == xQueueSendFromISR( pxCanHandle->xRxChannels[ uxBufferNum ], &xMsg, 0 ) )
-			DebugZone( ZONE_CAN_ERROR, "ERR: rx queue is full in prvCanRxHandle!\r\n" );
+			DebugZone( ZONE_CAN_ERROR, "ERR: CAN(%d) queue is full for buffer(%d)!\r\n", ucPort, uxBufferNum );
 	}
 
 	if( pxCanHandle->xVirtCanQueue != NULL )
 	{
 		if( errQUEUE_FULL == xQueueSendFromISR( pxCanHandle->xVirtCanQueue, &xMsg, 0 ) )
-			DebugZone( ZONE_CAN_ERROR, "ERR: rx queue is full in prvCanRxHandle!\r\n" );
+			DebugZone( ZONE_CAN_ERROR, "ERR: CAN(%d) queue is full for dump!\r\n", ucPort );
 	}
 	return;
 }
