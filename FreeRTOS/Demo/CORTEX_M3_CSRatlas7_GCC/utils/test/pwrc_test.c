@@ -110,10 +110,10 @@ static portBASE_TYPE powermodecmd( char *pcWriteBuffer,
 	case ACTIVE:
 		break;
 	case DEEPSLEEP_M3:
-		vGotoPowerSavingMode( PM_DEEP_SLEEP );
+		vGotoPowerSavingMode( PM_DEEP_SLEEP_M3 );
 		break;
 	case HIBERNATE_M3:
-		vGotoPowerSavingMode( PM_HIBERNATION );
+		vGotoPowerSavingMode( PM_HIBERNATION_M3 );
 		break;
 	case DEEPSLEEP:
 		vGotoPowerSavingMode( PM_DEEP_SLEEP );
