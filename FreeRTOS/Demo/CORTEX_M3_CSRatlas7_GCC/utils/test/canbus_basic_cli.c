@@ -115,36 +115,36 @@ static portBASE_TYPE prvCanBusTranMesCommand( char *pcWriteBuffer, size_t xWrite
 
 	if( NULL != pcParameter7 )
 	{
-		pcParameter6[ xParameter7StringLength ] = 0x00;
+		pcParameter7[ xParameter7StringLength ] = 0x00;
 		uxData[ 2 ] = ( uint32_t )strtoul( pcParameter7, NULL, 0 );
 	}
 
 	if( NULL != pcParameter8 )
 	{
-		pcParameter6[ xParameter8StringLength ] = 0x00;
+		pcParameter8[ xParameter8StringLength ] = 0x00;
 		uxData[ 3 ] = ( uint32_t )strtoul( pcParameter8, NULL, 0 );
 	}
 
 	if( NULL != pcParameter9 )
 	{
-		pcParameter6[ xParameter9StringLength ] = 0x00;
+		pcParameter9[ xParameter9StringLength ] = 0x00;
 		uxData[ 4 ] = ( uint32_t )strtoul( pcParameter9, NULL, 0 );
 	}
 
 	if( NULL != pcParameter10 )
 	{
-		pcParameter6[ xParameter10StringLength ] = 0x00;
+		pcParameter10[ xParameter10StringLength ] = 0x00;
 		uxData[ 5 ] = ( uint32_t )strtoul( pcParameter10, NULL, 0 );
 	}
 	if( NULL != pcParameter11 )
 	{
-		pcParameter6[ xParameter11StringLength ] = 0x00;
+		pcParameter11[ xParameter11StringLength ] = 0x00;
 		uxData[ 6 ] = ( uint32_t )strtoul( pcParameter11, NULL, 0 );
 	}
 
 	if( NULL != pcParameter12 )
 	{
-		pcParameter6[ xParameter12StringLength ] = 0x00;
+		pcParameter12[ xParameter12StringLength ] = 0x00;
 		uxData[ 7 ] = ( uint32_t )strtoul( pcParameter12, NULL, 0 );
 	}
 
