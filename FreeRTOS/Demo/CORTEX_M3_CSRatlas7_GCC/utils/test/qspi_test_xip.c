@@ -44,6 +44,7 @@
 #include "soc_mem.h"
 #include "qspi.h"
 #include "soc_cache.h"
+#include "soc_timer.h"
 
 #include "qspi_test_xip.h"
 
@@ -655,4 +656,36 @@ void vQspiXipTestStart( void *pvParameters )
 
 	vDcacheEnable();
 	while( 1 );
+}
+
+UINT32 data;
+#define QSPI_INTERFACE_TEST_SIZE	0x100000
+void vQspiXipInterfaceTestStart( UINT32 uxClk, UINT32 rd_op )
+{
+	UINT32 i;
+	ulv *pxPD = (ulv *)L2_MEMORY_QSPI;
+
+	vDcacheDisable();
+	vQspiInit();
+
+	vQspiSwitchHost();
+	vQspiSetClock( uxClk );
+	if( uxClk < 2 )
+		vQspiSetRxDelay( 2 );
+	else if( 7 < uxClk )
+		vQspiSetRxDelay( 7 );
+	else
+		vQspiSetRxDelay( uxClk );
+
+	vQspiSetWorkMode( rd_op, 0, 0 );
+	vUsWait( 1 );
+
+	vQspiSwitchXotf();
+
+	for( i = 0; i < QSPI_INTERFACE_TEST_SIZE; pxPD++, i += 4 )
+		data = *pxPD;
+
+	vQspiSwitchHost();
+
+	vDcacheEnable();
 }

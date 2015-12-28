@@ -68,6 +68,7 @@ extern CLI_Command_Definition_t *P_CLOCK_CLI_Parameter;
 extern CLI_Command_Definition_t *P_QSPI_INIT_CLI_Parameter;
 extern CLI_Command_Definition_t *P_QSPI_DpmTest_CLI_Parameter;
 extern CLI_Command_Definition_t *P_QSPI_DpmPrintStatus_CLI_Parameter;
+extern CLI_Command_Definition_t *P_QSPI_XIPInterface_CLI_Parameter;
 extern CLI_Command_Definition_t *P_QSPI_XIPTest_CLI_Parameter;
 extern CLI_Command_Definition_t *P_VCAN_CLI_Parameter;
 extern CLI_Command_Definition_t *P_GPIO_INTR_CLI_Parameter;
@@ -157,6 +158,7 @@ void vRegisterSampleCLICommands( void )
 	FreeRTOS_CLIRegisterCommand( P_QSPI_DpmTest_CLI_Parameter );
 	FreeRTOS_CLIRegisterCommand( P_QSPI_DpmPrintStatus_CLI_Parameter );
 	FreeRTOS_CLIRegisterCommand( P_QSPI_XIPTest_CLI_Parameter );
+	FreeRTOS_CLIRegisterCommand( P_QSPI_XIPInterface_CLI_Parameter );
 #endif
 
 #ifdef CONFIG_ENABLE_VCAN_TEST

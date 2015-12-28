@@ -103,6 +103,45 @@ static portBASE_TYPE prvQspiDpmPrintStatusCommand( char *pcWriteBuffer,
 	return 0;
 }
 
+static portBASE_TYPE prvQspiXIPInterfaceTestCommand( char *pcWriteBuffer,
+		size_t xWriteBufferLen, const char *pcCommandString )
+{
+	char *pcParameter1, *pcParameter2;
+	BaseType_t xParameter1StringLength, xParameter2StringLength;
+	uint32_t clk_div, rd_op;
+
+	clk_div = rd_op = 0;
+
+	pcParameter1 = ( char * )FreeRTOS_CLIGetParameter( pcCommandString,
+				1, &xParameter1StringLength );
+	pcParameter2 = ( char * )FreeRTOS_CLIGetParameter( pcCommandString,
+				2, &xParameter2StringLength );
+	if( NULL != pcParameter1 )
+	{
+		pcParameter1[ xParameter1StringLength ] = 0x00;
+		clk_div = ( uint32_t )strtoul( pcParameter1, NULL, 0 );
+	}
+
+	if( NULL != pcParameter2 )
+	{
+		pcParameter2[ xParameter2StringLength ] = 0x00;
+		rd_op = ( uint32_t )strtoul( pcParameter2, NULL, 0 );
+	}
+
+	if( clk_div > 0xf )
+		clk_div = 0xf;
+
+	if( rd_op > 5 )
+		rd_op = 5;
+
+	DebugMsg( "clock divid is 0x%x, read opcode is %d.\r\n", clk_div, rd_op );
+
+	vQspiXipInterfaceTestStart( clk_div, rd_op );
+
+	return 0;
+}
+
+
 const CLI_Command_Definition_t xQspiXipTestParameter =
 {
 	"qspi_xip",
@@ -139,3 +178,20 @@ const CLI_Command_Definition_t xQspiDpmPrintStatusParameter =
 	0
 };
 const CLI_Command_Definition_t *P_QSPI_DpmPrintStatus_CLI_Parameter = &xQspiDpmPrintStatusParameter;
+
+const CLI_Command_Definition_t xQspiXipInterfaceParameter =
+{
+	"xip",
+	"\r\nxip <clk_div> <read_opcode> \r\n \
+		clk_div: 0 - 0xf \r\n \
+			clock = source_clock / (2 * (clk_div +  1)) \r\n \
+		read_opcode: 0 - 5 \r\n \
+			0 - FAST_READ \r\n \
+			1 - READ2O \r\n \
+			2 - READ2IO \r\n \
+			3 - READ4O \r\n \
+			4 - READ4IO \r\n",
+	prvQspiXIPInterfaceTestCommand,
+	-1
+};
+const CLI_Command_Definition_t *P_QSPI_XIPInterface_CLI_Parameter = &xQspiXipInterfaceParameter;
