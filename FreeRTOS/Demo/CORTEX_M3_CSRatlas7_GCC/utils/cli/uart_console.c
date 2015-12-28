@@ -84,7 +84,7 @@
 #include "soc_uart.h"
 
 /* Dimensions the buffer into which input characters are placed. */
-#define cmdMAX_INPUT_SIZE		50
+#define cmdMAX_INPUT_SIZE		128
 
 /* The maximum time in ticks to wait for the UART access mutex. */
 #define cmdMAX_MUTEX_WAIT		( 200 / portTICK_PERIOD_MS )
