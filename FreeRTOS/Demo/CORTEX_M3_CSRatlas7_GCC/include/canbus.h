@@ -151,7 +151,7 @@
 
 #define CANBUS_DUMP_QUEUE_LENGH		32
 
-#define CANBUS_DLC_MAX                 0xf
+#define CANBUS_DLC_MAX			8
 
 typedef struct _CAN_msgobject
 {

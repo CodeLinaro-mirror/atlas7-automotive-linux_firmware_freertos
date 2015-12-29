@@ -161,6 +161,8 @@ static void prvCanRxHandle( canmod3_instance_t* this_can, UINT8 ucPort )
 		{
 			if( CANmod3_VALID_MSG == CANmod3_GetMessageN( this_can, ucNum, &xCanMod3Msg ) )
 			{
+				if( xCanMod3Msg.dlc > 8 )
+					xCanMod3Msg.dlc = 8;
 				xCanMod3Msg.dataHigh = prvCanDataAlign( xCanMod3Msg.dataHigh,
 							xCanMod3Msg.dlc >= 4 ? 4 : xCanMod3Msg.dlc,
 							this_can->hw_reg->Config.endian );
