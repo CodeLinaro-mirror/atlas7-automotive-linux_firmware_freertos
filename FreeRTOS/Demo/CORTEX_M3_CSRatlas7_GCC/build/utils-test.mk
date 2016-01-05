@@ -37,6 +37,8 @@ OBJS += ${COMPILER}/watchdog_test.o
 
 # Objects for canbus test
 CFLAGS+=-D CONFIG_ENABLE_CANBUS_TEST
+CFLAGS+=-D CONFIG_ENABLE_VIRTIO_CAN_TIME_TEST
+CFLAGS+=-D CONFIG_VIRTIO_CAN_TIME_TEST_ID=0x100
 OBJS += ${COMPILER}/canbus_test_lib.o
 
 # Objects for canbus basic cli interface

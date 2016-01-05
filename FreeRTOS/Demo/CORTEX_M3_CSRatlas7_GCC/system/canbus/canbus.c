@@ -49,6 +49,7 @@
 #include "soc_gpio.h"
 #include "soc_iobridge.h"
 #include "soc_ioc.h"
+#include "soc_timer.h"
 #include "misclib.h"
 
 #include "core_cm3.h"
@@ -73,6 +74,17 @@ static void prvCanRxCallBack( UINT8 ucPort, PCANmod3_MSGOBJECT pxCanMod3Msg, UIN
 	xMsg.id  = CANmod3_GetID( pxCanMod3Msg );
 	xMsg.dataHigh = pxCanMod3Msg->dataHigh;
 	xMsg.dataLow  = pxCanMod3Msg->dataLow;
+
+	#ifdef CONFIG_ENABLE_VIRTIO_CAN_TIME_TEST
+	if( CONFIG_VIRTIO_CAN_TIME_TEST_ID ==xMsg.id)
+	{
+		uint32_t xTimeStamp = uxOsGetCurrentTick();
+		xMsg.data[0] = (xTimeStamp>>24)&0xFF;
+		xMsg.data[1] = (xTimeStamp>>16)&0xFF;
+		xMsg.data[2] = (xTimeStamp>>8 )&0xFF;
+		xMsg.data[3] = (xTimeStamp    )&0xFF;
+	}
+	#endif
 
 	if( pxCanHandle->xRxChannels[ uxBufferNum ] != NULL )
 	{
