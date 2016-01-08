@@ -517,8 +517,11 @@ typedef struct CANmod3_device
 /* Callback function of CAN Rx interrupts */
 typedef void ( xCanIsrRx )( UINT8 Port, CANmod3_MSGOBJECT *pxCanMod3Msg, UINT32 BufferNum );
 
+/* Callback function of CAN Tx interrupts */
+typedef void ( xCanIsrTx )( UINT8 Port, UINT32 xTxMask);
+
 /* Callback function of CAN Error interrupts */
-typedef void ( xCanIsrError )( UINT8 Port );
+typedef void ( xCanIsrError )( UINT8 Port , UINT32 xIntStatus );
 
 
 /**
@@ -531,7 +534,8 @@ typedef void ( xCanIsrError )( UINT8 Port );
 */
 typedef struct
 {
-	xCanIsrRx 		*pxCanIsrRxCallback;
+	xCanIsrTx           *pxCanIsrTxCallback;
+	xCanIsrRx 		    *pxCanIsrRxCallback;
 	xCanIsrError 		*pxCanIsrErrCallback;
 	UINT8			ucCanIntrNum;
 	// Hardware related entries (pointer to device, interrupt number etc)
@@ -540,14 +544,17 @@ typedef struct
 	// Local data (eg pointer to local FIFO, irq number etc)
 	UINT8  			basic_can_rx_mb; /// number of rx mailboxes used in basic CAN mode
 	UINT8  			basic_can_tx_mb; /// number of tx mailboxes used in basic CAN mode
+	UINT32 			tx_request_mask;
 } canmod3_instance_t;
 
 
 /**
 * Implementations (API)
 */
+INT32 CANmod3_RegisterTxCallback( UINT8 ucPort, xCanIsrTx *pxTxCallback );
 INT32 CANmod3_RegisterRxCallback( UINT8 ucPort, xCanIsrRx *pxRxCallback );
 INT32 CANmod3_RegisterErrCallback( UINT8 ucPort, xCanIsrError *pxErrCallback );
+INT32 CANmod3_UnRegisterTxCallback( UINT8 ucPort );
 INT32 CANmod3_UnRegisterRxCallback( UINT8 ucPort );
 INT32 CANmod3_UnRegisterErrCallback( UINT8 ucPort );
 

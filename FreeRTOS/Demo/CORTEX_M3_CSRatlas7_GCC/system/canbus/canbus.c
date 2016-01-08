@@ -100,9 +100,54 @@ static void prvCanRxCallBack( UINT8 ucPort, PCANmod3_MSGOBJECT pxCanMod3Msg, UIN
 	return;
 }
 
-static void prvCanErrCallBack( UINT8 ucPort )
+static void prvCanTxCallBack( UINT8 ucPort, UINT32 xTxMask)
 {
-	/*Need to add*/
+	PCAN_HANDLE pxCanHandle = NULL;
+	BaseType_t xHigherPriorityTaskWoken, xResult;
+
+	pxCanHandle = s_pxCanHandle[ ucPort ];
+	if( pxCanHandle->xTxEventH != NULL )
+	{
+		if((xTxMask&0xFFFF0000) != 0)
+		{
+			xResult = xEventGroupSetBitsFromISR( pxCanHandle->xTxEventH, (EventBits_t)((xTxMask>>16)&0xFFFF), &xHigherPriorityTaskWoken );
+
+			if( xResult == pdPASS )
+			{
+				portYIELD_FROM_ISR( xHigherPriorityTaskWoken );
+			}
+		}
+	}
+
+	if( pxCanHandle->xTxEventL != NULL )
+	{
+		if((xTxMask&0x0000FFFF) != 0)
+		{
+			xResult = xEventGroupSetBitsFromISR( pxCanHandle->xTxEventL, (EventBits_t)(xTxMask&0xFFFF), &xHigherPriorityTaskWoken );
+
+			if( xResult == pdPASS )
+			{
+				portYIELD_FROM_ISR( xHigherPriorityTaskWoken );
+			}
+		}
+	}
+}
+
+static void prvCanErrCallBack( UINT8 ucPort, UINT32 xIntStatus)
+{
+	PCAN_HANDLE pxCanHandle = NULL;
+	BaseType_t xHigherPriorityTaskWoken, xResult;
+
+	pxCanHandle = s_pxCanHandle[ ucPort ];
+	if( pxCanHandle->xErrEvent != NULL )
+	{
+		xResult = xEventGroupSetBitsFromISR( pxCanHandle->xErrEvent, (EventBits_t)xIntStatus, &xHigherPriorityTaskWoken );
+
+		if( xResult == pdPASS )
+		{
+			portYIELD_FROM_ISR( xHigherPriorityTaskWoken );
+		}
+	}
 }
 
 
@@ -203,9 +248,31 @@ INT32 xCanInit( UINT8 ucPortNum, UINT32 uxBitRate, PCAN_CONFIG_REG pxCanConfig,
 		goto ERR_FREE_BUFFER_LOCK;
 	}
 
+	pxCanHandle->xTxEventH = xEventGroupCreate();
+	if( pxCanHandle->xTxEventH == NULL )
+	{
+		DebugZone( ZONE_CAN_ERROR, "ERR: xTxEventH create failed in xCanInit!\r\n" );
+		goto ERR_FREE_BUFFER_LOCK;
+	}
+
+	pxCanHandle->xTxEventL = xEventGroupCreate();
+	if( pxCanHandle->xTxEventL == NULL )
+	{
+		DebugZone( ZONE_CAN_ERROR, "ERR: xTxEventL create failed in xCanInit!\r\n" );
+		goto ERR_FREE_BUFFER_LOCK;
+	}
+
+	pxCanHandle->xErrEvent = xEventGroupCreate();
+	if( pxCanHandle->xErrEvent == NULL )
+	{
+		DebugZone( ZONE_CAN_ERROR, "ERR: xErrEvent create failed in xCanInit!\r\n" );
+		goto ERR_FREE_BUFFER_LOCK;
+	}
+
 	s_pxCanHandle[ ucPortNum ] = pxCanHandle;
 
 	CANmod3_RegisterRxCallback( ucPortNum, prvCanRxCallBack );
+	CANmod3_RegisterTxCallback( ucPortNum, prvCanTxCallBack );
 	CANmod3_RegisterErrCallback( ucPortNum, prvCanErrCallBack );
 
 	return CAN_OK;
@@ -533,6 +600,31 @@ QueueHandle_t xGetVirtCanReceiveQueue( UINT8 ucPort )
 	return pxCanHandle->xVirtCanQueue;
 }
 
+EventGroupHandle_t xGetCanTransmitEventGroup( UINT8 ucPort, UINT8 ucHigh )
+{
+	PCAN_HANDLE pxCanHandle = NULL;
+
+	configASSERT( ucPort <= CAN_PORT1 );
+	pxCanHandle = s_pxCanHandle[ ucPort ];
+
+	if(ucHigh)
+	{
+		return pxCanHandle->xTxEventH;
+	}
+
+	return pxCanHandle->xTxEventL;
+}
+
+EventGroupHandle_t xGetCanErrorEventGroup( UINT8 ucPort )
+{
+	PCAN_HANDLE pxCanHandle = NULL;
+
+	configASSERT( ucPort <= CAN_PORT1 );
+	pxCanHandle = s_pxCanHandle[ ucPort ];
+
+	return pxCanHandle->xErrEvent;
+}
+
 
 INT32 xCanSend( UINT8 ucPort, PCAN_MSGOBJECT pxMsg, UINT8 ucN, UINT32 uxBsst ) /* Single Shot Transmission */
 {
@@ -578,6 +670,8 @@ INT32 xCanSend( UINT8 ucPort, PCAN_MSGOBJECT pxMsg, UINT8 ucN, UINT32 uxBsst ) /
 		if( CANmod3_OK != ( cRetv = CANmod3_SendMessage( pxCanHandle->pxCanMod3Instance, &xMod3Msg ) ) )
 			return cRetv;
 	}
+
+
 
 	return  cRetv;
 }

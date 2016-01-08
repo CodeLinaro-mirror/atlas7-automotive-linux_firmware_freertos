@@ -36,6 +36,7 @@
 #define CANBUS_H
 #include "semphr.h"
 #include "task.h"
+#include "event_groups.h"
 #include "CANmod3.h"
 
 /**
@@ -190,6 +191,9 @@ typedef struct _CAN_HANDLE
 	SemaphoreHandle_t       xRxBufferLock;
 	QueueHandle_t		xRxChannels[CANmod3_RX_MAILBOX];
 	QueueHandle_t		xVirtCanQueue;
+	EventGroupHandle_t  xTxEventH;	/* for message box 16 ~ 31 */
+	EventGroupHandle_t  xTxEventL;	/* for message box 0  ~ 15 */
+	EventGroupHandle_t  xErrEvent;
 	canmod3_instance_t 	*pxCanMod3Instance;
 } CAN_HANDLE, *PCAN_HANDLE;
 
@@ -222,6 +226,10 @@ INT32 xCanStopReceiveQueue( UINT8 ucPort, UINT8 ucN );
 INT32 xCanDeleteReceiveQueue( UINT8 ucPort, UINT8 ucN );
 
 QueueHandle_t xGetVirtCanReceiveQueue( UINT8 ucPort );
+
+EventGroupHandle_t xGetCanTransmitEventGroup( UINT8 ucPort, UINT8 ucHigh );
+
+EventGroupHandle_t xGetCanErrorEventGroup( UINT8 ucPort );
 
 INT32 xCanSend( UINT8 ucPort, PCAN_MSGOBJECT pxMsg, UINT8 ucN, UINT32 uxBsst);
 

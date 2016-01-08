@@ -197,6 +197,8 @@ static UINT32 prvCanInterruptHandle( canmod3_instance_t* this_can, UINT8 ucPort 
 {
 	UINT32 uxCanIntStatus;
 	xCanIsrError *pxErrCallback;
+	xCanIsrTx*  pxTxCallback;
+	UINT32 uxBufferStatus;
 
 	uxCanIntStatus = CANmod3_GetIntStatus( this_can );
 	if ( 0 == uxCanIntStatus )
@@ -211,8 +213,17 @@ static UINT32 prvCanInterruptHandle( canmod3_instance_t* this_can, UINT8 ucPort 
 		DebugZone( ZONE_CAN_ISR, "CAN(%d) rx interrupt!\r\n", ucPort );
 	}
 
-	if( uxCanIntStatus & CANMOD3_INT_TX_MSG )
+	if( uxCanIntStatus & CANMOD3_INT_TX_MSG ) 
+	{
 		DebugZone( ZONE_CAN_ISR, "CAN(%d) tx interrupt!\r\n", ucPort );
+		pxTxCallback = this_can->pxCanIsrTxCallback;
+		uxBufferStatus = CANmod3_GetTxBufferStatus(this_can);
+		if ( pxTxCallback )
+		{
+			pxTxCallback( ucPort, this_can->tx_request_mask & (this_can->tx_request_mask ^ uxBufferStatus) );
+		}
+		this_can->tx_request_mask &= uxBufferStatus; /* clear those tx successfully one */
+	}
 
 	if( uxCanIntStatus & CANMOD3_INT_RTR_MSG )
 		DebugZone( ZONE_CAN_ISR, "CAN(%d) - rtr_msg interrupt!\r\n", ucPort );
@@ -222,7 +233,7 @@ static UINT32 prvCanInterruptHandle( canmod3_instance_t* this_can, UINT8 ucPort 
 		pxErrCallback = this_can->pxCanIsrErrCallback;
 		if ( pxErrCallback )
 		{
-			pxErrCallback( ucPort );
+			pxErrCallback( ucPort, (uxCanIntStatus & CANMOD3_INT_ERROR_MASK) );
 		}
 
 		if( uxCanIntStatus & CANMOD3_INT_ARB_LOSS )
@@ -293,6 +304,17 @@ void INT_CBUS1_Handler( void )
 	prvCanbusISR( CANmod3_PORT1 );
 }
 
+INT32 CANmod3_RegisterTxCallback( UINT8 ucPort, xCanIsrTx *pxTxCallback )
+{
+	canmod3_instance_t* this_can = NULL;
+	if (ucPort > CANmod3_PORT1 )
+		return CANmod3_ERR;
+	this_can = &g_can[ ucPort ];
+
+	this_can->pxCanIsrTxCallback = pxTxCallback;
+
+    return CANmod3_OK;
+}
 
 INT32 CANmod3_RegisterRxCallback( UINT8 ucPort, xCanIsrRx *pxRxCallback )
 {
@@ -314,6 +336,17 @@ INT32 CANmod3_RegisterErrCallback( UINT8 ucPort, xCanIsrError *pxErrCallback )
 	this_can = &g_can[ ucPort ];
 
 	this_can->pxCanIsrErrCallback = pxErrCallback;
+    return CANmod3_OK;
+}
+
+INT32 CANmod3_UnRegisterTxCallback( UINT8 ucPort )
+{
+	canmod3_instance_t* this_can = NULL;
+	if (ucPort > CANmod3_PORT1 )
+		return CANmod3_ERR;
+	this_can = &g_can[ ucPort ];
+
+	this_can->pxCanIsrTxCallback = NULL;
 
     return CANmod3_OK;
 }
@@ -494,6 +527,7 @@ CANmod3_Init(canmod3_instance_t* this_can,
 	else
 		return(CANmod3_ERR);
 
+	this_can->pxCanIsrTxCallback = 0;
 	this_can->pxCanIsrRxCallback = 0;
 	this_can->pxCanIsrErrCallback = 0;
 
@@ -1168,10 +1202,11 @@ UINT8 CANmod3_SendMessageN(canmod3_instance_t* this_can, UINT8 n, UINT32 bSst, P
 
 		if(CAN_SEND_SST == bSst)
 			this_can->hw_reg->TxMsg[n].txb.l = pMsg->l | CANMOD3_TX_WPNH_EBL | CANMOD3_TX_WPNL_EBL
-									| CANMOD3_TX_REQ | CANMOD3_TX_ABORT_REQ;
+									| CANMOD3_TX_REQ | CANMOD3_TX_ABORT_REQ | CANMOD3_TX_INT_EBL;
 		else
-			this_can->hw_reg->TxMsg[n].txb.l = pMsg->l | CANMOD3_TX_WPNH_EBL | CANMOD3_TX_WPNL_EBL | CANMOD3_TX_REQ;
+			this_can->hw_reg->TxMsg[n].txb.l = pMsg->l | CANMOD3_TX_WPNH_EBL | CANMOD3_TX_WPNL_EBL | CANMOD3_TX_REQ | CANMOD3_TX_INT_EBL;
 
+		this_can->tx_request_mask |= (UINT32)1<<n;
 		return(CANmod3_OK);        // All went well.
 	}
 	else
@@ -1305,7 +1340,8 @@ UINT8 CANmod3_SendMessage(canmod3_instance_t* this_can, PCANmod3_MSGOBJECT pMsg)
 			this_can->hw_reg->TxMsg[n].id = pMsg->id;
 			this_can->hw_reg->TxMsg[n].dataLow = pMsg->dataLow;
 			this_can->hw_reg->TxMsg[n].dataHigh = pMsg->dataHigh;
-			this_can->hw_reg->TxMsg[n].txb.l = pMsg->l | CANMOD3_TX_WPNH_EBL | CANMOD3_TX_REQ;
+			this_can->hw_reg->TxMsg[n].txb.l = pMsg->l | CANMOD3_TX_WPNH_EBL | CANMOD3_TX_REQ | CANMOD3_TX_INT_EBL;
+			this_can->tx_request_mask |= (UINT32)1<<n;
 			success = CANmod3_OK;        // All went well.
 			break;
 		}

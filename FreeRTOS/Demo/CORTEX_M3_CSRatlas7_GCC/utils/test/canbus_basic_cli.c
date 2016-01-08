@@ -65,6 +65,9 @@ static portBASE_TYPE prvCanBusTranMesCommand( char *pcWriteBuffer, size_t xWrite
 	CAN_MSGOBJECT xPacket;
 	uint32_t uxRet, i;
 
+	EventGroupHandle_t xEventHandle;
+	EventBits_t uxBits;
+
 	uxPort = uxMesgType = uxID = uxDataLen = 0;
 
 	pcParameter1 = ( char * )FreeRTOS_CLIGetParameter( pcCommandString, 1, &xParameter1StringLength );
@@ -170,10 +173,51 @@ static portBASE_TYPE prvCanBusTranMesCommand( char *pcWriteBuffer, size_t xWrite
 	if( uxPort > CAN_PORT1 )
 		uxPort = CAN_PORT1;
 
+
+	xEventHandle = xGetCanErrorEventGroup(uxPort);
+
+	if(xEventHandle != NULL)
+	{
+		xEventGroupClearBits(xEventHandle,0xFFFF);
+	}
+
 	uxRet = xCanSend( uxPort, &xPacket, 31, CAN_SEND_NORMAL );
 
 	if ( CAN_OK != uxRet)
+	{
 		DebugMsg( "send failed, ret is 0x%x \r\n", uxRet );
+	}
+	else
+	{
+
+		if(xEventHandle != NULL)
+		{
+			uxBits = xEventGroupWaitBits(xEventHandle,0xFFFF,pdTRUE,pdFALSE,1);
+
+			if(uxBits != 0)
+			{
+				xCanAbortTxBufferN(uxPort,31);
+				DebugMsg(" abort tx as error 0x%X\r\n",uxBits);
+			}
+			else
+			{
+				xEventHandle = xGetCanTransmitEventGroup(uxPort,TRUE);
+				if(xEventHandle != NULL)
+				{
+					uxBits = xEventGroupWaitBits(xEventHandle,0xFFFF,pdTRUE,pdFALSE,1);
+
+					if(uxBits != 0)
+					{
+						DebugMsg(" send through message box 0x%X OK\r\n",(uxBits<<16));
+					}
+					else
+					{
+						DebugMsg(" failed as no tx confirmation\r\n");
+					}
+				}
+			}
+		}
+	}
 
 	return 0;
 }

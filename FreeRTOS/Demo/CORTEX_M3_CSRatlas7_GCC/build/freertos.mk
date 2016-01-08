@@ -27,4 +27,5 @@ OBJS += ${COMPILER}/queue.o
 OBJS += ${COMPILER}/tasks.o
 OBJS += ${COMPILER}/croutine.o
 OBJS += ${COMPILER}/heap_4.o
-
+OBJS += ${COMPILER}/event_groups.o
+OBJS += ${COMPILER}/timers.o
