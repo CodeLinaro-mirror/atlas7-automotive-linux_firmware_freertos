@@ -1,10 +1,37 @@
-/******************************************************************************
+/*
  * gpio.c - Driver for Atlas7 GPIO RTCM Controller
  *
- * Copyright Cambridge Silicon Radio Limited 2015.
+ * Copyright (c) 2015-2016, The Linux Foundation. All rights reserved.
  *
- ******************************************************************************/
-/* FreeRTOS includes. */
+ * Redistribution and use in source and binary forms, with or without
+ * modification, are permitted provided that the following conditions are
+ * met:
+ *
+ *    * Redistributions of source code must retain the above copyright
+ *      notice, this list of conditions and the following disclaimer.
+ *
+ *    * Redistributions in binary form must reproduce the above
+ *      copyright notice, this list of conditions and the following
+ *      disclaimer in the documentation and/or other materials provided
+ *      with the distribution.
+ *
+ *    * Neither the name of The Linux Foundation nor the names of its
+ *      contributors may be used to endorse or promote products derived
+ *      from this software without specific prior written permission.
+ *
+ * THIS SOFTWARE IS PROVIDED "AS IS" AND ANY EXPRESS OR IMPLIED
+ * WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF
+ * MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NON-INFRINGEMENT
+ * ARE DISCLAIMED.  IN NO EVENT SHALL THE COPYRIGHT OWNER OR CONTRIBUTORS
+ * BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR
+ * CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF
+ * SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR
+ * BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY,
+ * WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE
+ * OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN
+ * IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+ */
+
 #include "FreeRTOS.h"
 #include "task.h"
 #include "semphr.h"
@@ -216,7 +243,7 @@ void INT_GPIO_VDIFM_3_Handler( void )
 	vGpioChipISR( eGpioVdifmSpRgmii );
 }
 
-static void __on_retain prvGpioSetDirectionInput( xGpioChip *pxGpioChip, uint8_t ucGpioIdx, uint8_t ucApiType )
+static void prvGpioSetDirectionInput( xGpioChip *pxGpioChip, uint8_t ucGpioIdx, uint8_t ucApiType )
 {
 	volatile uint32_t uxVal;
 
@@ -232,7 +259,7 @@ static void __on_retain prvGpioSetDirectionInput( xGpioChip *pxGpioChip, uint8_t
 		xSemaphoreGive( pxGpioChip->xLock );
 }
 
-static void __on_retain prvGpioSetDirectionOutput( xGpioChip *pxGpioChip, uint8_t ucGpioIdx, uint8_t ucValue, uint8_t ucApiType )
+static void prvGpioSetDirectionOutput( xGpioChip *pxGpioChip, uint8_t ucGpioIdx, uint8_t ucValue, uint8_t ucApiType )
 {
 	volatile uint32_t uxRegVal;
 
@@ -254,7 +281,7 @@ static void __on_retain prvGpioSetDirectionOutput( xGpioChip *pxGpioChip, uint8_
 		xSemaphoreGive( pxGpioChip->xLock );
 }
 
-static void __on_retain prvGpioSetValue( xGpioChip *pxGpioChip, uint8_t ucGpioIdx, uint8_t ucValue, uint8_t ucApiType )
+static void prvGpioSetValue( xGpioChip *pxGpioChip, uint8_t ucGpioIdx, uint8_t ucValue, uint8_t ucApiType )
 {
 	volatile uint32_t uxRegVal;
 
@@ -286,27 +313,6 @@ static uint32_t __on_retain prvGpioGetValue( xGpioChip *pxGpioChip, uint8_t ucGp
 		xSemaphoreGive( pxGpioChip->xLock );
 
 	return !!( uxRegVal & GPIO_BIT_DATAIN_MASK );
-}
-
-/* Functions can be used in ISR and sleep wakeup */
-void __on_retain vRetainGpioSetDirectionInputUnsafe( eGpioChipId eChipId, uint8_t ucGpioIdx )
-{
-	prvGpioSetDirectionInput( pxGpioChipList[ eChipId ], ucGpioIdx, GPIO_API_UNSAFE );
-}
-
-void __on_retain vRetainGpioSetDirectionOutputUnsafe( eGpioChipId eChipId, uint8_t ucGpioIdx, uint8_t ucValue )
-{
-	 prvGpioSetDirectionOutput( pxGpioChipList[ eChipId ], ucGpioIdx, ucValue, GPIO_API_UNSAFE);
-}
-
-void __on_retain vRetainGpioSetValueUnsafe( eGpioChipId eChipId, uint8_t ucGpioIdx, uint8_t ucValue )
-{
-	prvGpioSetValue( pxGpioChipList[ eChipId ], ucGpioIdx, ucValue, GPIO_API_UNSAFE);
-}
-
-uint32_t __on_retain uxRetainGpioGetValueUnsafe( eGpioChipId eChipId, uint8_t ucGpioIdx )
-{
-	return prvGpioGetValue( pxGpioChipList[ eChipId ], ucGpioIdx, GPIO_API_UNSAFE);
 }
 
 /* Functions can be used in normal scenes */
@@ -434,4 +440,60 @@ xFailed:
 	xSemaphoreGive( pxGpioChip->xLock );
 
 	return xRet;
+}
+
+void __on_retain vRetainGpioSetDirectionInputUnsafe( eGpioChipId eChipId, uint8_t ucGpioIdx )
+{
+	if(eGpioRtcm == (eChipId))
+	{
+		volatile uint32_t uxVal;
+		uxVal = SOC_REG(  GPIO_RTCM_BASE + 4*(ucGpioIdx) );
+		uxVal &= ~GPIO_BIT_OUT_EN_MASK;
+		SOC_REG( GPIO_RTCM_BASE + 4*(ucGpioIdx) ) = uxVal;
+	}
+}
+void __on_retain vRetainGpioSetDirectionOutputUnsafe( eGpioChipId eChipId, uint8_t ucGpioIdx, uint8_t ucValue )
+{
+
+	if(eGpioRtcm == (eChipId))
+	{
+		volatile uint32_t uxRegVal;
+
+		uxRegVal = SOC_REG( GPIO_RTCM_BASE + 4*(ucGpioIdx) );
+		if ( ucValue )
+			uxRegVal |= GPIO_BIT_DATAOUT_MASK;
+		else
+			uxRegVal &= ~GPIO_BIT_DATAOUT_MASK;
+
+		uxRegVal &= ~GPIO_BIT_INTR_EN_MASK;
+		uxRegVal |= GPIO_BIT_OUT_EN_MASK;
+
+		SOC_REG( GPIO_RTCM_BASE + 4*(ucGpioIdx) ) = uxRegVal;
+	}
+}
+
+void __on_retain vRetainGpioSetValueUnsafe( eGpioChipId eChipId, uint8_t ucGpioIdx, uint8_t ucValue )
+{
+	if(eGpioRtcm == (eChipId))
+	{
+		volatile uint32_t uxRegVal;
+
+		uxRegVal = SOC_REG( GPIO_RTCM_BASE + 4*(ucGpioIdx) );
+		if ( ucValue )
+			uxRegVal |= GPIO_BIT_DATAOUT_MASK;
+		else
+			uxRegVal &= ~GPIO_BIT_DATAOUT_MASK;
+
+		SOC_REG( GPIO_RTCM_BASE + 4*(ucGpioIdx) ) = uxRegVal;
+	}
+}
+
+uint32_t __on_retain uxRetainGpioGetValueUnsafe( eGpioChipId eChipId, uint8_t ucGpioIdx )
+{
+	if(eGpioRtcm == (eChipId))
+	{
+		return (!!(SOC_REG( GPIO_RTCM_BASE + 4*(ucGpioIdx) ) & GPIO_BIT_DATAIN_MASK));
+	}
+
+	return 0;
 }

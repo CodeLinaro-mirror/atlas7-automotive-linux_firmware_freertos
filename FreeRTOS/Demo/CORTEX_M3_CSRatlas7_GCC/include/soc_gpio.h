@@ -287,10 +287,10 @@ void vGpioSetValue( eGpioChipId eChipId, uint8_t ucGpioIdx, uint8_t ucValue );
 uint32_t uxGpioGetValue( eGpioChipId eChipId, uint8_t ucGpioIdx );
 
 /* Functions can be used in ISR and sleep wakeup */
-void __on_retain vRetainGpioSetDirectionInputUnsafe( eGpioChipId eChipId, uint8_t ucGpioIdx );
-void __on_retain vRetainGpioSetDirectionOutputUnsafe( eGpioChipId eChipId, uint8_t ucGpioIdx, uint8_t ucValue );
-void __on_retain vRetainGpioSetValueUnsafe( eGpioChipId eChipId, uint8_t ucGpioIdx, uint8_t ucValue );
-uint32_t __on_retain uxRetainGpioGetValueUnsafe( eGpioChipId eChipId, uint8_t ucGpioIdx );
+void vRetainGpioSetDirectionInputUnsafe( eGpioChipId eChipId, uint8_t ucGpioIdx );
+void vRetainGpioSetDirectionOutputUnsafe( eGpioChipId eChipId, uint8_t ucGpioIdx, uint8_t ucValue );
+void vRetainGpioSetValueUnsafe( eGpioChipId eChipId, uint8_t ucGpioIdx, uint8_t ucValue );
+uint32_t uxRetainGpioGetValueUnsafe( eGpioChipId eChipId, uint8_t ucGpioIdx );
 
 /* Callback function of GPIO pin interrupts */
 typedef void ( xGpioPinISR )( eGpioChipId eChipId, uint8_t ucGpioIdx, void *pxData );
