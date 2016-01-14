@@ -53,4 +53,17 @@ struct qspi_test_nor_info
 void vQspiXipTestStart( void *pvParameters );
 void vQspiXipInterfaceTestStart( UINT32 uxClk, UINT32 rd_op );
 
+struct xip_strc {
+	UINT32 clk_div;
+	UINT32 cpu_clk_hz;
+};
+struct xip_strc xip_strc_var;
+UINT32 clk_div;
+UINT32 cpu_clk_hz;// =  192 * 1000 * 1000;
+UINT32 read_op;
+UINT32 read_times;
+UINT32 qspi_delay_line;
+UINT32 rd_delay;
+UINT32 loop_times;
+UINT32 test_mode;
 #endif /* __QSPI_MEM_LIB_H__ */

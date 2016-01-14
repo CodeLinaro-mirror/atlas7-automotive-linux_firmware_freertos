@@ -306,11 +306,11 @@ static uint32_t __on_retain prvGpioGetValue( xGpioChip *pxGpioChip, uint8_t ucGp
 		xSemaphoreTake( pxGpioChip->xLock, portMAX_DELAY );
 
 	uxRegVal = SOC_REG( GPIO_CTRL_REG( pxGpioChip, ucGpioIdx ) );
-
+	DebugMsg("0x%x\r\n", uxRegVal);
 	if ( ucApiType == GPIO_API_SAFE )
 		xSemaphoreGive( pxGpioChip->xLock );
 
-	return !!( uxRegVal & GPIO_BIT_DATAIN_MASK );
+	return !!( uxRegVal & GPIO_BIT_DATAOUT_MASK );
 }
 
 /* Functions can be used in normal scenes */

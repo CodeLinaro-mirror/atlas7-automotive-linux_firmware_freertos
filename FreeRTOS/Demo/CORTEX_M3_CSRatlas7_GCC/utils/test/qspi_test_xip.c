@@ -43,6 +43,7 @@
 #include "qspi.h"
 #include "soc_cache.h"
 #include "soc_timer.h"
+#include "soc_gpio.h"
 
 #include "qspi_test_xip.h"
 
@@ -65,16 +66,34 @@ struct qspi_test_nor_info *pxInfo = NULL;
 static INT32 prvCompareRegionsByDword( ulv *pxBufA, ulv *pxBufB, UINT32 uxCount )
 {
 	INT32 uxRet = 0;
-	UINT32 uxN;
+	UINT32 uxN, times, equal_times;
 	ulv *pxP1 = pxBufA;
 	ulv *pxP2 = pxBufB;
+	ulv temp1, temp2;
 
 	for( uxN = 0; uxN < uxCount; uxN++, pxP1++, pxP2++ )
 	{
-		if( *pxP1 != *pxP2 )
+		temp1 = *pxP1;
+		temp2 = *pxP2;
+		if( temp1 != temp2 )
 		{
-			printf( "dowrd FAILURE: addrss, 0x%08x, 0x%08x;value, 0x%x != 0x%x\r\n",
-					( UINT32 )pxP1, ( UINT32 )pxP2, ( UINT32 )( *pxP1 ), ( UINT32 )( *pxP2 ) );
+			vGpioSetValue(eGpioRtcm, GPIO_RTC_0, 1);
+			if (read_times == 0)
+				printf( "dowrd FAILURE: addrss, 0x%08x, 0x%08x;value, in check(first read):0x%x != 0x%x in print(second read):0x%x != 0x%x\r\n",
+					( UINT32 )pxP1, ( UINT32 )pxP2, temp1, temp2, *pxP1, *pxP2 );
+			else {
+				times = equal_times = 0;
+				printf ( "dowrd FAILURE: address, 0x%08x - 0x%08x, value 0x%x --- 0x%x in read times %d\r\n", ( UINT32 )pxP1, ( UINT32 )pxP2, temp1, temp2, times + 1);
+				for (times = 1; times < read_times; times++) {
+					temp1 = *pxP1;
+					temp2 = *pxP2;
+					printf ( "dowrd FAILURE: address, 0x%08x - 0x%08x, value 0x%x --- 0x%x in read times %d\r\n", ( UINT32 )pxP1, ( UINT32 )pxP2, temp1, temp2, times +1);
+					if ( temp1 == temp2 )
+						equal_times++;
+				}
+				printf ( "in %d times read, read equal times:%d read non-equal times:%d\r\n", read_times, equal_times, (read_times - equal_times) );
+			}
+			vGpioSetValue(eGpioRtcm, GPIO_RTC_0, 0);
 			uxRet = -1;
 		}
 	}
@@ -84,16 +103,34 @@ static INT32 prvCompareRegionsByDword( ulv *pxBufA, ulv *pxBufB, UINT32 uxCount 
 static INT32 prvCompareRegionsByWord( ulv *pxBufA, ulv *pxBufB, size_t uxCount )
 {
 	INT32 uxRet = 0;
-	UINT32 uxN;
+	UINT32 uxN, times, equal_times;
 	u16v *psP1 = ( u16v* )pxBufA;
 	u16v *psP2 = ( u16v* )pxBufB;
+	u16v temp1, temp2;
 
 	for( uxN = 0; uxN < uxCount * 2; uxN++ )
 	{
-		if( *psP1 != *psP2 )
+		temp1 = *psP1;
+		temp2 = *psP2;
+		if( temp1 != temp2 )
 		{
-			printf( "Word FAILURE: addrss, 0x%08x, 0x%08x;value, 0x%x != 0x%x\r\n",
-					( UINT32 )psP1, ( UINT32 )psP2, *psP1, *psP2 );
+			vGpioSetValue(eGpioRtcm, GPIO_RTC_0, 1);
+			if (read_times == 0)
+				printf( "Word FAILURE: addrss, 0x%08x, 0x%08x;value, in check(first read):0x%x != 0x%x in print(second read):0x%x != 0x%x\r\n",
+					( UINT32 )psP1, ( UINT32 )psP2, temp1, temp2, *psP1, *psP2 );
+			else {
+				times = equal_times = 0;
+				printf ( "dowrd FAILURE: address, 0x%08x - 0x%08x, value 0x%x --- 0x%x in read times %d\r\n", ( UINT32 )psP1, ( UINT32 )psP2, temp1, temp2, times + 1);
+				for (times = 1; times < read_times; times++) {
+					temp1 = *psP1;
+					temp2 = *psP2;
+					printf ( "dowrd FAILURE: address, 0x%08x - 0x%08x, value 0x%x --- 0x%x in read times %d\r\n", ( UINT32 )psP1, ( UINT32 )psP2, temp1, temp2, times +1);
+					if ( temp1 == temp2 )
+						equal_times++;
+				}
+				printf ( "in %d times read, read equal times:%d read non-equal times:%d\r\n", read_times, equal_times, (read_times - equal_times) );
+			}
+			vGpioSetValue(eGpioRtcm, GPIO_RTC_0, 0);
 			uxRet = -1;
 		}
 		psP1 += 1;
@@ -105,16 +142,34 @@ static INT32 prvCompareRegionsByWord( ulv *pxBufA, ulv *pxBufB, size_t uxCount )
 static INT32 prvCompareRegionsByByte( ulv *pxBufA, ulv *pxBufB, size_t uxCount )
 {
 	INT32 uxRet = 0;
-	UINT32 uxN;
+	UINT32 uxN, times, equal_times;
 	u8v *pcP1 = ( u8v* )pxBufA;
 	u8v *pcP2 = ( u8v* )pxBufB;
+	u8v temp1, temp2;
 
 	for( uxN = 0; uxN < uxCount * 4; uxN++ )
 	{
-		if( *pcP1 != *pcP2 )
+		temp1 = *pcP1;
+		temp2 = *pcP2;
+		if( temp1 != temp2 )
 		{
-			printf( "Byte FAILURE: addrss, 0x%08x, 0x%08x;value, 0x%x != 0x%x\r\n",
-					( UINT32 )pcP1, ( UINT32 )pcP2, *pcP1, *pcP2 );
+			vGpioSetValue(eGpioRtcm, GPIO_RTC_0, 1);
+			if (read_times == 0)
+				printf( "Byte FAILURE: addrss, 0x%08x, 0x%08x;value, in check(first read):0x%x != 0x%x in print(second read):0x%x != 0x%x\r\n",
+					( UINT32 )pcP1, ( UINT32 )pcP2, temp1, temp2, *pcP1, *pcP2 );
+			else {
+				times = equal_times = 0;
+				printf ( "dowrd FAILURE: address, 0x%08x - 0x%08x, value 0x%x --- 0x%x in read times %d\r\n", ( UINT32 )pcP1, ( UINT32 )pcP2, temp1, temp2, times + 1);
+				for (times = 1; times < read_times; times++) {
+					temp1 = *pcP1;
+					temp2 = *pcP2;
+					printf ( "dowrd FAILURE: address, 0x%08x - 0x%08x, value 0x%x --- 0x%x in read times %d\r\n", ( UINT32 )pcP1, ( UINT32 )pcP2, temp1, temp2, times +1);
+					if ( temp1 == temp2 )
+						equal_times++;
+				}
+				printf ( "in %d times read, read equal times:%d read non-equal times:%d\r\n", read_times, equal_times, (read_times - equal_times) );
+			}
+			vGpioSetValue(eGpioRtcm, GPIO_RTC_0, 0);
 			/* printf( "Skipping to next test..." ); */
 			uxRet = -1;
 		}
@@ -127,19 +182,37 @@ static INT32 prvCompareRegionsByByte( ulv *pxBufA, ulv *pxBufB, size_t uxCount )
 static INT32 random_prvCompareRegionsByDword( ulv *pxBufA, ulv *pxBufB, size_t uxCount )
 {
 	INT32 uxRet = 0;
-	UINT32 uxN, j;
+	UINT32 uxN, j, times, equal_times;
 	ulv *pxP1 = pxBufA;
 	ulv *pxP2 = pxBufB;
+	ulv temp1, temp2;
 
 	j = 0;
 	do{
 		uxN = rand_ul() % uxCount;
 		pxP1 = pxBufA + uxN;
 		pxP2 = pxBufB + uxN;
-		if( *pxP1 != *pxP2 )
+		temp1 = *pxP1;
+		temp2 = *pxP2;
+		if( temp1 != temp2 )
 		{
-			printf( "Radom Dowrd FAILURE: addrss, 0x%08x, 0x%08x;value, 0x%x != 0x%x\r\n",
-				( UINT32 )pxP1, ( UINT32 )pxP2, ( UINT32 )( *pxP1 ), ( UINT32 )( *pxP2 ) );
+			vGpioSetValue(eGpioRtcm, GPIO_RTC_0, 1);
+			if (read_times == 0)
+				printf( "Radom Dowrd FAILURE: addrss, 0x%08x, 0x%08x;value, in check(first read):0x%x != 0x%x in print(second read):0x%x != 0x%x\r\n",
+					( UINT32 )pxP1, ( UINT32 )pxP2, temp1, temp2, *pxP1, *pxP2 );
+			else {
+				times = equal_times = 0;
+				printf ( "dowrd FAILURE: address, 0x%08x - 0x%08x, value 0x%x --- 0x%x in read times %d\r\n", ( UINT32 )pxP1, ( UINT32 )pxP2, temp1, temp2, times + 1);
+				for (times = 1; times < read_times; times++) {
+					temp1 = *pxP1;
+					temp2 = *pxP2;
+					printf ( "dowrd FAILURE: address, 0x%08x - 0x%08x, value 0x%x --- 0x%x in read times %d\r\n", ( UINT32 )pxP1, ( UINT32 )pxP2, temp1, temp2, times +1);
+					if ( temp1 == temp2 )
+						equal_times++;
+				}
+				printf ( "in %d times read, read equal times:%d read non-equal times:%d\r\n", read_times, equal_times, (read_times - equal_times) );
+			}
+			vGpioSetValue(eGpioRtcm, GPIO_RTC_0, 0);
 			uxRet = -1;
 		}
 	}while(j++ < uxCount );
@@ -149,9 +222,10 @@ static INT32 random_prvCompareRegionsByDword( ulv *pxBufA, ulv *pxBufB, size_t u
 static INT32 random_prvCompareRegionsByWord( ulv *pxBufA, ulv *pxBufB, size_t uxCount )
 {
 	INT32 uxRet = 0;
-	size_t uxN, j;
+	size_t uxN, j, times, equal_times;
 	u16v *psP1 = ( u16v* )pxBufA;
 	u16v *psP2 = ( u16v* )pxBufB;
+	u16v temp1, temp2;
 
 	j = 0;
 	do{
@@ -159,10 +233,27 @@ static INT32 random_prvCompareRegionsByWord( ulv *pxBufA, ulv *pxBufB, size_t ux
 		uxN = uxN % ( uxCount * 2);
 		psP1 = ( u16v* )pxBufA + uxN;
 		psP2 = ( u16v* )pxBufB + uxN;
-		if( *psP1 != *psP2 )
+		temp1 = *psP1;
+		temp2 = *psP2;
+		if( temp1 != temp2 )
 		{
-			printf( "Random word FAILURE: addrss, 0x%08x, 0x%08x;value, 0x%x != 0x%x\r\n",
-					( UINT32 )psP1, ( UINT32 )psP2, *psP1, *psP2 );
+			vGpioSetValue(eGpioRtcm, GPIO_RTC_0, 1);
+			if (read_times == 0)
+				printf( "Word FAILURE: addrss, 0x%08x, 0x%08x;value, in check(first read):0x%x != 0x%x in print(second read):0x%x != 0x%x\r\n",
+					( UINT32 )psP1, ( UINT32 )psP2, temp1, temp2, *psP1, *psP2 );
+			else {
+				times = equal_times = 0;
+				printf ( "dowrd FAILURE: address, 0x%08x - 0x%08x, value 0x%x --- 0x%x in read times %d\r\n", ( UINT32 )psP1, ( UINT32 )psP2, temp1, temp2, times + 1);
+				for (times = 1; times < read_times; times++) {
+					temp1 = *psP1;
+					temp2 = *psP2;
+					printf ( "dowrd FAILURE: address, 0x%08x - 0x%08x, value 0x%x --- 0x%x in read times %d\r\n", ( UINT32 )psP1, ( UINT32 )psP2, temp1, temp2, times +1);
+					if ( temp1 == temp2 )
+						equal_times++;
+				}
+				printf ( "in %d times read, read equal times:%d read non-equal times:%d\r\n", read_times, equal_times, (read_times - equal_times) );
+			}
+			vGpioSetValue(eGpioRtcm, GPIO_RTC_0, 0);
 			uxRet = -1;
 		}
 	}while(j++ < uxCount * 2);
@@ -172,9 +263,10 @@ static INT32 random_prvCompareRegionsByWord( ulv *pxBufA, ulv *pxBufB, size_t ux
 static INT32 random_prvCompareRegionsByByte( ulv *pxBufA, ulv *pxBufB, size_t uxCount )
 {
 	INT32 uxRet = 0;
-	size_t uxN, j;
+	size_t uxN, j, times, equal_times;
 	u8v *pcP1 = ( u8v* )pxBufA;
 	u8v *pcP2 = ( u8v* )pxBufB;
+	u8v temp1, temp2;
 
 	j = 0;
 	do {
@@ -182,9 +274,27 @@ static INT32 random_prvCompareRegionsByByte( ulv *pxBufA, ulv *pxBufB, size_t ux
 		uxN = uxN % ( uxCount * 4 );
 		pcP1 = ( u8v* )pxBufA + uxN;
 		pcP2 = ( u8v* )pxBufB + uxN;
-		if( *pcP1 != *pcP2 ) {
-			printf( "Random Byte FAILURE: addrss, 0x%08x, 0x%08x;value, 0x%x != 0x%x\r\n",
-					( UINT32 )pcP1, ( UINT32 )pcP2, *pcP1, *pcP2 );
+		temp1 = *pcP1;
+		temp2 = *pcP2;
+		if( temp1 != temp2 )
+		{
+			vGpioSetValue(eGpioRtcm, GPIO_RTC_0, 1);
+			if (read_times == 0)
+				printf( "Byte FAILURE: addrss, 0x%08x, 0x%08x;value, in check(first read):0x%x != 0x%x in print(second read):0x%x != 0x%x\r\n",
+					( UINT32 )pcP1, ( UINT32 )pcP2, temp1, temp2, *pcP1, *pcP2 );
+			else {
+				times = equal_times = 0;
+				printf ( "dowrd FAILURE: address, 0x%08x - 0x%08x, value 0x%x --- 0x%x in read times %d\r\n", ( UINT32 )pcP1, ( UINT32 )pcP2, temp1, temp2, times + 1);
+				for (times = 1; times < read_times; times++) {
+					temp1 = *pcP1;
+					temp2 = *pcP2;
+					printf ( "dowrd FAILURE: address, 0x%08x - 0x%08x, value 0x%x --- 0x%x in read times %d\r\n", ( UINT32 )pcP1, ( UINT32 )pcP2, temp1, temp2, times +1);
+					if ( temp1 == temp2 )
+						equal_times++;
+				}
+				printf ( "in %d times read, read equal times:%d read non-equal times:%d\r\n", read_times, equal_times, (read_times - equal_times) );
+			}
+			vGpioSetValue(eGpioRtcm, GPIO_RTC_0, 0);
 			uxRet = -1;
 		}
 	}while(j++ < uxCount * 4 );
@@ -193,24 +303,28 @@ static INT32 random_prvCompareRegionsByByte( ulv *pxBufA, ulv *pxBufB, size_t ux
 
 static INT32 prvQspiTestCompareRegions( ulv *pxBufA, ulv *pxBufB, size_t uxCount )
 {
-	if( prvCompareRegionsByDword( pxBufA, pxBufB, uxCount ) )
-		return -1;
-	printf( "dword test success.\r\n" );
-	if( prvCompareRegionsByWord( pxBufA, pxBufB, uxCount ) )
-		return -1;
-	printf( "word test success.\r\n" );
-	if( prvCompareRegionsByByte( pxBufA, pxBufB, uxCount ) )
-		return -1;
-	printf( "byte test success.\r\n" );
-	if( random_prvCompareRegionsByDword( pxBufA, pxBufB, uxCount ) )
-		return -1;
-	printf( "random dword test success.\r\n" );
-	if( random_prvCompareRegionsByWord( pxBufA, pxBufB, uxCount ) )
-		return -1;
-	printf( "random word test success.\r\n" );
-	if( random_prvCompareRegionsByByte( pxBufA, pxBufB, uxCount ) )
-		return -1;
-	printf( "random byte test success.\r\n" );
+	if (test_mode & 0x1) {
+		if( prvCompareRegionsByDword( pxBufA, pxBufB, uxCount ) )
+			return -1;
+		printf( "dword test success.\r\n" );
+		if( prvCompareRegionsByWord( pxBufA, pxBufB, uxCount ) )
+			return -1;
+		printf( "word test success.\r\n" );
+		if( prvCompareRegionsByByte( pxBufA, pxBufB, uxCount ) )
+			return -1;
+		printf( "byte test success.\r\n" );
+	}
+	if (test_mode & 0x2) {
+		if( random_prvCompareRegionsByDword( pxBufA, pxBufB, uxCount ) )
+			return -1;
+		printf( "random dword test success.\r\n" );
+		if( random_prvCompareRegionsByWord( pxBufA, pxBufB, uxCount ) )
+			return -1;
+		printf( "random word test success.\r\n" );
+		if( random_prvCompareRegionsByByte( pxBufA, pxBufB, uxCount ) )
+			return -1;
+		printf( "random byte test success.\r\n" );
+	}
 	return 0;
 
 }
@@ -261,7 +375,8 @@ static INT32 prvQspiTestRandomValue( ulv *pxBufA, ulv *pxBufB, size_t uxCount, s
 	ul uxOffB = ( ul )pxBufB - L2_MEMORY_QSPI + uxXipBase;
 	size_t uxN;
 	ul uxData;
-
+	UINT32 uxTimes;
+	/*
 	vQspiSwitchHost();
 	vQspiEraseFlash( uxOffA, uxCount * 4 );
 	vQspiEraseFlash( uxOffB, uxCount * 4 );
@@ -273,9 +388,12 @@ static INT32 prvQspiTestRandomValue( ulv *pxBufA, ulv *pxBufB, size_t uxCount, s
 		uxOffA += 4;
 		uxOffB += 4;
 	}
+	*/
 	vQspiSwitchXotf();
-	if( 0 != prvQspiTestCompareRegions( pxBufA, pxBufB, uxCount ) )
-		return -1;
+	for (uxTimes = 0; uxTimes < loop_times; uxTimes++) {
+		if( 0 != prvQspiTestCompareRegions( pxBufA, pxBufB, uxCount ) )
+			return -1;
+	}
 	return 0;
 }
 
@@ -512,7 +630,7 @@ const struct qspi_test tests[] = {
 	{NULL, NULL}
 };
 
-static INT32 prvQspiXipTest( UINT32 uxAddr, UINT32 uxSize, UINT32 uxXipBase, UINT32 uxExtAddr )
+static INT32 prvQspiXipTest( UINT32 uxAddr, UINT32 uxSize, UINT32 uxXipBase, UINT32 uxExtAddr, UINT32 clk_div, UINT32 read_op )
 {
 	ul uxN;
 	UINT32  uxBufSize, uxHalfLen, uxCount;
@@ -536,34 +654,41 @@ static INT32 prvQspiXipTest( UINT32 uxAddr, UINT32 uxSize, UINT32 uxXipBase, UIN
 
 	vQspiSetXipBase( uxXipBase );
 
-	for( uxClk = 0; uxClk < 16; uxClk++ )
 	{
-		for( uxMod = 0; uxMod < 2; uxMod++ )
+		uxClk = clk_div;
+		//for( uxMod = 0; uxMod < 2; uxMod++ )
 		{
-			for( uxRdOpIndx = 0; uxRdOpIndx < pxInfo->uRxOpNum; uxRdOpIndx++ )
+			uxMod = 0;
+			//for( uxRdOpIndx = 0; uxRdOpIndx < pxInfo->uRxOpNum; uxRdOpIndx++ )
 			{
+				uxRdOpIndx = read_op;
 				uxWrtOp = 0;
 				printf( "clock div is 0x%x\r\n", uxClk );
 				vQspiSwitchHost();
 				vQspiSetClock( uxClk );
+				/*
 				if( uxClk < 2 )
 					vQspiSetRxDelay( 2 );
 				else if( 7 < uxClk )
 					vQspiSetRxDelay( 7 );
 				else
 					vQspiSetRxDelay( uxClk );
-				printf( "spi mode is 0x%x\r\n", uxMod );
+				*/
+				vQspiSetRxDelay( rd_delay );
+
+				printf( "spi mode is 0x%x clk_div is 0x%x rd_delay:0x%x\r\n", uxMod, uxClk, rd_delay );
 				vQspiSetMode( uxMod );
 				printf( "read op is (0x%x), write op is (0x%x)\r\n",
 						pxInfo->uRxOp[ uxRdOpIndx ], uxWrtOp );
 				vQspiSetWorkMode( pxInfo->uRxOp[ uxRdOpIndx ], uxWrtOp, uxExtAddr);
 				printf( "uxCount is 0x%x\r\n", uxCount );
+				/*
 				printf( "%s: ", "Stuck Address" );
 				if(!prvQspiTestStuckAddress(pAligned, uxBufSize / sizeof( ul ), uxXipBase ) )
 					printf( "ok\r\n" );
 				else
 					xExitCode |= QSPI_EXIT_FAIL;
-
+				*/
 				for( uxN = 0;; uxN++ )
 				{
 					if( !tests[ uxN ].name )
@@ -594,19 +719,18 @@ static struct qspi_test_nor_info * xQspiTestGetNorInfo( char * xNorName )
 	return NULL;
 }
 
-#define QSPI_TEST_SIZE		0x1000
+#define QSPI_TEST_SIZE		0x100000
 void vQspiXipTestStart( void *pvParameters )
 {
 	UINT32 result = 0;
 	char xNorName[16];
-
 	vDcacheDisable();
 
 	memset( xNorName, 0, sizeof( xNorName ) );
-	vQspiInit();
+	vQspiInit(qspi_delay_line);
 	xQspiGetNorName( xNorName );
 
-	DebugMsg( "nor name is %s!\r\n", xNorName );
+	DebugMsg( "nor name is %s! clk_div:0x%x\r\n", xNorName, clk_div );
 	pxInfo = xQspiTestGetNorInfo( xNorName );
 	if( NULL == pxInfo )
 	{
@@ -617,41 +741,45 @@ void vQspiXipTestStart( void *pvParameters )
 	/* RETAIN_SRAM */
 	DebugMsg( "begin Retain mem test!\r\n" );
 	DebugMsg( "24 bit address test\r\n" );
-	if( QSPI_EXIT_FAIL == prvQspiXipTest(L2_MEMORY_QSPI, QSPI_TEST_SIZE, 0, 0 ) )
+	if( QSPI_EXIT_FAIL == prvQspiXipTest(L2_MEMORY_QSPI, QSPI_TEST_SIZE, 0, 0, clk_div, read_op ) )
 	{
 		result |= QSPI_EXIT_FAIL;
 		DebugMsg( "24 bit address test failed.\r\n" );
 	}
-
+	/*
 	DebugMsg( "24 bit address xip base test\r\n" );
 	if( QSPI_EXIT_FAIL == prvQspiXipTest(L2_MEMORY_QSPI, QSPI_TEST_SIZE, pxInfo->uNorSize / 2, 0 ) )
 	{
 		result |= QSPI_EXIT_FAIL;
 		DebugMsg( "24 bit address xip base test failed.\r\n" );
 	}
+	*/
 
 	if( pxInfo->uNorSize > NOR_24BIT_ADDRESS_SIZE )
 	{
 		DebugMsg( "32 bit address test\r\n" );
-		if( QSPI_EXIT_FAIL == prvQspiXipTest(L2_MEMORY_QSPI, 2*QSPI_TEST_SIZE, 0, 1 ) )
+		if( QSPI_EXIT_FAIL == prvQspiXipTest(L2_MEMORY_QSPI, QSPI_TEST_SIZE, 0, 1, clk_div, read_op ) )
 		{
 			result |= QSPI_EXIT_FAIL;
 			DebugMsg( "32 bit address test failed.\r\n" );
 		}
-
+		/*
 		DebugMsg( "32 bit address xip base test\r\n" );
 		if( QSPI_EXIT_FAIL == prvQspiXipTest(L2_MEMORY_QSPI, QSPI_TEST_SIZE, pxInfo->uNorSize / 2, 1 ) )
 		{
 			result |= QSPI_EXIT_FAIL;
 			DebugMsg( "32 bit address xip base test failed.\r\n" );
 		}
+		*/
 	}
-
 	if( QSPI_EXIT_FAIL & result )
 		DebugMsg( "QSPI XIP test failed!\r\n" );
 	else
 		DebugMsg( "QSPI XIP test passed!\r\n" );
-
+	/*
+	vGpioSetValue(eGpioRtcm, GPIO_RTC_0, 1);
+	DebugMsg("GPIO_RTC_0 value:%d\r\n", uxGpioGetValue(eGpioRtcm, GPIO_RTC_0));
+	*/
 	vDcacheEnable();
 	while( 1 );
 }
@@ -664,7 +792,7 @@ void vQspiXipInterfaceTestStart( UINT32 uxClk, UINT32 rd_op )
 	ulv *pxPD = (ulv *)L2_MEMORY_QSPI;
 
 	vDcacheDisable();
-	vQspiInit();
+	vQspiInit(0);
 
 	vQspiSwitchHost();
 	vQspiSetClock( uxClk );

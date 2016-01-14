@@ -105,7 +105,7 @@ void vQspiLeave32addr( void );
 void vQspiSetXipBase( UINT32 uxBase);
 void vQspiSwitchHost( void );
 void vQspiSwitchXotf( void );
-void vQspiInit( void );
+void vQspiInit( UINT32 uxDelayLine );
 void vQspiEraseSector( UINT32 uxFlashAddr );
 void vQspiEraseFlash( UINT32 uxFlashAddr, UINT32 uxSize);
 void vQspiIoWrite( UINT32 uxFlashAddr, const UINT32 * pxSource, UINT32 uxSize );

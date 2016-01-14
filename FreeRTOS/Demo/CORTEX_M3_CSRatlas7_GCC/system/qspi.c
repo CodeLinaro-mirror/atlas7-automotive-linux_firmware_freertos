@@ -407,8 +407,7 @@ void __on_retain vQspiWaitTillWIPIdle( void )
 	}while((ucVal&0x01) != 0);
 
 }
-
-void __on_retain vQspiInit( void )
+void __on_retain vQspiInit( UINT32 uxDelayLine )
 {
 	struct nor_flash_info *pxInfo;
 	/*enable clock*/
@@ -439,7 +438,7 @@ void __on_retain vQspiInit( void )
 	/*set uxRxDelay*/
 	SOC_REG( A7DA_QSPI_RDC ) = 0x7 << 8;
 
-	SOC_REG( A7DA_QSPI_DELAY_LINE ) = 0;
+	SOC_REG( A7DA_QSPI_DELAY_LINE ) = uxDelayLine;
 
 	pxInfo = xQspiNorJedecProbe();
 	if( 0 != pxInfo->quad_enable )

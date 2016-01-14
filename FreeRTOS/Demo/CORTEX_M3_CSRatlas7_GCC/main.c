@@ -310,7 +310,7 @@ static void prvStartupTask(void *pvParameters)
 	NVIC_EnableIRQ( INT_IPC_TRGT2_INIT0_INTR2_IRQn );
 
 	/* set it for lcdvip domain gpio test */
-	//xGpioChipInitialize( eGpioVdifmLcdVip );
+	xGpioChipInitialize( eGpioVdifmLcdVip );
 	xUartDeviceInitialize( UART0, UART_MODE_INTR, configCLI_BAUD_RATE, configSOC_IO_CLK );
 
 #ifndef __PXP_ENABLE__
@@ -351,7 +351,6 @@ void Main( void )
 #if configINCLUDE_TRACE_RELATED_CLI_COMMANDS == 1
 	vTraceInitTraceData();
 #endif
-
 	/* Setup the ports used by the demo and the clock. */
 	prvSetupHardware();
 
