@@ -75,17 +75,6 @@ static void prvCanRxCallBack( UINT8 ucPort, PCANmod3_MSGOBJECT pxCanMod3Msg, UIN
 	xMsg.dataHigh = pxCanMod3Msg->dataHigh;
 	xMsg.dataLow  = pxCanMod3Msg->dataLow;
 
-	#ifdef CONFIG_ENABLE_VIRTIO_CAN_TIME_TEST
-	if( CONFIG_VIRTIO_CAN_TIME_TEST_ID ==xMsg.id)
-	{
-		uint32_t xTimeStamp = uxOsGetCurrentTick();
-		xMsg.data[0] = (xTimeStamp>>24)&0xFF;
-		xMsg.data[1] = (xTimeStamp>>16)&0xFF;
-		xMsg.data[2] = (xTimeStamp>>8 )&0xFF;
-		xMsg.data[3] = (xTimeStamp    )&0xFF;
-	}
-	#endif
-
 	if( pxCanHandle->xRxChannels[ uxBufferNum ] != NULL )
 	{
 		if( errQUEUE_FULL == xQueueSendFromISR( pxCanHandle->xRxChannels[ uxBufferNum ], &xMsg, 0 ) )
@@ -94,6 +83,16 @@ static void prvCanRxCallBack( UINT8 ucPort, PCANmod3_MSGOBJECT pxCanMod3Msg, UIN
 
 	if( pxCanHandle->xVirtCanQueue != NULL )
 	{
+		#ifdef CONFIG_ENABLE_VIRTIO_CAN_TIME_TEST
+		if( CONFIG_VIRTIO_CAN_TIME_TEST_ID ==xMsg.id)
+		{
+			uint32_t xTimeStamp = uxOsGetCurrentTick();
+			xMsg.data[0] = (xTimeStamp>>24)&0xFF;
+			xMsg.data[1] = (xTimeStamp>>16)&0xFF;
+			xMsg.data[2] = (xTimeStamp>>8 )&0xFF;
+			xMsg.data[3] = (xTimeStamp    )&0xFF;
+		}
+		#endif
 		if( errQUEUE_FULL == xQueueSendFromISR( pxCanHandle->xVirtCanQueue, &xMsg, 0 ) )
 			DebugZone( ZONE_CAN_ERROR, "ERR: CAN(%d) queue is full for dump!\r\n", ucPort );
 	}
@@ -241,33 +240,9 @@ INT32 xCanInit( UINT8 ucPortNum, UINT32 uxBitRate, PCAN_CONFIG_REG pxCanConfig,
 		goto ERR_FREE_BUFFER_LOCK;
 	}
 
-	pxCanHandle->xVirtCanQueue = xQueueCreate( CANBUS_DUMP_QUEUE_LENGH, sizeof( CAN_MSGOBJECT ));
-	if( pxCanHandle->xVirtCanQueue == NULL )
-	{
-		DebugZone( ZONE_CAN_ERROR, "ERR: xVirtCanQueue create failed in xCanInit!\r\n" );
-		goto ERR_FREE_BUFFER_LOCK;
-	}
-
-	pxCanHandle->xTxEventH = xEventGroupCreate();
-	if( pxCanHandle->xTxEventH == NULL )
-	{
-		DebugZone( ZONE_CAN_ERROR, "ERR: xTxEventH create failed in xCanInit!\r\n" );
-		goto ERR_FREE_BUFFER_LOCK;
-	}
-
-	pxCanHandle->xTxEventL = xEventGroupCreate();
-	if( pxCanHandle->xTxEventL == NULL )
-	{
-		DebugZone( ZONE_CAN_ERROR, "ERR: xTxEventL create failed in xCanInit!\r\n" );
-		goto ERR_FREE_BUFFER_LOCK;
-	}
-
-	pxCanHandle->xErrEvent = xEventGroupCreate();
-	if( pxCanHandle->xErrEvent == NULL )
-	{
-		DebugZone( ZONE_CAN_ERROR, "ERR: xErrEvent create failed in xCanInit!\r\n" );
-		goto ERR_FREE_BUFFER_LOCK;
-	}
+	pxCanHandle->xTxEventH = NULL;
+	pxCanHandle->xTxEventL = NULL;
+	pxCanHandle->xErrEvent = NULL;
 
 	s_pxCanHandle[ ucPortNum ] = pxCanHandle;
 
@@ -317,6 +292,26 @@ INT32 xCanDeinit( UINT8 ucPort )
 			vQueueDelete( pxCanHandle->xRxChannels[ uxN ] );
 			pxCanHandle->xRxChannels[ uxN ] = NULL;
 		}
+	}
+
+	if( pxCanHandle->xTxEventH != NULL )
+	{
+		vPortFree( pxCanHandle->xTxEventH );
+	}
+
+	if( pxCanHandle->xTxEventL != NULL )
+	{
+		vPortFree( pxCanHandle->xTxEventL );
+	}
+
+	if( pxCanHandle->xErrEvent != NULL )
+	{
+		vPortFree( pxCanHandle->xErrEvent );
+	}
+
+	if( pxCanHandle->xVirtCanQueue != NULL )
+	{
+		vPortFree( pxCanHandle->xVirtCanQueue );
 	}
 
 	vPortFree( pxCanHandle );
@@ -597,6 +592,16 @@ QueueHandle_t xGetVirtCanReceiveQueue( UINT8 ucPort )
 	configASSERT( ucPort <= CAN_PORT1 );
 	pxCanHandle = s_pxCanHandle[ ucPort ];
 
+	/* dynamic create on get */
+	if( NULL == pxCanHandle->xVirtCanQueue)
+	{
+		pxCanHandle->xVirtCanQueue = xQueueCreate( CANBUS_DUMP_QUEUE_LENGH, sizeof( CAN_MSGOBJECT ));
+		if( pxCanHandle->xVirtCanQueue == NULL )
+		{
+			DebugZone( ZONE_CAN_ERROR, "ERR: xVirtCanQueue create failed in xGetVirtCanReceiveQueue!\r\n" );
+		}
+	}
+
 	return pxCanHandle->xVirtCanQueue;
 }
 
@@ -609,7 +614,25 @@ EventGroupHandle_t xGetCanTransmitEventGroup( UINT8 ucPort, UINT8 ucHigh )
 
 	if(ucHigh)
 	{
+		if( pxCanHandle->xTxEventH == NULL )
+		{
+			pxCanHandle->xTxEventH = xEventGroupCreate();
+			if( pxCanHandle->xTxEventH == NULL )
+			{
+				DebugZone( ZONE_CAN_ERROR, "ERR: xTxEventH create failed in xGetCanTransmitEventGroup!\r\n" );
+			}
+		}
+
 		return pxCanHandle->xTxEventH;
+	}
+
+	if( pxCanHandle->xTxEventL == NULL )
+	{
+		pxCanHandle->xTxEventL = xEventGroupCreate();
+		if( pxCanHandle->xTxEventL == NULL )
+		{
+			DebugZone( ZONE_CAN_ERROR, "ERR: xTxEventL create failed in xGetCanTransmitEventGroup!\r\n" );
+		}
 	}
 
 	return pxCanHandle->xTxEventL;
@@ -621,7 +644,14 @@ EventGroupHandle_t xGetCanErrorEventGroup( UINT8 ucPort )
 
 	configASSERT( ucPort <= CAN_PORT1 );
 	pxCanHandle = s_pxCanHandle[ ucPort ];
-
+	if( pxCanHandle->xErrEvent == NULL )
+	{
+		pxCanHandle->xErrEvent = xEventGroupCreate();
+		if( pxCanHandle->xErrEvent == NULL )
+		{
+			DebugZone( ZONE_CAN_ERROR, "ERR: xErrEvent create failed in xGetCanErrorEventGroup!\r\n" );
+		}
+	}
 	return pxCanHandle->xErrEvent;
 }
 
