@@ -57,37 +57,42 @@ static xTaskHandle s_xVirtCan0ReceiveTask = NULL;
 static xTaskHandle s_xVirtCan1ReceiveTask = NULL;
 
 /*-----------------------------------------------------------*/
-void vCanbusDemoStart( void )
+void vCanbusDemoStart( uint8_t ucPort )
 {
-	if( CANBUS_TRIGGER_REARVIEW_MAGIC == MEM( PM_ARG_CAN_TRIGGER_REARVIEW ) )
+	if( CAN_PORT0 == ucPort)
 	{
-		DebugMsg( "CANbus triger rearview\r\n" );
-		vCanbusTriggerRearview( 1 );
+		if( !s_xCan0ReceiveTask )
+			xTaskCreate( vCanbusReceiveFunction, "CAN0RX", configMINIMAL_STACK_SIZE + 128,
+				( void* )CAN_PORT0, tskIDLE_PRIORITY + 1, &s_xCan0ReceiveTask );
+		else
+			DebugMsg( "CAN 0 receiver task handle is not NULL\r\n" );
+
+		if( !s_xVirtCan0ReceiveTask )
+			xTaskCreate( vVirtCanbusReceiveFunction, "VIRTCAN0RX", configMINIMAL_STACK_SIZE + 128,
+				( void* )CAN_PORT0, tskIDLE_PRIORITY + 1, &s_xVirtCan0ReceiveTask );
+		else
+			DebugMsg( "CAN 1 receiver task handle is not NULL\r\n" );
 	}
-
-	if( !s_xCan0ReceiveTask )
-		xTaskCreate( vCanbusReceiveFunction, "CAN0RX", configMINIMAL_STACK_SIZE + 128,
-			( void* )CAN_PORT0, tskIDLE_PRIORITY + 1, &s_xCan0ReceiveTask );
 	else
-		DebugMsg( "CAN 0 receiver task handle is not NULL\r\n" );
+	{	/* when this routine is called from startup task, A7 is ready */
+		if( CANBUS_TRIGGER_REARVIEW_MAGIC == MEM( PM_ARG_CAN_TRIGGER_REARVIEW ) )
+		{
+			DebugMsg( "CANbus triger rearview\r\n" );
+			vCanbusTriggerRearview( 1 );
+		}
 
-	if( !s_xVirtCan0ReceiveTask )
-		xTaskCreate( vVirtCanbusReceiveFunction, "VIRTCAN0RX", configMINIMAL_STACK_SIZE + 128,
-			( void* )CAN_PORT0, tskIDLE_PRIORITY + 1, &s_xVirtCan0ReceiveTask );
-	else
-		DebugMsg( "CAN 1 receiver task handle is not NULL\r\n" );
+		if( !s_xCan1ReceiveTask )
+			xTaskCreate( vCanbusReceiveFunction, "CAN1RX", configMINIMAL_STACK_SIZE + 128,
+				( void* )CAN_PORT1, tskIDLE_PRIORITY + 1, &s_xCan1ReceiveTask );
+		else
+			DebugMsg( "CAN 0 receiver task handle is not NULL\r\n" );
 
-	if( !s_xCan1ReceiveTask )
-		xTaskCreate( vCanbusReceiveFunction, "CAN1RX", configMINIMAL_STACK_SIZE + 128,
-			( void* )CAN_PORT1, tskIDLE_PRIORITY + 1, &s_xCan1ReceiveTask );
-	else
-		DebugMsg( "CAN 0 receiver task handle is not NULL\r\n" );
-
-	if( !s_xVirtCan1ReceiveTask )
-		xTaskCreate( vVirtCanbusReceiveFunction, "VIRTCAN1RX", configMINIMAL_STACK_SIZE + 128,
-			( void* )CAN_PORT1, tskIDLE_PRIORITY + 1, &s_xVirtCan1ReceiveTask );
-	else
-		DebugMsg( "CAN 1 receiver task handle is not NULL\r\n" );
+		if( !s_xVirtCan1ReceiveTask )
+			xTaskCreate( vVirtCanbusReceiveFunction, "VIRTCAN1RX", configMINIMAL_STACK_SIZE + 128,
+				( void* )CAN_PORT1, tskIDLE_PRIORITY + 1, &s_xVirtCan1ReceiveTask );
+		else
+			DebugMsg( "CAN 1 receiver task handle is not NULL\r\n" );
+	}
 }
 
 void vCanbusDemoStop( void )

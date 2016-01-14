@@ -96,7 +96,8 @@ static portBASE_TYPE prvCanBusDemoInitCommand( char *pcWriteBuffer, size_t xWrit
 		else
 			vCanbusTestInit( ( CAN_CLK_125k == can0_clk ? CAN_SPEED_40M_125K : CAN_SPEED_40M_1M ),
 					( CAN_CLK_125k == can1_clk ? CAN_SPEED_48M_125K : CAN_SPEED_48M_1M ) );
-		vCanbusDemoStart();
+		vCanbusDemoStart(CAN_PORT0);
+		vCanbusDemoStart(CAN_PORT1);
 	}
 	else
 	{

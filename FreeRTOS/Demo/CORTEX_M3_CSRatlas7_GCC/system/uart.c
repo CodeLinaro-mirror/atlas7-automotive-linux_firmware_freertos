@@ -375,8 +375,6 @@ int xUartDeviceInitialize( uint8_t ucPort, uint8_t ucMode, uint32_t uxBaudRate, 
 		goto free_rxready;
 	}
 
-	pxUartDeviceList[ucPort] = pxUartDevice;
-
 	xRet = uxUartDeviceHwInitialize( pxUartDevice );
 	if (xRet)
 	{
@@ -389,6 +387,8 @@ int xUartDeviceInitialize( uint8_t ucPort, uint8_t ucMode, uint32_t uxBaudRate, 
 		NVIC_EnableIRQ( pxUartDevice->ucIrq );
 		NVIC_SetPriority( pxUartDevice->ucIrq, API_SAFE_INTR_PRIO_0 );
 	}
+
+	pxUartDeviceList[ucPort] = pxUartDevice;
 
 	return 0;
 
@@ -448,7 +448,10 @@ static uint8_t ucUartReadByte( xUartDevice *pxUartDevice )
 
 void uartWriteByte( uint8_t ucData )
 {
-	vUartWriteByte( pxUartDeviceList[configUART_USED_FOR_DEBUG], ucData );
+	if(NULL != pxUartDeviceList[configUART_USED_FOR_DEBUG])
+	{
+		vUartWriteByte( pxUartDeviceList[configUART_USED_FOR_DEBUG], ucData );
+	}
 }
 
 char uartReadByte( void )

@@ -198,14 +198,24 @@ void vApplicationMallocFailedHook( void )
 /*-----------------------------------------------------------*/
 extern unsigned int Vectors;
 /*-----------------------------------------------------------*/
+static void vClkcCheckCa7ReadyFlagsTimeOut(void)
+{
+	uint32_t uxCount = 1000;
+	while(SOC_REG(A7DA_CLKC_CLKC_SW_REG5) != BOOT_TEST_A7_READY)
+	{
+		if( uxCount-- == 0 )
+			break;
+		vTaskDelay(1);
+	}
+}
 static void vHandshakeWithCa7( void )
 {
 	/* tell A7, M3 is ready */
 	clkc_set_m3_ready_flags();
-#if 1
+
 	/* Wait A7 ready */
-	clkc_check_a7_ready_flags();
-#endif
+	vClkcCheckCa7ReadyFlagsTimeOut();
+
 	/* clear flag register */
 	clkc_clr_m3_ready_flags();
 	clkc_clr_a7_ready_flags();
@@ -237,8 +247,6 @@ void prvSetupHardware( void )
 	/* set priority grouping */
 	NVIC_SetPriorityGrouping(0x0);
 
-	vHandshakeWithCa7();
-
 	/* Enable IPC interrupt for PM */
 	NVIC_SetPriority( INT_IPC_TRGT2_INIT1_INTR2_IRQn, API_SAFE_INTR_PRIO_0 );
 	NVIC_EnableIRQ( INT_IPC_TRGT2_INIT1_INTR2_IRQn );
@@ -246,9 +254,6 @@ void prvSetupHardware( void )
 	NVIC_EnableIRQ( INT_IPC_TRGT2_INIT0_INTR2_IRQn );
 
 	xGpioChipInitialize( eGpioRtcm );
-	/* set it for lcdvip domain gpio test */
-	//xGpioChipInitialize( eGpioVdifmLcdVip );
-	xUartDeviceInitialize( UART0, UART_MODE_INTR, configCLI_BAUD_RATE, configSOC_IO_CLK );
 
 #ifndef __PXP_ENABLE__
 	/* Enable canbus wakeup */
@@ -259,13 +264,45 @@ void prvSetupHardware( void )
 	else
 		vCanbusInitialize( CAN_PORT0, CAN_SPEED_40M_1M );
 
-	vCanbusInitialize( CAN_PORT1, CAN_SPEED_48M_1M );
-
 #ifdef CONFIG_ENABLE_CANBUS_DEMO
-	vCanbusDemoStart();
+	vCanbusDemoStart(CAN_PORT0);
 #endif
 
 #endif	/* __PXP_ENABLE__ */
+}
+
+static void prvStartupTask(void *pvParameters)
+{
+
+	vHandshakeWithCa7();
+
+	/* set it for lcdvip domain gpio test */
+	//xGpioChipInitialize( eGpioVdifmLcdVip );
+	xUartDeviceInitialize( UART0, UART_MODE_INTR, configCLI_BAUD_RATE, configSOC_IO_CLK );
+
+#ifndef __PXP_ENABLE__
+	vCanbusInitialize( CAN_PORT1, CAN_SPEED_48M_1M );
+#ifdef CONFIG_ENABLE_CANBUS_DEMO
+	vCanbusDemoStart(CAN_PORT1);
+#endif
+#endif
+	vTaskRemoteprocCreate();
+
+	vUARTCommandConsoleStart( mainUART_COMMAND_CONSOLE_STACK_SIZE + 8,
+				mainUART_COMMAND_CONSOLE_TASK_PRIORITY );
+	vRegisterSampleCLICommands();
+
+#ifdef __PIC_ENABLE__
+	DebugMsg("FreeRTOS-PIE main entry:0x%08x, %s boot, %s mode\r\n",
+			  MEM(PM_ARG_BOOT_ENTRY), pcWakeSrcString[uxWakeSrc], ( PM_BOOT_INDEPENDENT == uxBootMode ) ? "Independent" : "Dependent");
+#else
+	DebugMsg("FreeRTOS main entry:0x%08x, %s boot, %s mode\r\n",
+			  MEM(PM_ARG_BOOT_ENTRY), pcWakeSrcString[uxWakeSrc], ( PM_BOOT_INDEPENDENT == uxBootMode ) ? "Independent" : "Dependent");
+#endif
+
+	DebugMsg(" BUILD @ %s %s\r\n",__DATE__,__TIME__);
+
+	vTaskDelete(NULL); /* end of startup, job is done */
 }
 
 extern unsigned int debugRecorderDataPtr;
@@ -286,11 +323,8 @@ void Main( void )
 			MEM(PM_ARG_BOOT_ENTRY), pcWakeSrcString[uxWakeSrc], ( PM_BOOT_INDEPENDENT == uxBootMode ) ? "Independent" : "Dependent");
 #endif
 
-	vTaskRemoteprocCreate();
-
-	vUARTCommandConsoleStart( mainUART_COMMAND_CONSOLE_STACK_SIZE + 8,
-				mainUART_COMMAND_CONSOLE_TASK_PRIORITY );
-	vRegisterSampleCLICommands();
+	xTaskCreate(prvStartupTask, "startup", ( configMINIMAL_STACK_SIZE * 3UL ),
+				(void *)NULL, tskIDLE_PRIORITY + 1, NULL);
 
 	/* Start the scheduler running the tasks and co-routines just created. */
 	vTaskStartScheduler();

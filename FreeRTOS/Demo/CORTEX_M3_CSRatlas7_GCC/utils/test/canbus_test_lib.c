@@ -45,6 +45,7 @@
 #include "soc_ipc.h"
 #include "io.h"
 #include "pm.h"
+#include "soc_timer.h"
 
 #include "canbus.h"
 
@@ -62,6 +63,7 @@ void vCanbusTriggerRearview( UINT8 ucEn  )
 	SOC_REG( A7DA_IPC_TRGT1_INIT2_2 ) = 0x01;
 }
 
+static uint32_t uxCan0StartupTime;
 void vCanbusReceiveFunction( void* pvPort )
 {
 	CAN_MSGOBJECT xRxPacket;
@@ -79,13 +81,44 @@ void vCanbusReceiveFunction( void* pvPort )
 		DebugMsg( "receive function create xQueue failed.\r\n" );
 		while( 1 );
 	}
+	if(CAN_PORT0 == uxPort)
+	{
+		uxCan0StartupTime = uxOsGetCurrentTick();
+	}
+	else
+	{
+		DebugMsg( "CAN(0) receive function on-line @ %d us.\r\n", uxCan0StartupTime);
+		DebugMsg( "CAN(%d) receive function on-line @ %d us.\r\n", uxPort, uxOsGetCurrentTick());
+	}
 	for( ;; )
 	{
 		xQueueReceive( xQueue, &xRxPacket, portMAX_DELAY );
 		if( CANBUS_ID_REARVIEW_START == xRxPacket.id )
+		{
 			vCanbusTriggerRearview( 1 );
+		}
 		else if ( CANBUS_ID_REARVIEW_STOP == xRxPacket.id )
+		{
 			vCanbusTriggerRearview( 0 );
+		}
+		else if((0x73f==xRxPacket.id) && (0x2==xRxPacket.data[0])
+				&& (0x10==xRxPacket.data[1]) && (0x1==xRxPacket.data[2]))
+		{
+			CAN_MSGOBJECT xTxPacket;
+			/* yes, this is UDS session control response.
+			 * use to test can response time within 25ms since wakeup */
+			xTxPacket.id = 0x740;
+			xTxPacket.ide = 0;
+			xTxPacket.rtr = 0;
+			xTxPacket.data[0]=0x06; xTxPacket.data[1]=0x50; xTxPacket.data[2]=0x01; xTxPacket.data[3]=0x00;
+			xTxPacket.data[4]=0x64; xTxPacket.data[5]=0x13; xTxPacket.data[6]=0x88; xTxPacket.data[7]=0x55;
+			xTxPacket.dlc = 8;
+			xCanSend( uxPort, &xTxPacket, 31, CAN_SEND_NORMAL );
+		}
+		else
+		{	
+			/* do nothing */
+		}
 
 		DebugMsg( "can(%d) receive id is 0x%x, dlc is %d, data is 0x%x, 0x%x, 0x%x, 0x%x, 0x%x, 0x%x, 0x%x, 0x%x\r\n",
 			uxPort, xRxPacket.id, xRxPacket.dlc,
