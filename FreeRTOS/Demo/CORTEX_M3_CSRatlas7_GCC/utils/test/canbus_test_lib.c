@@ -115,8 +115,46 @@ void vCanbusReceiveFunction( void* pvPort )
 			xTxPacket.dlc = 8;
 			xCanSend( uxPort, &xTxPacket, 31, CAN_SEND_NORMAL );
 		}
+		else if((0x73f==xRxPacket.id) && (0x5==xRxPacket.data[0])
+				&& (0x31==xRxPacket.data[1]) && (0x1==xRxPacket.data[2])
+				&& (0xFF==xRxPacket.data[3]) && (0xF0==xRxPacket.data[4])
+				&& (xRxPacket.data[5]<=PM_RESET_M3))
+		{
+			CAN_MSGOBJECT xTxPacket;
+			/* yes, this is UDS routine control start with ID 0xFFF0.
+			 * use to request service goto power saving mode by xRxPacket.data[5]*/
+			DebugMsg("power mode is: %x\r\n", xRxPacket.data[5]);
+			xTxPacket.id = 0x740;
+			xTxPacket.ide = 0;
+			xTxPacket.rtr = 0;
+			xTxPacket.data[0]=0x04; xTxPacket.data[1]=0x71; xTxPacket.data[2]=0x01; xTxPacket.data[3]=0xFF;
+			xTxPacket.data[4]=0xF0; xTxPacket.data[5]=0x55; xTxPacket.data[6]=0x55; xTxPacket.data[7]=0x55;
+			xTxPacket.dlc = 8;
+			xCanSend( uxPort, &xTxPacket, 31, CAN_SEND_NORMAL );
+			portDISABLE_INTERRUPTS();
+			vGotoPowerSavingMode(xRxPacket.data[5]);
+			portENABLE_INTERRUPTS();
+		}
+		else if((0x73f==xRxPacket.id) && (0x4==xRxPacket.data[0])
+				&& (0x31==xRxPacket.data[1]) && (0x1==xRxPacket.data[2])
+				&& (0xFF==xRxPacket.data[3]) && (0xF1==xRxPacket.data[4]))
+		{
+			CAN_MSGOBJECT xTxPacket;
+			/* yes, this is UDS routine control start with ID 0xFFF1.
+			 * use to request service wakeup A7 if only M3 wakeup */
+			portDISABLE_INTERRUPTS();
+			vM3WakeupA7();
+			portENABLE_INTERRUPTS();
+			xTxPacket.id = 0x740;
+			xTxPacket.ide = 0;
+			xTxPacket.rtr = 0;
+			xTxPacket.data[0]=0x04; xTxPacket.data[1]=0x71; xTxPacket.data[2]=0x01; xTxPacket.data[3]=0xFF;
+			xTxPacket.data[4]=0xF1; xTxPacket.data[5]=0x55; xTxPacket.data[6]=0x55; xTxPacket.data[7]=0x55;
+			xTxPacket.dlc = 8;
+			xCanSend( uxPort, &xTxPacket, 31, CAN_SEND_NORMAL );
+		}
 		else
-		{	
+		{
 			/* do nothing */
 		}
 
