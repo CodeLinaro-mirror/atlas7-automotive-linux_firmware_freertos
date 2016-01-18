@@ -153,9 +153,6 @@ static void prvUARTCommandConsoleTask( void *pvParameters )
 		/* Only interested in reading one character at a time. */
 		while( xSerialGetChar(( signed char * ) &cRxedChar, portMAX_DELAY ) == pdFALSE );
 
-		/* Echo the character back. */
-		xSerialPutChar(cRxedChar, portMAX_DELAY );
-
 		/* Was it the end of the line? */
 		if( cRxedChar == '\n' || cRxedChar == '\r' )
 		{
@@ -203,14 +200,18 @@ static void prvUARTCommandConsoleTask( void *pvParameters )
 			{
 				/* Ignore the character. */
 			}
-			else if( cRxedChar == '\b' )
-			{
+			else if( (cRxedChar == '\b') || ((cRxedChar == (char)127)) )
+			{	/* Key BackSpace Value is 127 from minicom */
 				/* Backspace was pressed.  Erase the last character in the
 				string - if any. */
 				if( cInputIndex > 0 )
 				{
 					cInputIndex--;
 					cInputString[ cInputIndex ] = '\0';
+					/* ease one char on the uart console */
+					xSerialPutChar('\b', portMAX_DELAY );
+					xSerialPutChar(' ', portMAX_DELAY );
+					xSerialPutChar('\b', portMAX_DELAY );
 				}
 			}
 			else
@@ -220,6 +221,9 @@ static void prvUARTCommandConsoleTask( void *pvParameters )
 				string will be passed to the command interpreter. */
 				if( ( cRxedChar >= ' ' ) && ( cRxedChar <= '~' ) )
 				{
+					/* Echo the character back. */
+					xSerialPutChar(cRxedChar, portMAX_DELAY );
+
 					if( cInputIndex < cmdMAX_INPUT_SIZE )
 					{
 						cInputString[ cInputIndex ] = cRxedChar;
