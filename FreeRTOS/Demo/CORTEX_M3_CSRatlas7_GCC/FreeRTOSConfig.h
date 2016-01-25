@@ -90,7 +90,7 @@
 #endif
 
 #define configMINIMAL_STACK_SIZE	( ( unsigned short ) 64 )
-#define configTOTAL_HEAP_SIZE		( ( size_t ) ( 20 * 1024 ) )
+#define configTOTAL_HEAP_SIZE		( ( size_t ) ( 24 * 1024 ) )
 #define configMAX_TASK_NAME_LEN		( 8 )
 #define configUSE_TICKLESS_IDLE		0
 #ifdef configENABLE_FREERTOS_PLUS_TRACE

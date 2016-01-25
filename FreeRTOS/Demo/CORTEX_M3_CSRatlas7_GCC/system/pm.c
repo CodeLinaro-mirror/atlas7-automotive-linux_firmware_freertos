@@ -122,6 +122,16 @@ void __on_retain vChangeCpuClock( uint32_t uxClk )
 	{
 		return;
 	}
+
+	uxRtcPllCtl = uxRtcPllCtlOld;
+	uxRtcPllCtl &= ( ~( 0x3FFF << 1 ) );
+	uxRtcPllCtl |= ( 0x16E0 << 1 ); /* 192MHZ */
+	vIoBridgeWrite( A7DA_PWRC_RTC_PLL_CTRL, uxRtcPllCtl );
+	uxRtcPllCtlOld = uxIoBridgeRead( A7DA_PWRC_RTC_PLL_CTRL );
+	if( ( ( uxRtcPllCtlOld >> 1 ) & 0x3FFF ) != 0x16E0 )
+	{
+		return;
+	}
 #else
 	uint32_t uxDiv;
 	uxDiv = uxClk / 1000000 * 1000000 / 32768;
@@ -136,6 +146,8 @@ void __on_retain vChangeCpuClock( uint32_t uxClk )
 	{
 		return;
 	}
+	/* re-configure os tick as Timer clock change */
+	vOsTimerInit(uxClk,uxOsGetCurrentTick());
 #endif
 }
 

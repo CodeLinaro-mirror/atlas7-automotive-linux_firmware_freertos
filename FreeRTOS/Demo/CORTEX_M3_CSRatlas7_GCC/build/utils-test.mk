@@ -65,6 +65,10 @@ OBJS += ${COMPILER}/canbus_core_test_error_detect.o
 OBJS += ${COMPILER}/canbus_core_test_debug_mode.o
 OBJS += ${COMPILER}/canbus_core_test.o
 
+# Objects for canbus KPI test
+CFLAGS+=-D CONFIG_ENABLE_CANBUS_KPI_TEST
+OBJS += ${COMPILER}/canbus_load_test.o
+
 # Objects for QSPI test
 CFLAGS+=-D CONFIG_ENABLE_QSPI_TEST
 OBJS += ${COMPILER}/qspi_test_xip.o
