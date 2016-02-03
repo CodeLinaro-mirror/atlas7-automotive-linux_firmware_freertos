@@ -64,6 +64,7 @@ static portBASE_TYPE prvCanBusTranMesCommand( char *pcWriteBuffer, size_t xWrite
 	UINT8 uxData[8] = {};
 	CAN_MSGOBJECT xPacket;
 	uint32_t uxRet, i;
+	uint32_t uxBox = 31;	/* by default, use the last message box */
 
 	EventGroupHandle_t xEventHandle;
 	EventBits_t uxBits;
@@ -151,9 +152,14 @@ static portBASE_TYPE prvCanBusTranMesCommand( char *pcWriteBuffer, size_t xWrite
 		uxData[ 7 ] = ( uint32_t )strtoul( pcParameter12, NULL, 0 );
 	}
 
-	DebugMsg( "message port is %d, type is %d, id is %x, len is %d.\r\n",
-			uxPort, uxMesgType, uxID, uxDataLen);
+	if( 0 != (uxMesgType&0x80000000) )
+	{
+		uxBox = (uxMesgType&0x1F);
+		uxMesgType = 0;
+	}
 
+	DebugMsg( "message port is %d, type is %d, id is %x, len is %d, through box %d.\r\n",
+			uxPort, uxMesgType, uxID, uxDataLen,uxBox);
 
 	if( uxMesgType == 0 )
 		xPacket.rtr = 0;
@@ -181,7 +187,7 @@ static portBASE_TYPE prvCanBusTranMesCommand( char *pcWriteBuffer, size_t xWrite
 		xEventGroupClearBits(xEventHandle,0xFFFF);
 	}
 
-	uxRet = xCanSend( uxPort, &xPacket, 31, CAN_SEND_NORMAL );
+	uxRet = xCanSend( uxPort, &xPacket, uxBox, CAN_SEND_NORMAL );
 
 	if ( CAN_OK != uxRet)
 	{
@@ -189,14 +195,12 @@ static portBASE_TYPE prvCanBusTranMesCommand( char *pcWriteBuffer, size_t xWrite
 	}
 	else
 	{
-
 		if(xEventHandle != NULL)
 		{
 			uxBits = xEventGroupWaitBits(xEventHandle,0xFFFF,pdTRUE,pdFALSE,1);
-
 			if(uxBits != 0)
 			{
-				xCanAbortTxBufferN(uxPort,31);
+				xCanAbortTxBufferN(uxPort,uxBox);
 				DebugMsg(" abort tx as error 0x%X\r\n",uxBits);
 			}
 			else
@@ -212,7 +216,19 @@ static portBASE_TYPE prvCanBusTranMesCommand( char *pcWriteBuffer, size_t xWrite
 					}
 					else
 					{
-						DebugMsg(" failed as no tx confirmation\r\n");
+						xEventHandle = xGetCanTransmitEventGroup(uxPort,FALSE);
+						if(xEventHandle != NULL)
+						{
+							uxBits = xEventGroupWaitBits(xEventHandle,0xFFFF,pdTRUE,pdFALSE,1);
+							if(uxBits != 0)
+							{
+								DebugMsg(" send through message box 0x%X OK\r\n",uxBits);
+							}
+							else
+							{
+								DebugMsg(" failed as no tx confirmation\r\n");
+							}
+						}
 					}
 				}
 			}
@@ -267,9 +283,9 @@ static portBASE_TYPE prvCanBusDisablePortCommand( char *pcWriteBuffer, size_t xW
 static const CLI_Command_Definition_t xCanbusTranMesParameter =
 {
 	"can_tran_mes",
-	"\r\ncan_tran_mes <port> <type> <ID> <length> <byte 0 - 7>\r\n \
+	"\r\ncan_tran_mes <port> <type/box> <ID> <length> <byte 0 - 7>\r\n \
 	port: 0 - can0; 1 - can1 \r\n \
-	type: 0 - data; 1 - remote\r\n",
+	type/box: 0 - data; 1 - remote; if bit 0x80000000 set, indicate use which box to send\r\n",
 	prvCanBusTranMesCommand,
 	-1
 };
