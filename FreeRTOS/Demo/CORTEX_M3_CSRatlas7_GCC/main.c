@@ -198,23 +198,21 @@ void vApplicationMallocFailedHook( void )
 /*-----------------------------------------------------------*/
 extern unsigned int Vectors;
 /*-----------------------------------------------------------*/
-static void vClkcCheckCa7ReadyFlagsTimeOut(void)
+static void vClkcCheckCa7ReadyFlags(void)
 {
-	uint32_t uxCount = 1000;
 	while(SOC_REG(A7DA_CLKC_CLKC_SW_REG5) != BOOT_TEST_A7_READY)
 	{
-		if( uxCount-- == 0 )
-			break;
 		vTaskDelay(1);
 	}
 }
+
 static void vHandshakeWithCa7( void )
 {
 	/* tell A7, M3 is ready */
 	clkc_set_m3_ready_flags();
 
 	/* Wait A7 ready */
-	vClkcCheckCa7ReadyFlagsTimeOut();
+	vClkcCheckCa7ReadyFlags();
 
 	/* clear flag register */
 	clkc_clr_m3_ready_flags();
@@ -247,12 +245,6 @@ void prvSetupHardware( void )
 	/* set priority grouping */
 	NVIC_SetPriorityGrouping(0x0);
 
-	/* Enable IPC interrupt for PM */
-	NVIC_SetPriority( INT_IPC_TRGT2_INIT1_INTR2_IRQn, API_SAFE_INTR_PRIO_0 );
-	NVIC_EnableIRQ( INT_IPC_TRGT2_INIT1_INTR2_IRQn );
-	NVIC_SetPriority( INT_IPC_TRGT2_INIT0_INTR2_IRQn, API_SAFE_INTR_PRIO_0 );
-	NVIC_EnableIRQ( INT_IPC_TRGT2_INIT0_INTR2_IRQn );
-
 	xGpioChipInitialize( eGpioRtcm );
 
 #ifndef __PXP_ENABLE__
@@ -275,6 +267,12 @@ static void prvStartupTask(void *pvParameters)
 {
 
 	vHandshakeWithCa7();
+
+	/* Enable IPC interrupt for PM */
+	NVIC_SetPriority( INT_IPC_TRGT2_INIT1_INTR2_IRQn, API_SAFE_INTR_PRIO_0 );
+	NVIC_EnableIRQ( INT_IPC_TRGT2_INIT1_INTR2_IRQn );
+	NVIC_SetPriority( INT_IPC_TRGT2_INIT0_INTR2_IRQn, API_SAFE_INTR_PRIO_0 );
+	NVIC_EnableIRQ( INT_IPC_TRGT2_INIT0_INTR2_IRQn );
 
 	/* set it for lcdvip domain gpio test */
 	//xGpioChipInitialize( eGpioVdifmLcdVip );

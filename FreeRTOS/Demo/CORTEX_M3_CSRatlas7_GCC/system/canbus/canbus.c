@@ -79,9 +79,11 @@ static void prvCanRxCallBack( UINT8 ucPort, PCANmod3_MSGOBJECT pxCanMod3Msg, UIN
 	xMsg.dataHigh = pxCanMod3Msg->dataHigh;
 	xMsg.dataLow  = pxCanMod3Msg->dataLow;
 
+	BaseType_t xHigherPriorityTaskWoken = FALSE;
+
 	if( pxCanHandle->xRxChannels[ uxBufferNum ] != NULL )
 	{
-		if( errQUEUE_FULL == xQueueSendFromISR( pxCanHandle->xRxChannels[ uxBufferNum ], &xMsg, 0 ) )
+		if( errQUEUE_FULL == xQueueSendFromISR( pxCanHandle->xRxChannels[ uxBufferNum ], &xMsg, &xHigherPriorityTaskWoken ) )
 			DebugZone( ZONE_CAN_ERROR, "ERR: CAN(%d) queue is full for buffer(%d)!\r\n", ucPort, uxBufferNum );
 	}
 
@@ -97,9 +99,12 @@ static void prvCanRxCallBack( UINT8 ucPort, PCANmod3_MSGOBJECT pxCanMod3Msg, UIN
 			xMsg.data[3] = (xTimeStamp    )&0xFF;
 		}
 		#endif
-		if( errQUEUE_FULL == xQueueSendFromISR( pxCanHandle->xVirtCanQueue, &xMsg, 0 ) )
+		if( errQUEUE_FULL == xQueueSendFromISR( pxCanHandle->xVirtCanQueue, &xMsg, &xHigherPriorityTaskWoken ) )
 			DebugZone( ZONE_CAN_ERROR, "ERR: CAN(%d) queue is full for dump!\r\n", ucPort );
 	}
+
+	portYIELD_FROM_ISR( xHigherPriorityTaskWoken );
+
 	return;
 }
 
@@ -107,6 +112,8 @@ static void prvCanTxCallBack( UINT8 ucPort, UINT32 xTxMask)
 {
 	PCAN_HANDLE pxCanHandle = NULL;
 	BaseType_t xHigherPriorityTaskWoken, xResult;
+
+	xHigherPriorityTaskWoken = FALSE;
 
 	pxCanHandle = s_pxCanHandle[ ucPort ];
 	if( pxCanHandle->xTxEventH != NULL )
