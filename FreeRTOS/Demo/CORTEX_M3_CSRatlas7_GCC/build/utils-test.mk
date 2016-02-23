@@ -112,3 +112,7 @@ OBJS += ${COMPILER}/noc_ntfw_test.o
 CFLAGS+=-D CONFIG_ENABLE_LOADER_TEST
 OBJS += ${COMPILER}/loader_test.o
 
+# Objects for pulse counter test
+CFLAGS+=-D CONFIG_ENABLE_PULSEC_TEST
+OBJS += ${COMPILER}/pulsec_test.o
+

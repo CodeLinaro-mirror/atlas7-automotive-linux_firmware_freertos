@@ -28,6 +28,7 @@ OBJS += ${COMPILER}/gpt.o
 OBJS += ${COMPILER}/pinctrl.o
 OBJS += ${COMPILER}/ddr.o
 OBJS += ${COMPILER}/loader.o
+OBJS += ${COMPILER}/pulsec.o
 	
 ifeq (${M3_MODE}, independent)
 ifeq (${M3_LOADER_ENABLE}, yes)

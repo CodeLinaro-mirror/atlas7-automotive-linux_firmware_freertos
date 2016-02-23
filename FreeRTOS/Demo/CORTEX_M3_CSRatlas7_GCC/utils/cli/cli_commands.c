@@ -91,6 +91,8 @@ extern CLI_Command_Definition_t *P_TaskStats_CLI_Parameter;
 extern CLI_Command_Definition_t *P_StartStopTrace_CLI_Parameter;
 extern CLI_Command_Definition_t *P_BENCHMARK_CLI_Parameter;
 extern CLI_Command_Definition_t *P_AES_CLI_Parameter;
+extern CLI_Command_Definition_t *P_PULSEC_CLI_Parameter;
+extern CLI_Command_Definition_t *P_PULSEC_PWM_CLI_Parameter;
 #endif
 
 /*
@@ -218,6 +220,11 @@ void vRegisterSampleCLICommands( void )
 	#ifdef __ATLAS7_STEP_B__
 	FreeRTOS_CLIRegisterCommand(P_LOADER_CLI_Parameter);
     #endif
+#endif
+
+#ifdef CONFIG_ENABLE_PULSEC_TEST
+	FreeRTOS_CLIRegisterCommand(P_PULSEC_CLI_Parameter);
+	FreeRTOS_CLIRegisterCommand(P_PULSEC_PWM_CLI_Parameter);
 #endif
 
 #endif
