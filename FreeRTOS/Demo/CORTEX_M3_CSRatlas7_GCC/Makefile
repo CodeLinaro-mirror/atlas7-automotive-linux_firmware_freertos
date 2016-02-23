@@ -46,7 +46,6 @@ image: ${COMPILER}           		\
 	   ${SCATTER_${TARGET}}			\
        ${COMPILER}/${TARGET}.axf
 
-
 #
 # The default rule, which causes init to be built.
 #

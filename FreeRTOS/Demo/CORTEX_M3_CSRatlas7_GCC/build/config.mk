@@ -30,6 +30,10 @@ export BOARD_VER ?= atlas7b
 # only for step b
 export M3_BACKUP ?= no
 
+# need the new EVB SEPCB0838 which support CAN1 and CAN0 wakeup at the same time
+# and need the hardware team to re-work the board
+export M3_CAN1_WAKUP ?= no
+
 #
 # Should we link to GCC libraries?
 #
@@ -85,5 +89,10 @@ ifeq (${BENCHMARK_ENABLE}, yes)
 endif
 
 include build/makedefs
+
+ifeq ($(M3_CAN1_WAKUP), yes)
+CFLAGS += -D__ENABLE_M3_CAN1_WAKUP__
+endif
+
 
 

@@ -1,9 +1,37 @@
-/******************************************************************************
+/*
  * soc_ioc.h - Register and bit definitions for the IOC
  *
- * Copyright Cambridge Silicon Radio Limited 2015.
+ * Copyright (c) 2015-2016, The Linux Foundation. All rights reserved.
  *
- ******************************************************************************/
+ * Redistribution and use in source and binary forms, with or without
+ * modification, are permitted provided that the following conditions are
+ * met:
+ *
+ *    * Redistributions of source code must retain the above copyright
+ *      notice, this list of conditions and the following disclaimer.
+ *
+ *    * Redistributions in binary form must reproduce the above
+ *      copyright notice, this list of conditions and the following
+ *      disclaimer in the documentation and/or other materials provided
+ *      with the distribution.
+ *
+ *    * Neither the name of The Linux Foundation nor the names of its
+ *      contributors may be used to endorse or promote products derived
+ *      from this software without specific prior written permission.
+ *
+ * THIS SOFTWARE IS PROVIDED "AS IS" AND ANY EXPRESS OR IMPLIED
+ * WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF
+ * MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NON-INFRINGEMENT
+ * ARE DISCLAIMED.  IN NO EVENT SHALL THE COPYRIGHT OWNER OR CONTRIBUTORS
+ * BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR
+ * CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF
+ * SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR
+ * BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY,
+ * WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE
+ * OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN
+ * IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+ */
+
 #ifndef __ATLAS7_IOC_H__
 #define __ATLAS7_IOC_H__
 
@@ -214,19 +242,35 @@ static inline void ioc_enable_can0_mux(void)
 /* enable atlas7 can bus 0 transceiver mux */
 static inline void ioc_enable_can_transceiver_mux(void)
 {
+#ifndef __ENABLE_M3_CAN1_WAKUP__
 	/* enable GPIO function */
 	SOC_REG(A7DA_IOCRTC_FUNC_SEL_0_REG_CLR) =
-			SHIFT_L(FUNC_MASK, 0) | SHIFT_L(FUNC_MASK, 8);
+			SHIFT_L(FUNC_MASK, 0) | SHIFT_L(FUNC_MASK, 8);	/* RTC_GPIO_0 and RTC_GPIO_2 */
+#else
+	SOC_REG(A7DA_IOCRTC_FUNC_SEL_0_REG_CLR) =
+				SHIFT_L(FUNC_MASK, 0);	/* RTC_GPIO_0 */
+#endif
 }
 
 /* enable atlas7 can bus 1 mux */
 static inline void ioc_enable_can1_mux(void)
 {
+#ifndef __ENABLE_M3_CAN1_WAKUP__
+	/* set uart3_tx & uart3_rx */
 	SOC_REG(A7DA_IOCTOP_FUNC_SEL_19_REG_CLR) =
 			SHIFT_L(FUNC_MASK, 24) | SHIFT_L(FUNC_MASK, 28);
 	SOC_REG(A7DA_IOCTOP_FUNC_SEL_19_REG_SET) =
 			SHIFT_L(0x2, 24) | SHIFT_L(0x2, 28);
 	SOC_REG(A7DA_IOCRTC_IN_DISABLE_0_REG_CLR) = BIT4;
+#else
+	/*	use rtc_gpio2 as rx and rtc_gpio3 as tx */
+	SOC_REG(A7DA_IOCRTC_FUNC_SEL_0_REG_CLR) =
+			SHIFT_L(FUNC_MASK, 8) | SHIFT_L(FUNC_MASK, 12);
+
+	SOC_REG(A7DA_IOCRTC_FUNC_SEL_0_REG_SET) =
+			SHIFT_L(0x2, 8) | SHIFT_L(0x2, 12);
+	SOC_REG(A7DA_IOCRTC_IN_DISABLE_0_REG_CLR) = BIT4;
+#endif
 }
 
 #endif /* __ATLAS7_IOC_H__ */

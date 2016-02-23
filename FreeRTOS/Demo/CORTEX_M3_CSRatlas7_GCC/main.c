@@ -249,7 +249,11 @@ void prvSetupHardware( void )
 
 #ifndef __PXP_ENABLE__
 	/* Enable canbus wakeup */
+#ifdef __ENABLE_M3_CAN1_WAKUP__
+	vPmEnableCanWakeup( PM_CAN_WAKEUP_CONTROLLER0_OR_1 );
+#else
 	vPmEnableCanWakeup( PM_CAN_WAKEUP_CONTROLLER0 );
+#endif
 
 	if( configCPU_CLOCK_HZ == 192000000 )
 		vCanbusInitialize( CAN_PORT0, CAN_SPEED_48M_1M );
