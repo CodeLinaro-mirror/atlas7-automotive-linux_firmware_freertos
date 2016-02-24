@@ -1,25 +1,47 @@
-/******************************************************************************
-#
-# CM3_CSRatlas7.lds - Linker script for applications using startup.S and libs
-#
-# Copyright (c) 2014 Cambridge Silicon Radio Limited, a CSR plc group company
-#
-# Software License Agreement
-#
-# THIS SOFTWARE IS PROVIDED "AS IS".  NO WARRANTIES, WHETHER EXPRESS, IMPLIED
-# OR STATUTORY, INCLUDING, BUT NOT LIMITED TO, IMPLIED WARRANTIES OF
-# MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE APPLY TO THIS SOFTWARE.
-# CSR SHALL NOT, IN ANY CIRCUMSTANCES, BE LIABLE FOR SPECIAL, INCIDENTAL, OR
-# CONSEQUENTIAL DAMAGES, FOR ANY REASON WHATSOEVER.
-#
-#
-#*****************************************************************************/
+/*
+ * Copyright (c) 2015-2016, The Linux Foundation. All rights reserved.
+ *
+ * Redistribution and use in source and binary forms, with or without
+ * modification, are permitted provided that the following conditions are
+ * met:
+ *
+ *    * Redistributions of source code must retain the above copyright
+ *      notice, this list of conditions and the following disclaimer.
+ *
+ *    * Redistributions in binary form must reproduce the above
+ *      copyright notice, this list of conditions and the following
+ *      disclaimer in the documentation and/or other materials provided
+ *      with the distribution.
+ *
+ *    * Neither the name of The Linux Foundation nor the names of its
+ *      contributors may be used to endorse or promote products derived
+ *      from this software without specific prior written permission.
+ *
+ * THIS SOFTWARE IS PROVIDED "AS IS" AND ANY EXPRESS OR IMPLIED
+ * WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF
+ * MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NON-INFRINGEMENT
+ * ARE DISCLAIMED.  IN NO EVENT SHALL THE COPYRIGHT OWNER OR CONTRIBUTORS
+ * BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR
+ * CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF
+ * SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR
+ * BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY,
+ * WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE
+ * OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN
+ * IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+ */
 
 MEMORY
 {
 	FLASH (rx) : ORIGIN = $FLASH_ADDR, LENGTH = 512K
 	SPRAM (rwx) : ORIGIN = 0x17e00000, LENGTH = 32K
 	RETAIN (rwx) : ORIGIN = 0x17e08000, LENGTH = 32K
+	 /* check atlas7-evb-common.dtsi cm3_reserved:
+	  *  cm3_reserved: cm3@4fe00000 {
+	  *     reg = <0x4fe00000 0x100000>;
+	  *     no-map;
+	  *  };
+	  * Here use the last 64K as data RAM for M3. */
+	DRAM (rw) : ORIGIN = 0x0fef0000, LENGTH = 64K
 }
 
 REGION_ALIAS("REGION_TEXT", FLASH);

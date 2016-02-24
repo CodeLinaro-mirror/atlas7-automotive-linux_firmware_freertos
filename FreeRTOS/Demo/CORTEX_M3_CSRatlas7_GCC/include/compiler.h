@@ -47,6 +47,10 @@
 #define __on_retain __attribute__((section(".retain")))
 #endif
 
+#ifndef __on_dram
+#define __on_dram __attribute__((section(".dram")))
+#endif
+
 #ifndef __packed
 #define __packed __attribute__((packed))
 #endif

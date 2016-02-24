@@ -36,6 +36,8 @@ _m3_databss_max_size = $DATA_BSS_SZ;
 /* Wake up code & recovery data are placed on RETAIN */
 _m3_retain_section_addr = _m3_retain_start_addr;
 
+_m3_dram_section_addr = ORIGIN(DRAM);
+
 SECTIONS
 {
 	.startup _m3_rom_start_addr :
@@ -82,5 +84,17 @@ SECTIONS
 	} > RETAIN AT>FLASH
 	_retain_size = SIZEOF(.retain);
 	_retain_load_offset = LOADADDR(.retain) - _m3_rom_start_addr;
-	_kas_firmware_offset = _retain_load_offset + _retain_size;
+
+	.dram _m3_dram_section_addr :
+	{
+		_dram = .;
+		*(.dram*)
+		. = ALIGN (8);
+		_edram = .;
+
+	} > DRAM AT>FLASH
+	_dram_size = SIZEOF(.dram);
+	_dram_load_offset = LOADADDR(.dram) - _m3_rom_start_addr;
+
+	_kas_firmware_offset = _dram_load_offset + _dram_size;
 }

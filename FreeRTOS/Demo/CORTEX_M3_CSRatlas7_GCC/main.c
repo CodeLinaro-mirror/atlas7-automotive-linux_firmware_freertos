@@ -66,6 +66,10 @@
 #include "utils/test/canbus_demo_lib.h"
 #endif
 
+extern int _dram;
+extern int _dram_load_offset;
+extern int _dram_size;
+
 #ifdef __PIC_ENABLE__
 #define RELOCATE_FLAG	( 0xFC << 24 )
 #define RELOCATE_MASK	( 0xFF << 24 )
@@ -271,6 +275,9 @@ static void prvStartupTask(void *pvParameters)
 {
 
 	vHandshakeWithCa7();
+
+	/* here DRAM is ready, init its section */
+	memcpy(&_dram,(void*)(MEM(PM_ARG_BOOT_ENTRY)+(uint32_t)&_dram_load_offset),(size_t)&_dram_size);
 
 	/* Enable IPC interrupt for PM */
 	NVIC_SetPriority( INT_IPC_TRGT2_INIT1_INTR2_IRQn, API_SAFE_INTR_PRIO_0 );
