@@ -73,7 +73,7 @@ SECTIONS
 	{
 		_data = .;
 		*(vtable)
-		*(.data*)
+		*(.data)
 		_edata = .;
 	} > SPRAM AT>FLASH
 	_data_size = SIZEOF(.data);

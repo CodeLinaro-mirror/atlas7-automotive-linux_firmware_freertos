@@ -46,6 +46,9 @@ export LIBC_USED ?= NO
 #
 export M3_LOADER_ENABLE ?= no
 
+# remove unused data and code
+export STRIP_UNUSED ?= no
+
 #
 # initialize variables for compiler
 #
@@ -94,5 +97,17 @@ ifeq ($(M3_CAN1_WAKUP), yes)
 CFLAGS += -D__ENABLE_M3_CAN1_WAKUP__
 endif
 
-
-
+#
+# strip the un-used function and data
+#
+ifeq ($(STRIP_UNUSED),yes)
+ifeq (${PIC_ENABLE}, yes)
+# in this PIC mode, strip of data is not allowed.
+else
+AFLAGS += -fdata-sections
+CFLAGS += -fdata-sections
+endif
+AFLAGS += -ffunction-sections
+CFLAGS += -ffunction-sections
+LDFLAGS+= --gc-sections
+endif
