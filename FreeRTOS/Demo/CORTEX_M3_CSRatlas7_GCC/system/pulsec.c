@@ -75,7 +75,7 @@ void vPulseCounterInit(void)
 	#ifdef __ATLAS7_STEP_B__
 	SOC_REG(A7DA_CLKC_GNSS_LEAF_CLK_EN_SET) = BIT(3);		/* enable clock */
 	#else
-	reg = SOC_REG(A7DA_CLKC_LEAF_CLK_EN1_SET) = BIT(2);		/* enable clock */
+	SOC_REG(A7DA_CLKC_LEAF_CLK_EN1_SET) = BIT(2);		/* enable clock */
 	#endif
 
 	SOC_REG(A7DA_IOCTOP_FUNC_SEL_16_REG_CLR) = SHIFT_L(FUNC_MASK, 0)|SHIFT_L(FUNC_MASK, 4);

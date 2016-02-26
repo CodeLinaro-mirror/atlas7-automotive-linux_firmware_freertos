@@ -403,7 +403,7 @@ int32_t xGptRegisterInterrupt( xGptTimerISR *pxGptIsr, eGptChipId eChipId, uint8
     return xRet;
 }
 
-int32_t xGptRegisterWdgInterrupt(  xGptTimerISR *pxGptIsr, eGptChipId eChipId,void *pxData )
+int32_t xGptRegisterWdgInterrupt(  xGptWatchdogISR *pxGptIsr, eGptChipId eChipId,void *pxData )
 {
     int32_t xRet;
     xGptChip *pxGptChip = pxGptChipList[eChipId];
@@ -411,7 +411,7 @@ int32_t xGptRegisterWdgInterrupt(  xGptTimerISR *pxGptIsr, eGptChipId eChipId,vo
     configASSERT( eChipId < eGptChipMax );
     configASSERT( pxGptChip );
 
-    if ( false == IS_GPT_TIMER_STARTED( pxGptChip, GPT_WDG_TIMER(eChipId) ) )
+    if ( NULL == pxGptChip->pxGptIsrList[GPT_WDG_TIMER(eChipId)] )
     {
         #ifdef GPT_ENABLE_LOCK
         xSemaphoreTake( pxGptChip->xLock, portMAX_DELAY );

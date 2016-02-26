@@ -96,4 +96,5 @@ void vPmClearWakeupSource( uint32_t uxVal );
 void vGotoPowerSavingMode( uint32_t uxPmLevel );
 void vPmEnableCanWakeup( uint32_t uxType );
 void vM3WakeupA7( void );
+void vGotoPowerResetA7( void );
 #endif /* __PM_H__ */

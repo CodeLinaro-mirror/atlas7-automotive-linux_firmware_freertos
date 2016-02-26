@@ -47,6 +47,7 @@
 #include "pm.h"
 #include "qspi.h"
 #include "canbus.h"
+#include "gpt.h"
 
 #include "soc_clkc.h"
 #include "soc_timer.h"
@@ -56,6 +57,7 @@
 #include "soc_pwrc_retain.h"
 #include "soc_iobridge.h"
 
+#include "misclib.h"
 #include "debug.h"
 #include "loader.h"
 #if configINCLUDE_TRACE_RELATED_CLI_COMMANDS == 1
@@ -223,6 +225,11 @@ static void vHandshakeWithCa7( void )
 	clkc_clr_a7_ready_flags();
 }
 
+static void prvWdgHandler( eGptChipId eChipId,uint8_t ucGptIdx,void *pxData)
+{
+	vGotoPowerResetA7();
+}
+
 void prvSetupHardware( void )
 {
 	/* boost QSPI in independent mode */
@@ -248,6 +255,9 @@ void prvSetupHardware( void )
 
 	/* set priority grouping */
 	NVIC_SetPriorityGrouping(0x0);
+
+	xGptInitialize(eGptOsTimerA);
+	xGptRegisterWdgInterrupt(prvWdgHandler,eGptOsTimerA,NULL);
 
 	xGpioChipInitialize( eGpioRtcm );
 
@@ -295,6 +305,7 @@ static void prvStartupTask(void *pvParameters)
 	vCanbusDemoStart(CAN_PORT1);
 #endif
 #endif
+
 	vTaskRemoteprocCreate();
 
 	vUARTCommandConsoleStart( mainUART_COMMAND_CONSOLE_STACK_SIZE + 8,
