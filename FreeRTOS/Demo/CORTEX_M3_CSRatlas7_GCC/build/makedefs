@@ -68,7 +68,7 @@ AFLAGS=-mthumb ${BOARD_FLAGS} ${PXP_FLAGS} ${PIC_FLAGS} \
 CFLAGS=-mthumb ${BOARD_FLAGS} ${PXP_FLAGS} ${PIC_FLAGS} \
        -mcpu=cortex-m3 \
        -nostdlib       \
-       -O3 ${BENCHMARK_FLAGS} \
+       -O3	\
        -MD             \
        -U__VFP_FP__    \
        -Wall           \

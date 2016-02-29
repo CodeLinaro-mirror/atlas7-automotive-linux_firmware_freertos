@@ -87,13 +87,6 @@ ifeq (${PXP_ENABLE}, yes)
 	export PXP_FLAGS=-D __PXP_ENABLE__
 endif
 
-#
-# add compiler flags for benchmark.
-#
-ifeq (${BENCHMARK_ENABLE}, yes)
-	export BENCHMARK_FLAGS=-fno-inline
-endif
-
 include build/makedefs
 
 ifeq ($(M3_CAN1_WAKUP), yes)
