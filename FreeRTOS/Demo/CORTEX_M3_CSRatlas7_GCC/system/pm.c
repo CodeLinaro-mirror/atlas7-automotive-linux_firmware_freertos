@@ -62,6 +62,7 @@
 #include "soc_gpio.h"
 #include "qspi.h"
 #include "canbus.h"
+#include "loader.h"
 
 #define configSYSTICK_CLOCK_HZ			configCPU_CLOCK_HZ
 #define portNVIC_SYSTICK_CTRL_REG		( * ( ( volatile uint32_t * ) 0xe000e010 ) )
@@ -411,6 +412,20 @@ void __on_retain vGotoPowerSavingMode( uint32_t uxPmLevel )
 		vM3SwPowerOff();
 }
 
+#if defined(__ATLAS7_STEP_B__) && defined(__M3_LOADER_ENABLE__)
+void __on_retain vGotoPowerResetA7( void )
+{
+	vLoaderStartup();
+
+	clkc_check_a7_ready_flags();
+	/*
+	 * Because A7 has been reset, the IO on core domain has been reset too,
+	 * in order to continue print debug message on M3, we have to re-initialize
+	 * Debug UART here.
+	 */
+	vUartDeviceReHwInitialize( UART0 );
+}
+#else
 void __on_retain vGotoPowerResetA7( void )
 {
 	int i;
@@ -477,6 +492,7 @@ void __on_retain vGotoPowerResetA7( void )
 	 */
 	vUartDeviceReHwInitialize( UART0 );
 }
+#endif /* #if defined(__ATLAS7_STEP_B__) && defined(__M3_LOADER_ENABLE__) */
 
 static void __on_retain prvPowerManagementHandler( void )
 {
