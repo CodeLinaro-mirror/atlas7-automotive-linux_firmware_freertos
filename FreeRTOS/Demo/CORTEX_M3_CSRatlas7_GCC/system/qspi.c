@@ -111,7 +111,7 @@ void xQspiGetNorName( char * buffer )
 	 memcpy( buffer, gp_xNorInfo->name, strlen( gp_xNorInfo->name ) );
 }
 
-static inline void prvQspiReadyWait( void )
+static inline __on_retain void prvQspiReadyWait( void )
 {
 	while ( ( SOC_REG( A7DA_QSPI_STAT ) & QSPI_REQUEST_RDY ) == 0 );
 }
@@ -284,7 +284,7 @@ struct nor_flash_info * __on_retain xQspiNorJedecProbe( void )
 	return NULL;
 }
 
-void vQspiSetClock( UINT32 uxClk )
+void __on_retain vQspiSetClock( UINT32 uxClk )
 {
 	UINT32 uxReg = SOC_REG( A7DA_QSPI_CTRL );
 	UINT32 uxSpeedHz, uxClkDelay;
@@ -304,7 +304,7 @@ void vQspiSetClock( UINT32 uxClk )
 	SOC_REG( A7DA_QSPI_CTRL ) = uxReg;
 }
 
-void vQspiSetMode( UINT32 uxMode )
+void __on_retain vQspiSetMode( UINT32 uxMode )
 {
 	UINT32 uxReg = SOC_REG( A7DA_QSPI_CTRL );
 
@@ -313,7 +313,7 @@ void vQspiSetMode( UINT32 uxMode )
 	SOC_REG( A7DA_QSPI_CTRL ) = uxReg;
 }
 
-void vQspiSetClkDelay( UINT32 uxClkDelay )
+void __on_retain vQspiSetClkDelay( UINT32 uxClkDelay )
 {
 	UINT32 uxReg = SOC_REG( A7DA_QSPI_CTRL );
 
@@ -322,13 +322,13 @@ void vQspiSetClkDelay( UINT32 uxClkDelay )
 	SOC_REG( A7DA_QSPI_CTRL ) = uxReg;
 }
 
-void vQspiSetWorkMode( UINT32 uxRdOp, UINT32 uxWrtOp, UINT32 uxExtAddr )
+void __on_retain vQspiSetWorkMode( UINT32 uxRdOp, UINT32 uxWrtOp, UINT32 uxExtAddr )
 {
 	SOC_REG( A7DA_QSPI_DEFMEM ) =
 		( uxRdOp & 0x7) | ( uxWrtOp & 0x7) << 3 | uxExtAddr << 6;
 }
 
-void vQspiSetDummy( UINT32 uxR2IO, UINT32 uxR4IO )
+void __on_retain vQspiSetDummy( UINT32 uxR2IO, UINT32 uxR4IO )
 {
 	UINT32 uxReg = SOC_REG( A7DA_QSPI_RDC );
 
@@ -337,7 +337,7 @@ void vQspiSetDummy( UINT32 uxR2IO, UINT32 uxR4IO )
 	SOC_REG( A7DA_QSPI_RDC ) = uxReg;
 }
 
-void vQspiSetRxDelay( UINT32 uxRxDelay )
+void __on_retain vQspiSetRxDelay( UINT32 uxRxDelay )
 {
 	UINT32 uxReg = SOC_REG( A7DA_QSPI_RDC );
 
@@ -346,7 +346,7 @@ void vQspiSetRxDelay( UINT32 uxRxDelay )
 	SOC_REG( A7DA_QSPI_RDC ) = uxReg;
 }
 
-void vQspiEnterDpm( void )
+void __on_retain vQspiEnterDpm( void )
 {
 	UINT32 uxReg = SOC_REG( A7DA_QSPI_CTRL );
 
@@ -360,7 +360,7 @@ void vQspiEnterDpm( void )
 	DebugMsg( "qspi ctl register is 0x%x\r\n", (UINT32 )SOC_REG( A7DA_QSPI_CTRL ) );
 }
 
-void vQspiLeaveDpm( void )
+void __on_retain vQspiLeaveDpm( void )
 {
 	UINT32 uxReg = SOC_REG( A7DA_QSPI_CTRL );
 
@@ -369,37 +369,48 @@ void vQspiLeaveDpm( void )
 	DebugMsg( "qspi ctl register is 0x%x\r\n", (UINT32 )SOC_REG( A7DA_QSPI_CTRL ) );
 }
 
-void vQspiEnter32addr( void )
+void __on_retain vQspiEnter32addr( void )
 {
 	prvQspiReadyWait();
 	SOC_REG( A7DA_QSPI_CICFG ) = 0xe1b7;
 }
 
-void vQspiLeave32addr( void )
+void __on_retain vQspiLeave32addr( void )
 {
 	prvQspiReadyWait();
 	SOC_REG( A7DA_QSPI_CICFG ) = 0xe1e9;
 }
 
-void vQspiSetXipBase( UINT32 uxBase )
+void __on_retain vQspiSetXipBase( UINT32 uxBase )
 {
 	SOC_REG( A7DA_QSPI_XOTF_BASE ) = uxBase;
 }
 
-void vQspiSwitchHost( void )
+void __on_retain vQspiSwitchHost( void )
 {
 	SOC_REG( A7DA_QSPI_XOTF_EN ) = 0;
 	vUsWait( 10 );
 	prvQspiReadyWait();
 }
 
-void vQspiSwitchXotf( void )
+void __on_retain vQspiSwitchXotf( void )
 {
 	prvQspiReadyWait();
 	SOC_REG( A7DA_QSPI_XOTF_EN ) = 1;
+	__asm volatile("dsb");
 }
 
-void vQspiInit( void )
+void __on_retain vQspiWaitTillWIPIdle( void )
+{
+	UINT8 ucVal = 0;
+
+	do {
+		prvQspiCustomIn( SPINOR_OP_RDSR, &ucVal, 1 );
+	}while((ucVal&0x01) != 0);
+
+}
+
+void __on_retain vQspiInit( void )
 {
 	struct nor_flash_info *pxInfo;
 	/*enable clock*/
@@ -443,7 +454,7 @@ void vQspiInit( void )
 				QSPI_RDC_READ2IO( pxInfo->dummy_2b );
 }
 
-void vQspiEraseSector( UINT32 uxFlashAddr )
+void __on_retain vQspiEraseSector( UINT32 uxFlashAddr )
 {
 	prvQspiReadyWait();
 
@@ -455,7 +466,7 @@ void vQspiEraseSector( UINT32 uxFlashAddr )
 	prvQspiReadyWait();
 }
 
-void vQspiEraseFlash( UINT32 uxFlashAddr, UINT32 uxSize )
+void __on_retain vQspiEraseFlash( UINT32 uxFlashAddr, UINT32 uxSize )
 {
 	UINT32 uxN = 0;
 	UINT32 uxAddr = uxFlashAddr;
@@ -469,7 +480,7 @@ void vQspiEraseFlash( UINT32 uxFlashAddr, UINT32 uxSize )
 }
 
 
-void vQspiIoWrite( UINT32 uxFlashAddr, const UINT32 * pxSource, UINT32 uxSize )
+void __on_retain vQspiIoWrite( UINT32 uxFlashAddr, const UINT32 * pxSource, UINT32 uxSize )
 {
 	UINT32 uxN;
 
@@ -487,7 +498,7 @@ void vQspiIoWrite( UINT32 uxFlashAddr, const UINT32 * pxSource, UINT32 uxSize )
 	}
 }
 
-void vQspiIoRead( UINT32 uxFlashAddr, UINT32 *pxDest, UINT32 uxSize )
+void __on_retain vQspiIoRead( UINT32 uxFlashAddr, UINT32 *pxDest, UINT32 uxSize )
 {
 	UINT32 uxN;
 

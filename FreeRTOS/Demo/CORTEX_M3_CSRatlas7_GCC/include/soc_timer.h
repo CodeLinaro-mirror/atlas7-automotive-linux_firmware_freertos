@@ -165,7 +165,7 @@ static inline void vOsTimerInit( uint32_t uxSysClk, uint32_t uxVal )
 #endif
 }
 
-static inline uint32_t uxOsGetCurrentTick( void )
+static inline __on_retain uint32_t uxOsGetCurrentTick( void )
 {
 #ifdef __ATLAS7_STEP_B__
 	return SOC_REG(A7DA_M3_TIMER_COUNTER_0);
