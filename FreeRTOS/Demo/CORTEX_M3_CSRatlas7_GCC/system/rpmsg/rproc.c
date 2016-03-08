@@ -78,16 +78,19 @@ void dump_hex(void *data, int len)
 }
 #endif
 
-static int hwspin_lock_timeout(u32 lock, u32 to)
+static int hwspin_lock_timeout_irq(u32 lock, u32 to)
 {
 	u32 time = 0;
 
 	do {
+		portDISABLE_INTERRUPTS();
 		if (HW_SPINLOCK_FREE == SOC_REG(A7DA_IPC_TESTANDSET(lock)))
 			return 0;
-		else if (time >= to)
-			break;
-
+		else {
+			portENABLE_INTERRUPTS();
+			if (time >= to)
+				break;
+		}
 		vTaskDelay(HW_SPINLOCK_DELAY);
 		time += HW_SPINLOCK_DELAY;
 	} while (1);
@@ -95,9 +98,10 @@ static int hwspin_lock_timeout(u32 lock, u32 to)
 	return -EBUSY;
 }
 
-static void hwspin_unlock(u32 lock)
+static void hwspin_unlock_irq(u32 lock)
 {
 	SOC_REG(A7DA_IPC_TESTANDSET(lock)) = HW_SPINLOCK_LOCKED;
+	portENABLE_INTERRUPTS();
 }
 
 static int fifo_write(struct fifo_buffer *fifo,
@@ -106,7 +110,7 @@ static int fifo_write(struct fifo_buffer *fifo,
 	u32 overflow, count;
 	int err;
 
-	err = hwspin_lock_timeout(fifo->lock, 100);
+	err = hwspin_lock_timeout_irq(fifo->lock, 100);
 	if (err) {
 		DebugMsg("Get hwspinlock failed!\r\n");
 		return err;
@@ -137,7 +141,7 @@ static int fifo_write(struct fifo_buffer *fifo,
 	err = 0;
 
 err_exit:
-	hwspin_unlock(fifo->lock);
+	hwspin_unlock_irq(fifo->lock);
 
 	return err;
 }
@@ -148,7 +152,7 @@ static int fifo_read(struct fifo_buffer *fifo,
 	int err;
 	u32 count;
 
-	err = hwspin_lock_timeout(fifo->lock, 100);
+	err = hwspin_lock_timeout_irq(fifo->lock, 100);
 	if (err) {
 		DebugMsg("Get hwspinlock failed!\r\n");
 		return err;
@@ -172,7 +176,7 @@ static int fifo_read(struct fifo_buffer *fifo,
 	err = 0;
 
 err_exit:
-	hwspin_unlock(fifo->lock);
+	hwspin_unlock_irq(fifo->lock);
 
 	return err;
 }
