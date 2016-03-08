@@ -74,6 +74,7 @@
 /* Scheduler includes. */
 #include "FreeRTOS.h"
 #include "task.h"
+#include "ctypes.h"
 
 /* For backward compatibility, ensure configKERNEL_INTERRUPT_PRIORITY is
 defined.  The value should also ensure backward compatibility.
@@ -415,7 +416,7 @@ void vPortExitCritical( void )
 }
 /*-----------------------------------------------------------*/
 
-__attribute__(( naked )) uint32_t ulPortSetInterruptMask( void )
+__attribute__(( naked )) uint32_t __on_retain ulPortSetInterruptMask( void )
 {
 	__asm volatile														\
 	(																	\
@@ -432,7 +433,7 @@ __attribute__(( naked )) uint32_t ulPortSetInterruptMask( void )
 }
 /*-----------------------------------------------------------*/
 
-__attribute__(( naked )) void vPortClearInterruptMask( uint32_t ulNewMaskValue )
+__attribute__(( naked )) void __on_retain vPortClearInterruptMask( uint32_t ulNewMaskValue )
 {
 	__asm volatile													\
 	(																\

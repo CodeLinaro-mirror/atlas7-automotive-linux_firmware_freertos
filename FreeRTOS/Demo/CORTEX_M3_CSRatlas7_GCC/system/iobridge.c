@@ -42,7 +42,7 @@ uint32_t __on_retain uxIoBridgeRead( uint32_t uxOffset )
 	volatile uint32_t data;
 
 	/* Request Hardware Spinlock */
-	REQUEST_HWLOCK( 0 );
+	REQUEST_HWLOCK_IRQ( 0 );
 
 	SOC_REG( A7DA_CPURTCIOBG_ADDR ) = uxOffset;
 	SOC_REG( A7DA_CPURTCIOBG_WRBE ) = 0;
@@ -54,7 +54,7 @@ uint32_t __on_retain uxIoBridgeRead( uint32_t uxOffset )
 	data = SOC_REG( A7DA_CPURTCIOBG_DATA );
 
 	/* Release Hardware Spinlock */
-	RELEASE_HWLOCK( 0 );
+	RELEASE_HWLOCK_IRQ( 0 );
 
 	return data;
 }
@@ -62,7 +62,7 @@ uint32_t __on_retain uxIoBridgeRead( uint32_t uxOffset )
 void __on_retain vIoBridgeWrite( uint32_t uxAdrs, uint32_t uxVal )
 {
 	/* Request Hardware Spinlock */
-	REQUEST_HWLOCK( 0 );
+	REQUEST_HWLOCK_IRQ( 0 );
 
 	SOC_REG( A7DA_CPURTCIOBG_WRBE ) = 0xF1;
 	SOC_REG( A7DA_CPURTCIOBG_ADDR ) = uxAdrs;
@@ -72,5 +72,5 @@ void __on_retain vIoBridgeWrite( uint32_t uxAdrs, uint32_t uxVal )
 	while( SOC_REG( A7DA_CPURTCIOBG_CTRL ) );
 
 	/* Release Hardware Spinlock */
-	RELEASE_HWLOCK( 0 );
+	RELEASE_HWLOCK_IRQ( 0 );
 }
