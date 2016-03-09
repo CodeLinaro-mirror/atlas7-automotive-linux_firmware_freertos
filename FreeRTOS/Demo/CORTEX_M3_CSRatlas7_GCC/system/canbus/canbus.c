@@ -59,8 +59,7 @@
 
 static PCAN_HANDLE s_pxCanHandle[ 2 ];
 
-/* #define ENABLE_CAN_ARB_LOST_TX_ABORT_TEST */
-#ifdef ENABLE_CAN_ARB_LOST_TX_ABORT_TEST
+#ifdef ENABLE_CAN_ERROR_TX_ABORT_TEST
 static UINT8 g_last_tx_msg_box[2];
 #endif
 extern canmod3_instance_t g_can[ 2 ];
@@ -149,11 +148,41 @@ static void prvCanErrCallBack( UINT8 ucPort, UINT32 xIntStatus)
 	BaseType_t xHigherPriorityTaskWoken, xResult;
 
 	pxCanHandle = s_pxCanHandle[ ucPort ];
-	#ifdef ENABLE_CAN_ARB_LOST_TX_ABORT_TEST
+	#ifdef ENABLE_CAN_ERROR_TX_ABORT_TEST
 	if( xIntStatus & CANMOD3_INT_ARB_LOSS )
 	{
 		CANmod3_SendMessageAbortN(pxCanHandle->pxCanMod3Instance,g_last_tx_msg_box[ucPort]);
 		DebugZone( ZONE_CAN_ERROR, "ERR: CAN(%d) arb lost test, abort box %d!\r\n", ucPort ,g_last_tx_msg_box[ucPort]);
+	}
+
+	if( xIntStatus & CANMOD3_INT_BIT_ERR )
+	{
+		CANmod3_SendMessageAbortN(pxCanHandle->pxCanMod3Instance,g_last_tx_msg_box[ucPort]);
+		DebugZone( ZONE_CAN_ERROR, "ERR: CAN(%d) bit error test, abort box %d!\r\n", ucPort ,g_last_tx_msg_box[ucPort]);
+	}
+
+	if( xIntStatus & CANMOD3_INT_STUFF_ERR )
+	{
+		CANmod3_SendMessageAbortN(pxCanHandle->pxCanMod3Instance,g_last_tx_msg_box[ucPort]);
+		DebugZone( ZONE_CAN_ERROR, "ERR: CAN(%d) stuff error test, abort box %d!\r\n", ucPort ,g_last_tx_msg_box[ucPort]);
+	}
+
+	if( xIntStatus & CANMOD3_INT_ACK_ERR )
+	{
+		CANmod3_SendMessageAbortN(pxCanHandle->pxCanMod3Instance,g_last_tx_msg_box[ucPort]);
+		DebugZone( ZONE_CAN_ERROR, "ERR: CAN(%d) ack error test, abort box %d!\r\n", ucPort ,g_last_tx_msg_box[ucPort]);
+	}
+
+	if( xIntStatus & CANMOD3_INT_FORM_ERR )
+	{
+		CANmod3_SendMessageAbortN(pxCanHandle->pxCanMod3Instance,g_last_tx_msg_box[ucPort]);
+		DebugZone( ZONE_CAN_ERROR, "ERR: CAN(%d) format error test, abort box %d!\r\n", ucPort ,g_last_tx_msg_box[ucPort]);
+	}
+
+	if( xIntStatus & CANMOD3_INT_CRC_ERR )
+	{
+		CANmod3_SendMessageAbortN(pxCanHandle->pxCanMod3Instance,g_last_tx_msg_box[ucPort]);
+		DebugZone( ZONE_CAN_ERROR, "ERR: CAN(%d) crc error test, abort box %d!\r\n", ucPort ,g_last_tx_msg_box[ucPort]);
 	}
 	#endif
 	if( pxCanHandle->xErrEvent != NULL )
@@ -701,7 +730,7 @@ INT32 xCanSend( UINT8 ucPort, PCAN_MSGOBJECT pxMsg, UINT8 ucN, UINT32 uxBsst ) /
 	xMod3Msg.ide = pxMsg->ide;
 	xMod3Msg.rtr = pxMsg->rtr;
 
-	#ifdef ENABLE_CAN_ARB_LOST_TX_ABORT_TEST
+	#ifdef ENABLE_CAN_ERROR_TX_ABORT_TEST
 	g_last_tx_msg_box[ucPort] = ucN;
 	#endif
 
@@ -924,7 +953,7 @@ INT32 xCanArbTestFunction( PCAN_MSGOBJECT pxMsg0, PCAN_MSGOBJECT pxMsg1,
 	xMod3Msg1.ide = pxMsg1->ide;
 	xMod3Msg1.rtr = pxMsg1->rtr;
 
-	#ifdef ENABLE_CAN_ARB_LOST_TX_ABORT_TEST
+	#ifdef ENABLE_CAN_ERROR_TX_ABORT_TEST
 	g_last_tx_msg_box[CAN_PORT0] = ucN;
 	g_last_tx_msg_box[CAN_PORT1] = ucN;
 	#endif

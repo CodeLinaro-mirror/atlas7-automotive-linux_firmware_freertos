@@ -49,6 +49,9 @@ export M3_LOADER_ENABLE ?= no
 # remove unused data and code
 export STRIP_UNUSED ?= no
 
+# CAN ERROR interrupt tx abort test
+export CAN_ERROR_TX_ABORT_TEST ?= no
+
 #
 # initialize variables for compiler
 #

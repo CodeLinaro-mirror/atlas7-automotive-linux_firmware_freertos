@@ -52,9 +52,9 @@
 #define CAN_ERROR_TEST_TIMEOUT		10
 
 
-#define CAN_ERROR_TEST_ARB_BUF_NUM	1
-#define CAN_ERROR_TEST_SST_BUF_NUM	2
-#define CAN_ERROR_TEST_OVER_LOAD_BUF_NUM	3
+#define CAN_ERROR_TEST_ARB_BUF_NUM	g_can_error_test_buf_num
+#define CAN_ERROR_TEST_SST_BUF_NUM	g_can_error_test_buf_num
+#define CAN_ERROR_TEST_OVER_LOAD_BUF_NUM	g_can_error_test_buf_num
 
 #define CAN_ERROR_TEST_REC_BUF_NUM	10
 
@@ -79,4 +79,5 @@ INT32 xCanbusBasicDataTest( UINT8 ucRxPort,
 			UINT8 ucTxPort,
 			UINT8 ucBufNum, UINT8 ucLittleEnd );
 
+extern UINT8 g_can_error_test_buf_num;
 #endif

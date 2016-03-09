@@ -506,7 +506,7 @@ xCanbusBasicDataTest( UINT8 ucRxPort,
 			for( uxDlc = 0; uxDlc < 9; uxDlc++ )
 			{
 				DebugMsg( "ide is  %d\r\n", ucIde );
-				DebugMsg( "data length is  %d\r\n", uxDlc );
+				DebugMsg( "data length is  %d, msg box is %d\r\n", uxDlc,ucBufNum);
 				if( ucBufNum < 31 - g_RxBasicCanMb )
 				{
 					xTxPacket[ ucBufNum ].ide = ucIde;

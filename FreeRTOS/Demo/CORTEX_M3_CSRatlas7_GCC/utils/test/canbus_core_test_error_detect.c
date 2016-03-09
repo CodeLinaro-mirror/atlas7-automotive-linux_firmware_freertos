@@ -59,6 +59,7 @@ static xTaskHandle s_xCan0CoreOverloadTxTask = NULL;
 static xTaskHandle s_xCan1CoreOverloadRxTask = NULL;
 static xTaskHandle s_xCan1CoreOverloadTxTask = NULL;
 /*-----------------------------------------------------------*/
+UINT8 g_can_error_test_buf_num=0;
 static void prvCanbus0ErrorDetectTestArb( UINT8 ucIde )
 {
 	portTickType xLastWakeTime = xTaskGetTickCount();
@@ -333,16 +334,16 @@ void vCanbusCoreTestOverloadDetectStart( void )
 {
 	DebugMsg( "can over load message detect start.\r\n" );
 	if( !s_xCan0CoreOverloadRxTask )
-		xTaskCreate( prvCanbusCoreTestOverloadDetectRx, 0, configMINIMAL_STACK_SIZE,
+		xTaskCreate( prvCanbusCoreTestOverloadDetectRx, 0, configMINIMAL_STACK_SIZE + 64,
 			( void* )CAN_PORT0, tskIDLE_PRIORITY + 1 , &s_xCan0CoreOverloadRxTask );
 	if( !s_xCan0CoreOverloadTxTask )
-		xTaskCreate( prvCanbusCoreTestOverloadDetectTx, 0, configMINIMAL_STACK_SIZE,
+		xTaskCreate( prvCanbusCoreTestOverloadDetectTx, 0, configMINIMAL_STACK_SIZE + 64,
 			( void* )CAN_PORT0, tskIDLE_PRIORITY + 1 , &s_xCan0CoreOverloadTxTask );
 	if( !s_xCan1CoreOverloadRxTask )
-		xTaskCreate( prvCanbusCoreTestOverloadDetectRx, 0, configMINIMAL_STACK_SIZE,
+		xTaskCreate( prvCanbusCoreTestOverloadDetectRx, 0, configMINIMAL_STACK_SIZE + 64,
 			( void* )CAN_PORT1, tskIDLE_PRIORITY + 1 , &s_xCan1CoreOverloadRxTask );
 	if( !s_xCan1CoreOverloadTxTask )
-		xTaskCreate( prvCanbusCoreTestOverloadDetectTx, 0, configMINIMAL_STACK_SIZE,
+		xTaskCreate( prvCanbusCoreTestOverloadDetectTx, 0, configMINIMAL_STACK_SIZE + 64,
 			( void* )CAN_PORT1, tskIDLE_PRIORITY + 1 , &s_xCan1CoreOverloadTxTask );
 }
 

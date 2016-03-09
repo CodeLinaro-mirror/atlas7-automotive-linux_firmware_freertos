@@ -47,6 +47,7 @@
 #include "misclib.h"
 #include "canbus.h"
 #include "canbus_test_lib.h"
+#include "canbus_core_test_lib.h"
 #include "canbus_core_test_basic.h"
 #include "canbus_core_test_link.h"
 #include "canbus_core_test_sst.h"
@@ -151,21 +152,33 @@ enum {
 static portBASE_TYPE prvCanBusCoreErrorDetectTestCommand( char *pcWriteBuffer,
 	size_t xWriteBufferLen, const char *pcCommandString )
 {
-	char *pcParameter1;
-	BaseType_t xParameter1StringLength;
+	char *pcParameter1, *pcParameter2;
+	BaseType_t xParameter1StringLength, xParameter2StringLength;
 	uint32_t uxType;
 
 	uxType = 0;
 
 	pcParameter1 = ( char * )FreeRTOS_CLIGetParameter( pcCommandString, 1, &xParameter1StringLength );
+	pcParameter2 = ( char * )FreeRTOS_CLIGetParameter( pcCommandString, 2, &xParameter2StringLength );
 	if( NULL != pcParameter1 )
 	{
 		pcParameter1[ xParameter1StringLength ] = 0x00;
 		uxType = ( uint32_t )strtoul( pcParameter1, NULL, 0 );
 	}
 
-	DebugMsg( "%s canbus error detect test, type is %d.\r\n",
-			(eCanCoreErrDetectStop == uxType ? "stop" : "start" ), uxType );
+	/* get the buffer number to be tested */
+	if( NULL != pcParameter2 )
+	{
+		pcParameter2[ xParameter2StringLength ] = 0x00;
+		g_can_error_test_buf_num = ( uint32_t )strtoul( pcParameter2, NULL, 0 );
+	}
+	else
+	{
+		g_can_error_test_buf_num = 0;
+	}
+
+	DebugMsg( "%s canbus error detect test, type is %d, buf num is %d.\r\n",
+			(eCanCoreErrDetectStop == uxType ? "stop" : "start" ), uxType , g_can_error_test_buf_num);
 	switch( uxType )
 	{
 	case eCanCoreErrDetectStop:
@@ -399,14 +412,15 @@ const CLI_Command_Definition_t *P_CANBUS_CORE_SSTTest_CLI_Parameter = &xCanbusCo
 const CLI_Command_Definition_t xCanbusCoreErrorDetectTestParameter =
 {
 	"can_error",
-	"\r\ncan_error <type>: canbus error detect\r\n \
+	"\r\ncan_error <type> [buf num]: canbus error detect\r\n \
 	type: \r\n \
 	0 - stop test\r\n \
 	1 - canbus arb error detect\r\n \
 	2 - canbus sst error detect\r\n \
-	3 - canbus rx message loss detect\r\n",
+	3 - canbus rx message loss detect\r\n \
+	buf num: message box number 0~31, default 0\r\n",
 	prvCanBusCoreErrorDetectTestCommand,
-	1
+	-1
 };
 const CLI_Command_Definition_t *P_CANBUS_CORE_ErrorDetectTest_CLI_Parameter =
 			&xCanbusCoreErrorDetectTestParameter;

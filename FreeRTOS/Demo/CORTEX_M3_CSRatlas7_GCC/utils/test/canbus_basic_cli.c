@@ -180,12 +180,14 @@ static portBASE_TYPE prvCanBusTranMesCommand( char *pcWriteBuffer, size_t xWrite
 		uxPort = CAN_PORT1;
 
 
+	#ifndef ENABLE_CAN_ERROR_TX_ABORT_TEST
 	xEventHandle = xGetCanErrorEventGroup(uxPort);
 
 	if(xEventHandle != NULL)
 	{
 		xEventGroupClearBits(xEventHandle,0xFFFF);
 	}
+	#endif
 
 	uxRet = xCanSend( uxPort, &xPacket, uxBox, CAN_SEND_NORMAL );
 
@@ -195,6 +197,7 @@ static portBASE_TYPE prvCanBusTranMesCommand( char *pcWriteBuffer, size_t xWrite
 	}
 	else
 	{
+		#ifndef ENABLE_CAN_ERROR_TX_ABORT_TEST
 		if(xEventHandle != NULL)
 		{
 			uxBits = xEventGroupWaitBits(xEventHandle,0xFFFF,pdTRUE,pdFALSE,1);
@@ -233,6 +236,7 @@ static portBASE_TYPE prvCanBusTranMesCommand( char *pcWriteBuffer, size_t xWrite
 				}
 			}
 		}
+		#endif
 	}
 
 	return 0;
