@@ -255,7 +255,7 @@ void vPmEnableCanWakeup( uint32_t uxType )
 		vIoBridgeWrite( A7DA_PWRC_RTC_CAN_CTRL, PWRC_CAN_LIST1_EN | PWRC_CAN_PRE_WAKEUP_CAN1 | PWRC_CAN_CAN0_SEL_TRANSCEIVER_1 | PWRC_CAN_WAKEUP_EN );
 		break;
 	case PM_CAN_WAKEUP_CONTROLLER0_OR_1:
-		vIoBridgeWrite( A7DA_PWRC_RTC_CAN_CTRL, PWRC_CAN_LIST0_EN | PWRC_CAN_LIST1_EN | PWRC_CAN_PRE_WAKEUP_CAN0 | PWRC_CAN_PRE_WAKEUP_CAN1 | PWRC_CAN_PRE_WAKEUP_MODE_M3PD | PWRC_CAN_WAKEUP_EN );
+		vIoBridgeWrite( A7DA_PWRC_RTC_CAN_CTRL, PWRC_CAN_LIST0_EN | PWRC_CAN_LIST1_EN | PWRC_CAN_PRE_WAKEUP_CAN0 | PWRC_CAN_PRE_WAKEUP_CAN1 | PWRC_CAN_CAN0_SEL_TRANSCEIVER_AUTO | PWRC_CAN_WAKEUP_EN );
 		break;
 	case PM_CAN_WAKEUP_TRANSCEIVER0:
 		vIoBridgeWrite( A7DA_PWRC_RTC_CAN_CTRL, PWRC_CAN_PRE_WAKEUP_TRANSCEIVER | PWRC_CAN_WAKEUP_EN | PWRC_CAN_PRE_WAKEUP_MODE_M3PD );
@@ -266,6 +266,7 @@ void vPmEnableCanWakeup( uint32_t uxType )
 		break;
 	case PM_CAN_WAKEUP_TRANSCEIVER1:
 		vIoBridgeWrite( A7DA_PWRC_RTC_CAN_CTRL, PWRC_CAN_PRE_WAKEUP_TRANSCEIVER | PWRC_CAN_EXT_IRQ_CONNECT_CAN1 | PWRC_CAN_WAKEUP_EN | PWRC_CAN_CAN0_SEL_TRANSCEIVER_1 );
+		vGpioSetDirectionOutput( eGpioRtcm, GPIO_RTC_0, 0 );		
 		break;
 	default:
 		DebugMsg( "can not support such type.\r\n" );
@@ -371,6 +372,7 @@ static void __on_retain prvStartPsavingAndDeepSleep(void)
 
 void __on_retain vGotoPowerSavingMode( uint32_t uxPmLevel )
 {
+	uint32_t uxPwrcCanStatus;
 #ifdef CONFIG_ENABLE_CANBUS_DEMO
 	CAN_FILTEROBJECT Filter;
 
@@ -380,6 +382,17 @@ void __on_retain vGotoPowerSavingMode( uint32_t uxPmLevel )
 	Filter.amcr_d.code = 0;
 
 	xCanSuspend( CAN_PORT0, &Filter, 0 );
+#endif
+
+#ifdef __ENABLE_M3_CAN1_WAKUP__
+	uxPwrcCanStatus = uxIoBridgeRead( A7DA_PWRC_RTC_CAN_CTRL);
+	if(0 != (uxPwrcCanStatus&(PWRC_CAN_CAN0_SEL_TRANSCEIVER_1|PWRC_CAN_CAN0_SEL_TRANSCEIVER_AUTO)))
+	{
+		SOC_REG(A7DA_IOCRTC_FUNC_SEL_0_REG_CLR) = SHIFT_L(FUNC_MASK, 8) | SHIFT_L(FUNC_MASK, 12);
+		SOC_REG(A7DA_IOCRTC_FUNC_SEL_0_REG_SET) = SHIFT_L(0x5, 8) | SHIFT_L(0x5, 12);
+		SOC_REG(A7DA_IOCRTC_IN_DISABLE_2_REG_CLR) = BIT9;
+		SOC_REG(A7DA_IOCRTC_IN_DISABLE_0_REG_SET) = BIT4;
+	}
 #endif
 
 	if( uxPmLevel == PM_DEEP_SLEEP || uxPmLevel == PM_DEEP_SLEEP_M3 )

@@ -264,7 +264,7 @@ void prvSetupHardware( void )
 #ifndef __PXP_ENABLE__
 	/* Enable canbus wakeup */
 #ifdef __ENABLE_M3_CAN1_WAKUP__
-	vPmEnableCanWakeup( PM_CAN_WAKEUP_CONTROLLER0_OR_1 );
+	vPmEnableCanWakeup( PM_CAN_WAKEUP_CONTROLLER0 );
 #else
 	vPmEnableCanWakeup( PM_CAN_WAKEUP_CONTROLLER0 );
 #endif
