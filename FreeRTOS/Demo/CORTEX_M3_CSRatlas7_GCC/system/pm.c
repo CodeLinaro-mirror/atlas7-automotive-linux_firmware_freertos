@@ -58,6 +58,7 @@
 #include "soc_iobridge.h"
 #include "soc_ioc.h"
 #include "soc_uart.h"
+#include "soc_can.h"
 #include "pm.h"
 #include "soc_gpio.h"
 #include "qspi.h"
@@ -246,7 +247,7 @@ void vPmEnableCanWakeup( uint32_t uxType )
 		vIoBridgeWrite( A7DA_PWRC_RTC_CAN_CTRL, PWRC_CAN_LIST0_EN | PWRC_CAN_PRE_WAKEUP_CAN0 | PWRC_CAN_PRE_WAKEUP_MODE_M3PD | PWRC_CAN_WAKEUP_EN );
 		break;
 	case PM_CAN_WAKEUP_LISTENER1:
-		vIoBridgeWrite( A7DA_PWRC_RTC_CAN_CTRL, PWRC_CAN_LIST1_EN | PWRC_CAN_PRE_WAKEUP_CAN1 | PWRC_CAN_PRE_WAKEUP_MODE_M3PD | PWRC_CAN_WAKEUP_EN );
+		vIoBridgeWrite( A7DA_PWRC_RTC_CAN_CTRL, PWRC_CAN_LIST1_EN | PWRC_CAN_PRE_WAKEUP_CAN1 | PWRC_CAN_CAN0_SEL_TRANSCEIVER_1 | PWRC_CAN_PRE_WAKEUP_MODE_M3PD | PWRC_CAN_WAKEUP_EN );
 		break;
 	case PM_CAN_WAKEUP_CONTROLLER0:
 		vIoBridgeWrite( A7DA_PWRC_RTC_CAN_CTRL, PWRC_CAN_LIST0_EN | PWRC_CAN_PRE_WAKEUP_CAN0 | PWRC_CAN_WAKEUP_EN );
@@ -318,7 +319,6 @@ void __on_retain vWakeUpEntry( void )
 
 		/* Call CAN wakeup handler */
 		cRet = xCanResume();
-
 		/* Noting todo, back to sleep */
 		if( cRet == PM_WAKEUP_CANBUS_MODE_GOTO_SLEEP )
 		{
@@ -372,12 +372,20 @@ static void __on_retain prvStartPsavingAndDeepSleep(void)
 
 void __on_retain vGotoPowerSavingMode( uint32_t uxPmLevel )
 {
+#ifdef __ENABLE_M3_CAN1_WAKUP__
 	uint32_t uxPwrcCanStatus;
+#endif
 #ifdef CONFIG_ENABLE_CANBUS_DEMO
 	CAN_FILTEROBJECT Filter;
 
+#if 0	/* any message */
 	Filter.amr.l = 0xffffffff;
 	Filter.acr.l = 0;
+#else
+	/* only wakeup by standard message from range 0 to 0xFF */
+	Filter.amr.l = ~((0x700<<21)|BIT2|BIT1);
+	Filter.acr.l = 0;
+#endif
 	Filter.amcr_d.mask = 0xffff;
 	Filter.amcr_d.code = 0;
 
@@ -394,6 +402,10 @@ void __on_retain vGotoPowerSavingMode( uint32_t uxPmLevel )
 		SOC_REG(A7DA_IOCRTC_IN_DISABLE_0_REG_SET) = BIT4;
 	}
 #endif
+
+	SOC_REG( A7DA_CANBUS0_INT_EN ) = CANMOD3_INT_GLOBAL|CANMOD3_INT_RX_MSG;
+	SOC_REG( A7DA_CANBUS0_INT_STATUS ) = CANMOD3_INT_MASK;
+	vUsWait(200000);	/* wait some while to make it stable */
 
 	if( uxPmLevel == PM_DEEP_SLEEP || uxPmLevel == PM_DEEP_SLEEP_M3 )
 	{

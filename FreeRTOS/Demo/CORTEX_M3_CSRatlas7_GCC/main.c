@@ -56,6 +56,7 @@
 #include "soc_pwrc.h"
 #include "soc_pwrc_retain.h"
 #include "soc_iobridge.h"
+#include "soc_ioc.h"
 
 #include "misclib.h"
 #include "debug.h"
@@ -264,6 +265,7 @@ void prvSetupHardware( void )
 #ifndef __PXP_ENABLE__
 	/* Enable canbus wakeup */
 #ifdef __ENABLE_M3_CAN1_WAKUP__
+	ioc_enable_can1_mux();
 	vPmEnableCanWakeup( PM_CAN_WAKEUP_CONTROLLER0 );
 #else
 	vPmEnableCanWakeup( PM_CAN_WAKEUP_CONTROLLER0 );

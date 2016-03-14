@@ -1016,14 +1016,11 @@ INT32 xCanSuspend( UINT8 ucPort, PCAN_FILTEROBJECT pxFilter, UINT8 ucN )
 /*
 * only for sleep/wakeup test
 */
-#define CAN_SLEEP_TEST_SEND_DATA_ID	(0x1<<21)
-#define CAN_SLEEP_TEST_SEND_DATA_H	0x55555555
-#define CAN_SLEEP_TEST_SEND_DATA_L	0x55555555
-void __on_retain vCanRetainSend( UINT32 data )
+void __on_retain vCanRetainSend( UINT32 canid, UINT32 dataH, UINT32 dataL )
 {
-	SOC_REG( A7DA_CANBUS0_TX_BUF0_IDE ) = CAN_SLEEP_TEST_SEND_DATA_ID;
-	SOC_REG( A7DA_CANBUS0_TX_BUF0_DH ) = CAN_SLEEP_TEST_SEND_DATA_H;
-	SOC_REG( A7DA_CANBUS0_TX_BUF0_DL ) = data;
+	SOC_REG( A7DA_CANBUS0_TX_BUF0_IDE ) = (canid<<21);
+	SOC_REG( A7DA_CANBUS0_TX_BUF0_DH ) = dataH;
+	SOC_REG( A7DA_CANBUS0_TX_BUF0_DL ) = dataL;
 	SOC_REG( A7DA_CANBUS0_TX_BUF0_CTRL ) = ( 8 << 16 ) | CANMOD3_TX_WPNH_EBL |
 				CANMOD3_TX_WPNL_EBL | CANMOD3_TX_REQ;
 }
@@ -1045,13 +1042,6 @@ UINT32 __on_retain xCanResume( void )
 	#endif
 
 	uxPwrcCanStatus = uxIoBridgeRead( A7DA_PWRC_RTC_CAN_CTRL );
-	#ifdef __ENABLE_M3_CAN1_WAKUP__
-	if(0 != (uxPwrcCanStatus&(PWRC_CAN_CAN0_SEL_TRANSCEIVER_1|PWRC_CAN_CAN0_SEL_TRANSCEIVER_AUTO)))
-	{
-		ioc_enable_can1_mux();
-		return PM_WAKEUP_CANBUS_MODE_WAKEUP_A7;
-	}
-	#endif
 	if( PWRC_CAN_PRE_WAKEUP_MODE_M3PD & uxPwrcCanStatus )
 		return PM_WAKEUP_CANBUS_MODE_WAKEUP_A7;
 
@@ -1136,5 +1126,5 @@ void vCanbusInitialize( UINT8 ucPort, UINT32 uxCanClk )
 
 	xCanStart( ucPort, CANOP_MODE_NORMAL );
 
-	prvCanbusConfigBuffers( ucPort, 31 );
+	prvCanbusConfigBuffers( ucPort, 0 );
 }

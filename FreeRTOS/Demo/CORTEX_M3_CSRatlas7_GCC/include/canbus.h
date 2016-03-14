@@ -251,9 +251,9 @@ INT32 xCanArbTestFunction( PCAN_MSGOBJECT pxMsg0, PCAN_MSGOBJECT pxMsg1,
 
 INT32 xCanSuspend( UINT8 ucPort, PCAN_FILTEROBJECT pxFilter, UINT8 ucN );
 
-void __on_retain vCanRetainSend( UINT32 data );
+void vCanRetainSend( UINT32 canid, UINT32 dataH, UINT32 dataL );
 
-UINT32 __on_retain xCanResume( void );
+UINT32 xCanResume( void );
 
 void vCanbusInitialize( UINT8 ucPort, UINT32 uxCanClk );
 

@@ -75,7 +75,7 @@ void vCanbusReceiveFunction( void* pvPort )
 	xFilter.amcr_d.mask = 0xffff;
 	xFilter.amcr_d.code = 0;
 
-	xQueueHandle xQueue = xCanReceiveQueueCreate( uxPort, &xFilter, 31, 32 );
+	xQueueHandle xQueue = xCanReceiveQueueCreate( uxPort, &xFilter, 0, 32 );
 	if( xQueue == NULL )
 	{
 		DebugMsg( "receive function create xQueue failed.\r\n" );

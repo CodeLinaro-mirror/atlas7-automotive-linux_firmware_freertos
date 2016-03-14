@@ -255,7 +255,7 @@ static inline void ioc_enable_can_transceiver_mux(void)
 }
 
 /* enable atlas7 can bus 1 mux */
-static inline void ioc_enable_can1_mux(void)
+static inline __on_retain void ioc_enable_can1_mux(void)
 {
 #ifndef __ENABLE_M3_CAN1_WAKUP__
 	/* set uart3_tx & uart3_rx */
