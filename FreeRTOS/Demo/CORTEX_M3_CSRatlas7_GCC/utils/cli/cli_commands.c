@@ -51,6 +51,7 @@ extern CLI_Command_Definition_t *P_WATCHDOG_CLI_Parameter;
 extern CLI_Command_Definition_t *P_CANBUS_TranMes_CLI_Parameter;
 extern CLI_Command_Definition_t *P_CANBUS_EnablePort_CLI_Parameter;
 extern CLI_Command_Definition_t *P_CANBUS_DisablePort_CLI_Parameter;
+extern CLI_Command_Definition_t *P_CANBUS_EnableCan1Wakup_CLI_Parameter;
 
 extern CLI_Command_Definition_t *P_CANBUS_DemoInit_CLI_Parameter;
 extern CLI_Command_Definition_t *P_CANBUS_HFTestInit_CLI_Parameter;
@@ -130,6 +131,7 @@ void vRegisterSampleCLICommands( void )
 	FreeRTOS_CLIRegisterCommand( P_CANBUS_TranMes_CLI_Parameter );
 	FreeRTOS_CLIRegisterCommand( P_CANBUS_EnablePort_CLI_Parameter );
 	FreeRTOS_CLIRegisterCommand( P_CANBUS_DisablePort_CLI_Parameter );
+	FreeRTOS_CLIRegisterCommand( P_CANBUS_EnableCan1Wakup_CLI_Parameter );
 #endif
 
 #ifdef CONFIG_ENABLE_CANBUS_DEMO

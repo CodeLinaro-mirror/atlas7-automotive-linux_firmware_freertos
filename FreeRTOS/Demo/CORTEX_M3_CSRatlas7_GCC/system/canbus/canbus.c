@@ -1032,14 +1032,16 @@ UINT32 __on_retain xCanResume( void )
 	UINT8  ucMode;
 	UINT32 uxPwrcCanStatus;
 
-	#ifndef __ENABLE_M3_CAN1_WAKUP__
-	SOC_REG(A7DA_IOCRTC_FUNC_SEL_0_REG_CLR) = 0x7 << 8;	/* RTC_GPIO_2*/
-	#endif
+	if(FALSE==ENABLE_M3_CAN1_WAKUP())
+	{
+		SOC_REG(A7DA_IOCRTC_FUNC_SEL_0_REG_CLR) = 0x7 << 8;	/* RTC_GPIO_2*/
+	}
 
 	vRetainGpioSetDirectionOutputUnsafe( eGpioRtcm, GPIO_RTC_0, 1 );
-	#ifndef __ENABLE_M3_CAN1_WAKUP__
-	vRetainGpioSetDirectionOutputUnsafe( eGpioRtcm, GPIO_RTC_2, 1 );
-	#endif
+	if(FALSE==ENABLE_M3_CAN1_WAKUP())
+	{
+		vRetainGpioSetDirectionOutputUnsafe( eGpioRtcm, GPIO_RTC_2, 1 );
+	}
 
 	uxPwrcCanStatus = uxIoBridgeRead( A7DA_PWRC_RTC_CAN_CTRL );
 	if( PWRC_CAN_PRE_WAKEUP_MODE_M3PD & uxPwrcCanStatus )

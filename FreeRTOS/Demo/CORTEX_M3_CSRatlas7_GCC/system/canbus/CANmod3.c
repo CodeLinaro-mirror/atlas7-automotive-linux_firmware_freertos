@@ -507,9 +507,10 @@ CANmod3_Init(canmod3_instance_t* this_can,
 
 		/* setup gpio direction and value */
 		vGpioSetDirectionOutput( eGpioRtcm, GPIO_RTC_0, 1 );
-		#ifndef __ENABLE_M3_CAN1_WAKUP__
-		vGpioSetDirectionOutput( eGpioRtcm, GPIO_RTC_2, 1 );
-		#endif
+		if(FALSE==ENABLE_M3_CAN1_WAKUP())
+		{
+			vGpioSetDirectionOutput( eGpioRtcm, GPIO_RTC_2, 1 );
+		}
 
 		this_can->ucCanIntrNum = INT_CBUS0_IRQn;
 

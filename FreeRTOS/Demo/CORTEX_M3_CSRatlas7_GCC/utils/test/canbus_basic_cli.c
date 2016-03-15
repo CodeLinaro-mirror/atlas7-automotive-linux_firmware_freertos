@@ -51,6 +51,12 @@
 #include "canbus.h"
 
 #include "misclib.h"
+#include "io.h"
+#include "pm.h"
+#include "soc_pwrc.h"
+#include "soc_iobridge.h"
+#include "soc_cache.h"
+#include "soc_ioc.h"
 
 static portBASE_TYPE prvCanBusTranMesCommand( char *pcWriteBuffer, size_t xWriteBufferLen, const char *pcCommandString )
 {
@@ -282,6 +288,40 @@ static portBASE_TYPE prvCanBusDisablePortCommand( char *pcWriteBuffer, size_t xW
 	return 0;
 }
 
+static portBASE_TYPE prvCanBusEnableCan1WakupCommand( char *pcWriteBuffer, size_t xWriteBufferLen, const char *pcCommandString )
+{
+	char *pcParameter1;
+	BaseType_t xParameter1StringLength;
+	uint32_t uxEnable = 0;
+
+
+	pcParameter1 = ( char * )FreeRTOS_CLIGetParameter( pcCommandString, 1, &xParameter1StringLength );
+	if(NULL != pcParameter1)
+	{
+		pcParameter1[ xParameter1StringLength ] = 0x00;
+		uxEnable = ( uint32_t )strtoul(pcParameter1, NULL, 0);
+	}
+
+	if(uxEnable)
+	{
+		MEM(PM_M3_CAN1_WAKUP) = M3_CAN1_WAKUP_FLAG_VALID;
+		SOC_REG(A7DA_IOCTOP_FUNC_SEL_19_REG_CLR) =
+						SHIFT_L(FUNC_MASK, 24) | SHIFT_L(FUNC_MASK, 28);
+	}
+	else
+	{
+		MEM(PM_M3_CAN1_WAKUP) = 0;
+		SOC_REG(A7DA_IOCRTC_FUNC_SEL_0_REG_CLR) =
+						SHIFT_L(FUNC_MASK, 8) | SHIFT_L(FUNC_MASK, 12);
+	}
+
+	vDcacheFlush();
+
+	DebugMsg( "can1 wake up is %s\r\n", uxEnable?"enable":"disable" );
+
+
+	return 0;
+}
 
 
 static const CLI_Command_Definition_t xCanbusTranMesParameter =
@@ -315,3 +355,14 @@ const CLI_Command_Definition_t xCanbusDisablePortParameter =
 	-1
 };
 const CLI_Command_Definition_t *P_CANBUS_DisablePort_CLI_Parameter = &xCanbusDisablePortParameter;
+
+
+const CLI_Command_Definition_t xCanbusEnableCan1WakupParameter =
+{
+	"can1_wakup",
+	"\r\ncan1_wakup <option>\r\n \
+	option: 0 - disable, 1 - enable\r\n",
+	prvCanBusEnableCan1WakupCommand,
+	-1
+};
+const CLI_Command_Definition_t *P_CANBUS_EnableCan1Wakup_CLI_Parameter = &xCanbusEnableCan1WakupParameter;

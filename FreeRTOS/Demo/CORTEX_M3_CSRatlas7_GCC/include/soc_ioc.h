@@ -36,6 +36,7 @@
 #define __ATLAS7_IOC_H__
 
 #include <io.h>
+#include <pm.h>
 
 /* Registers of IOC RTC */
 #define _IOC_RTC_REG_BASE 0x18880000
@@ -244,36 +245,42 @@ static inline void ioc_enable_can0_mux(void)
 /* enable atlas7 can bus 0 transceiver mux */
 static inline void ioc_enable_can_transceiver_mux(void)
 {
-#ifndef __ENABLE_M3_CAN1_WAKUP__
-	/* enable GPIO function */
-	SOC_REG(A7DA_IOCRTC_FUNC_SEL_0_REG_CLR) =
-			SHIFT_L(FUNC_MASK, 0) | SHIFT_L(FUNC_MASK, 8);	/* RTC_GPIO_0 and RTC_GPIO_2 */
-#else
-	SOC_REG(A7DA_IOCRTC_FUNC_SEL_0_REG_CLR) =
-				SHIFT_L(FUNC_MASK, 0);	/* RTC_GPIO_0 */
-#endif
+	if(FALSE==ENABLE_M3_CAN1_WAKUP())
+	{
+		/* enable GPIO function */
+		SOC_REG(A7DA_IOCRTC_FUNC_SEL_0_REG_CLR) =
+				SHIFT_L(FUNC_MASK, 0) | SHIFT_L(FUNC_MASK, 8);	/* RTC_GPIO_0 and RTC_GPIO_2 */
+	}
+	else
+	{
+		SOC_REG(A7DA_IOCRTC_FUNC_SEL_0_REG_CLR) =
+					SHIFT_L(FUNC_MASK, 0);	/* RTC_GPIO_0 */
+	}
 }
 
 /* enable atlas7 can bus 1 mux */
 static inline __on_retain void ioc_enable_can1_mux(void)
 {
-#ifndef __ENABLE_M3_CAN1_WAKUP__
-	/* set uart3_tx & uart3_rx */
-	SOC_REG(A7DA_IOCTOP_FUNC_SEL_19_REG_CLR) =
-			SHIFT_L(FUNC_MASK, 24) | SHIFT_L(FUNC_MASK, 28);
-	SOC_REG(A7DA_IOCTOP_FUNC_SEL_19_REG_SET) =
-			SHIFT_L(0x2, 24) | SHIFT_L(0x2, 28);
-	SOC_REG(A7DA_IOCRTC_IN_DISABLE_0_REG_CLR) = BIT4;
-#else
-	/*	use rtc_gpio2 as rx and rtc_gpio3 as tx */
-	SOC_REG(A7DA_IOCRTC_FUNC_SEL_0_REG_CLR) =
-			SHIFT_L(FUNC_MASK, 8) | SHIFT_L(FUNC_MASK, 12);
+	if(FALSE==ENABLE_M3_CAN1_WAKUP())
+	{
+		/* set uart3_tx & uart3_rx */
+		SOC_REG(A7DA_IOCTOP_FUNC_SEL_19_REG_CLR) =
+				SHIFT_L(FUNC_MASK, 24) | SHIFT_L(FUNC_MASK, 28);
+		SOC_REG(A7DA_IOCTOP_FUNC_SEL_19_REG_SET) =
+				SHIFT_L(0x2, 24) | SHIFT_L(0x2, 28);
+		SOC_REG(A7DA_IOCRTC_IN_DISABLE_0_REG_CLR) = BIT4;
+	}
+	else
+	{
+		/*	use rtc_gpio2 as rx and rtc_gpio3 as tx */
+		SOC_REG(A7DA_IOCRTC_FUNC_SEL_0_REG_CLR) =
+				SHIFT_L(FUNC_MASK, 8) | SHIFT_L(FUNC_MASK, 12);
 
-	SOC_REG(A7DA_IOCRTC_FUNC_SEL_0_REG_SET) =
-			SHIFT_L(0x2, 8) | SHIFT_L(0x2, 12);
-	SOC_REG(A7DA_IOCRTC_IN_DISABLE_0_REG_CLR) = BIT4;
-	SOC_REG(A7DA_IOCRTC_IN_DISABLE_2_REG_SET) = BIT9;
-#endif
+		SOC_REG(A7DA_IOCRTC_FUNC_SEL_0_REG_SET) =
+				SHIFT_L(0x2, 8) | SHIFT_L(0x2, 12);
+		SOC_REG(A7DA_IOCRTC_IN_DISABLE_0_REG_CLR) = BIT4;
+		SOC_REG(A7DA_IOCRTC_IN_DISABLE_2_REG_SET) = BIT9;
+	}
 }
 
 #endif /* __ATLAS7_IOC_H__ */

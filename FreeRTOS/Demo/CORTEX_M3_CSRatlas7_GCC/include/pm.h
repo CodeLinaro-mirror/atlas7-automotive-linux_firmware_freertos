@@ -73,6 +73,7 @@ enum {
 
 /* The DDRM valid flag for M3 dependent wakeup */
 #define M3_WAKEUP_FLAG_VALID		0x5F8C6D3E
+#define M3_CAN1_WAKUP_FLAG_VALID	0x45572189
 
 #define PM_PARAM_ADDR			0x17E0FFC0
 #define PM_ARG_BOOT_ENTRY 		(PM_PARAM_ADDR)
@@ -81,13 +82,17 @@ enum {
 #define PM_ARG_QSPI_REG_DEFMEM		(PM_PARAM_ADDR + 0xC)
 #define PM_ARG_QSPI_REG_DELAY_LINE	(PM_PARAM_ADDR + 0x10)
 #define PM_ARG_CAN_TRIGGER_REARVIEW	(PM_PARAM_ADDR + 0x14)
-#define PM_ARG_LAST_OFFSET		0x3C /* Could not exceed */
+
+#define PM_M3_CAN1_WAKUP			(PM_PARAM_ADDR + 0x34)	/* Test of CAN1 wakeup support */
+#define PM_ARG_LAST_OFFSET			0x3C /* Could not exceed */
 
 /* The canbus wake up mode for pm*/
 #define PM_WAKEUP_CANBUS_MODE_GOTO_SLEEP	(0x0)
 #define PM_WAKEUP_CANBUS_MODE_WAKEUP_M3		(0x1)
 #define PM_WAKEUP_CANBUS_MODE_WAKEUP_A7		(0x2)
 #define PM_WAKEUP_CANBUS_MODE_TRIGGER_REARVIEW	(0x3)
+
+#define ENABLE_M3_CAN1_WAKUP() (MEM(PM_M3_CAN1_WAKUP)==M3_CAN1_WAKUP_FLAG_VALID)
 
 void vChangeCpuClock( uint32_t uxClk );
 uint32_t uxPmCheckBootMode( void );
