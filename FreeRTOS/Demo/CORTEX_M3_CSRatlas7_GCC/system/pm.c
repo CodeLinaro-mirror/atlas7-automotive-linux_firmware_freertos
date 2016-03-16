@@ -391,6 +391,9 @@ void __on_retain vGotoPowerSavingMode( uint32_t uxPmLevel )
 #endif
 
 	uxPwrcCanStatus = uxIoBridgeRead( A7DA_PWRC_RTC_CAN_CTRL);
+
+	portDISABLE_INTERRUPTS();
+
 	if(0 != (uxPwrcCanStatus&(PWRC_CAN_CAN0_SEL_TRANSCEIVER_1|PWRC_CAN_CAN0_SEL_TRANSCEIVER_AUTO)))
 	{
 		SOC_REG(A7DA_IOCRTC_FUNC_SEL_0_REG_CLR) = SHIFT_L(FUNC_MASK, 8) | SHIFT_L(FUNC_MASK, 12);
@@ -401,7 +404,6 @@ void __on_retain vGotoPowerSavingMode( uint32_t uxPmLevel )
 
 	SOC_REG( A7DA_CANBUS0_INT_EN ) = CANMOD3_INT_GLOBAL|CANMOD3_INT_RX_MSG;
 	SOC_REG( A7DA_CANBUS0_INT_STATUS ) = CANMOD3_INT_MASK;
-	vUsWait(200000);	/* wait some while to make it stable */
 
 	if( uxPmLevel == PM_DEEP_SLEEP || uxPmLevel == PM_DEEP_SLEEP_M3 )
 	{
