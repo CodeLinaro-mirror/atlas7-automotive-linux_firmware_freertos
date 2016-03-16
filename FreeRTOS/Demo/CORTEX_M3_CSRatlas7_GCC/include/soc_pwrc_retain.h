@@ -123,21 +123,9 @@
 #ifdef __ATLAS7_STEP_B__
 #define REQUEST_HWLOCK(x)	while( !SOC_REG( A7DA_PWRC_TESTANDSET_##x ) )
 #define RELEASE_HWLOCK(x)	SOC_REG( A7DA_PWRC_TESTANDSET_##x ) = 0
-#define REQUEST_HWLOCK_IRQ(x)	\
-{				\
-	portDISABLE_INTERRUPTS();	\
-	while( !SOC_REG( A7DA_PWRC_TESTANDSET_##x ) );	\
-}
-#define RELEASE_HWLOCK_IRQ(x)	\
-{				\
-	portENABLE_INTERRUPTS();	\
-	SOC_REG( A7DA_PWRC_TESTANDSET_##x ) = 0;	\
-}
 #else
 #define REQUEST_HWLOCK(x)	do {} while( 0 )
 #define RELEASE_HWLOCK(x)	do {} while( 0 )
-#define REQUEST_HWLOCK_IRQ(x)	do {} while( 0 )
-#define RELEASE_HWLOCK_IRQ(x)	do {} while( 0 )
 #endif
 
 #endif /* __ATLAS7_PWRC_RETAIN_H__ */

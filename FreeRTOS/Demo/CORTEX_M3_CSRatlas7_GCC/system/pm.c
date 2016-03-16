@@ -393,8 +393,6 @@ void __on_retain vGotoPowerSavingMode( uint32_t uxPmLevel )
 
 	uxPwrcCanStatus = uxIoBridgeRead( A7DA_PWRC_RTC_CAN_CTRL);
 
-	portDISABLE_INTERRUPTS();
-
 	if(0 != (uxPwrcCanStatus&(PWRC_CAN_CAN0_SEL_TRANSCEIVER_1|PWRC_CAN_CAN0_SEL_TRANSCEIVER_AUTO)))
 	{
 		SOC_REG(A7DA_IOCRTC_FUNC_SEL_0_REG_CLR) = SHIFT_L(FUNC_MASK, 8) | SHIFT_L(FUNC_MASK, 12);

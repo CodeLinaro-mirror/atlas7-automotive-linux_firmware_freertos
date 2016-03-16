@@ -481,5 +481,27 @@ Vectors:
 	Exception_Handler INT_IPC_TRGT2_INIT1_INTR2_Handler	/* 126 */
 	Exception_Handler INT_IPC_TRGT2_INIT3_INTR2_Handler	/* 127 */
 
+	.section .retain
+	.align 2
+	.type    Irq_Restore, %function
+	.global  Irq_Restore
+
+Irq_Restore:
+	mrs r1, primask
+	msr primask, r0
+	mov r0, r1
+	bx  lr
+
+	.section .retain
+	.align 2
+	.type    Irq_Save, %function
+	.global  Irq_Save
+
+Irq_Save:
+	mrs r0, primask
+	ldr r1, = 0x1
+	msr primask, r1
+	bx  lr
+
 	.end
 

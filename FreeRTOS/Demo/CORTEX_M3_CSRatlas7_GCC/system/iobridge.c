@@ -37,12 +37,16 @@
 #include "soc_iobridge.h"
 #include "soc_pwrc_retain.h"
 
+extern uint32_t Irq_Save(void);
+extern void Irq_Restore(uint32_t imask);
 uint32_t __on_retain uxIoBridgeRead( uint32_t uxOffset )
 {
 	volatile uint32_t data;
+	uint32_t imask;
 
+	imask = Irq_Save();
 	/* Request Hardware Spinlock */
-	REQUEST_HWLOCK_IRQ( 0 );
+	REQUEST_HWLOCK( 0 );
 
 	SOC_REG( A7DA_CPURTCIOBG_ADDR ) = uxOffset;
 	SOC_REG( A7DA_CPURTCIOBG_WRBE ) = 0;
@@ -54,15 +58,19 @@ uint32_t __on_retain uxIoBridgeRead( uint32_t uxOffset )
 	data = SOC_REG( A7DA_CPURTCIOBG_DATA );
 
 	/* Release Hardware Spinlock */
-	RELEASE_HWLOCK_IRQ( 0 );
+	RELEASE_HWLOCK( 0 );
+	Irq_Restore(imask);
 
 	return data;
 }
 
 void __on_retain vIoBridgeWrite( uint32_t uxAdrs, uint32_t uxVal )
 {
+	uint32_t imask;
+
+	imask = Irq_Save();
 	/* Request Hardware Spinlock */
-	REQUEST_HWLOCK_IRQ( 0 );
+	REQUEST_HWLOCK( 0 );
 
 	SOC_REG( A7DA_CPURTCIOBG_WRBE ) = 0xF1;
 	SOC_REG( A7DA_CPURTCIOBG_ADDR ) = uxAdrs;
@@ -72,5 +80,6 @@ void __on_retain vIoBridgeWrite( uint32_t uxAdrs, uint32_t uxVal )
 	while( SOC_REG( A7DA_CPURTCIOBG_CTRL ) );
 
 	/* Release Hardware Spinlock */
-	RELEASE_HWLOCK_IRQ( 0 );
+	RELEASE_HWLOCK( 0 );
+	Irq_Restore(imask);
 }
