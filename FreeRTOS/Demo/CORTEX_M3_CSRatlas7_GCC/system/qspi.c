@@ -545,6 +545,7 @@ void __on_retain vQspiBoost( void )
 	UINT32 uxQspiParam;
 	UINT32 uxQspi32Bits;
 
+	vIoBridgeWrite(A7DA_PWRC_XINW_FMODE_CTRL,0x1);
 	/* Disable QSPI XOTF mode */
 	SOC_REG( A7DA_QSPI_XOTF_EN ) &= ~QSPI_XOTF_ACTIVATED;
 	SOC_REG( A7DA_QSPI_XOTF_EN ) |= QSPI_XOTF_DEACTIVATED;
