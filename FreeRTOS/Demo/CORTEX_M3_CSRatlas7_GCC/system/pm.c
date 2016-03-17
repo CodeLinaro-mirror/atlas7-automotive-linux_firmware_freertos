@@ -411,6 +411,11 @@ void __on_retain vGotoPowerSavingMode( uint32_t uxPmLevel )
 		memc_set_sleep_state();
 	}
 
+	/* put M3 memory to deep sleep state when in PSAVING_MODE */
+	vIoBridgeWrite(A7DA_PWRC_M3_MEMORIES,0x8888);
+	vIoBridgeWrite(A7DA_PWRC_CAN0_MEMORY,0x8);
+	vIoBridgeWrite(A7DA_PWRC_RTC_GNSS_MEMORY,0x8);
+
 	SOC_REG(PWRC_M3_WAKEUP_ADDR) = (uint32_t)vWakeUpEntry;
 
 	vNocClkDisconnect();
