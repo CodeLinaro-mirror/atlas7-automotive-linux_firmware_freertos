@@ -411,8 +411,15 @@ void __on_retain vGotoPowerSavingMode( uint32_t uxPmLevel )
 		memc_set_sleep_state();
 	}
 
-	/* put M3 memory to deep sleep state when in PSAVING_MODE */
-	vIoBridgeWrite(A7DA_PWRC_M3_MEMORIES,0x8888);
+	/* pull configurations */
+	SOC_REG(A7DA_IOCRTC_PULL_EN_0_REG_CLR) = 0x000003c0;
+	/* set RTC_LDO to Power Down Mode (LPM) */
+	vIoBridgeWrite( A7DA_PWRC_PDN_CTRL_SET, BIT20 );
+	/* put M3 memory BANK1&BANK4 to deep sleep state when in PSAVING_MODE 
+	 * put M3 memory BANK2&BANK3 to shutdown state when in PSAVING_MODE
+	 * FIXME: if BANK2&BANK3 are used, please set to deep sleep state
+	 */
+	vIoBridgeWrite(A7DA_PWRC_M3_MEMORIES,0x8cc8);
 	vIoBridgeWrite(A7DA_PWRC_CAN0_MEMORY,0x8);
 	vIoBridgeWrite(A7DA_PWRC_RTC_GNSS_MEMORY,0x8);
 
