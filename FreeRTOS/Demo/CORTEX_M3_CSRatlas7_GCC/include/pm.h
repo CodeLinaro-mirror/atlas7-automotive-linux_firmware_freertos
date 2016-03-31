@@ -58,6 +58,7 @@ enum {
 	PM_RTC_WAKEUP,
 	PM_M3_NOC_DISCONNECT,
 	PM_RESET_M3,
+	PM_M3_RCV_HOLD,
 };
 
 enum {

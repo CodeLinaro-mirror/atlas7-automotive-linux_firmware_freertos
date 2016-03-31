@@ -59,6 +59,7 @@
 #include "soc_ioc.h"
 #include "soc_uart.h"
 #include "soc_can.h"
+#include "soc_cache.h"
 #include "pm.h"
 #include "soc_gpio.h"
 #include "qspi.h"
@@ -583,6 +584,15 @@ static void __on_retain prvPowerManagementHandler( void )
 		vNocClkDisconnect();
 		vNocClkReconnectAndNoWait();
 		vIoBridgeWrite(A7DA_PWRC_RTC_SW_RSTC_CLR, PWRC_RESET_M3 );
+		break;
+	case PM_M3_RCV_HOLD:
+		DebugMsg("Going to recover, m3 hold...\r\n");
+		vIcacheDisable();
+		vQspiSwitchHost();
+		while(1)
+		{
+			__WFI();
+		}
 		break;
 
 	default:
