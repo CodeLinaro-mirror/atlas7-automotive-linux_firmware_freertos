@@ -23,8 +23,8 @@ INC_DIR += -I ${DIR_RTOSPLUS}/FreeRTOS-Plus-Trace/Include
 CFLAGS+=-D configENABLE_FREERTOS_PLUS_TRACE
 
 # Objects for FreeRTOS-Plus-Trace
-OBJS += ${COMPILER}/trcBase.o
-OBJS += ${COMPILER}/trcHardwarePort.o
-OBJS += ${COMPILER}/trcKernel.o
-OBJS += ${COMPILER}/trcKernelPort.o
-OBJS += ${COMPILER}/trcUser.o
+OBJS += ${OBJDIR}/trcBase.o
+OBJS += ${OBJDIR}/trcHardwarePort.o
+OBJS += ${OBJDIR}/trcKernel.o
+OBJS += ${OBJDIR}/trcKernelPort.o
+OBJS += ${OBJDIR}/trcUser.o

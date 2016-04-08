@@ -39,7 +39,7 @@
 void *memcpy(void *dst, const void *src, size_t n);
 void *memset(void *m, int c, size_t n);
 int memcmp (const void *s1, const void *s2, size_t n);
-int strtoul (char *str, char **ptr, int base);
+u32 strtoul (char *str, char **ptr, int base);
 u32 strlen(const char *s);
 char *strcpy(char *dest, const char *src);
 char *strncpy(char *dest, const char *src, size_t count);

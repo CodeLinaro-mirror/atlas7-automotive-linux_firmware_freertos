@@ -99,12 +99,6 @@
 
 #define BOF_64_LATCH	0x1
 #define BOF_64_LOAD	0x2
-
-/* temporary for step B */
-#define INT_M3_TIMER_0_IRQn			111
-#define INT_M3_TIMER_1_IRQn			112
-#define INT_M3_TIMER_2_IRQn			113
-#define INT_TIMER_WATCHDOG_1ST_IRQn			58
 /* ================================================ [ TYPE  ] ====================================================== */
 typedef struct
 {

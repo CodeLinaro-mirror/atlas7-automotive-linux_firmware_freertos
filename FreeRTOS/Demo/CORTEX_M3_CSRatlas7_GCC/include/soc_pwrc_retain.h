@@ -34,7 +34,6 @@
 
 #ifndef __ATLAS7_PWRC_RETAIN_H__
 #define __ATLAS7_PWRC_RETAIN_H__
-#include "FreeRTOS.h"
 
 #define _RETAIN_REG_BASE 0x188D0000
 

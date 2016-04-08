@@ -212,7 +212,7 @@ void __on_retain vNocClkReconnect( void )
 }
 
 /* reconnect RTCM's NOC, don't wait for the idle signals to clear. */
-static void __on_retain vNocClkReconnectAndNoWait( void )
+void __on_retain vNocClkReconnectAndNoWait( void )
 {
 	vIoBridgeWrite( A7DA_PWRC_RTC_NOC_PWRCTL_CLR, PWRC_NOC_REGI_IDLE_REQ );
 
@@ -222,7 +222,7 @@ static void __on_retain vNocClkReconnectAndNoWait( void )
 }
 
 /* disconnect RTCM's NOC */
-static void __on_retain vNocClkDisconnect( void )
+void __on_retain vNocClkDisconnect( void )
 {
 	vIoBridgeWrite( A7DA_PWRC_RTC_NOC_PWRCTL_SET, PWRC_NOC_REGI_IDLE_REQ );
 
@@ -315,9 +315,6 @@ void __on_retain vWakeUpEntry( void )
 	if( uxWakeupSrc == PM_WAKE_CAN )
 	{
 		portCHAR cRet;
-
-		/* Clear CAN WAKEUP flag */
-		vPmClearWakeupSource( PWRC_PON_CAN_BOOT );
 
 		/* Call CAN wakeup handler */
 		cRet = xCanResume();
@@ -413,7 +410,7 @@ void __on_retain vGotoPowerSavingMode( uint32_t uxPmLevel )
 	}
 
 	/* pull configurations */
-	SOC_REG(A7DA_IOCRTC_PULL_EN_0_REG_CLR) = 0x000003c0;
+	SOC_REG(A7DA_IOCRTC_PULL_EN_0_REG_CLR) = 0x00000300;
 	/* set RTC_LDO to Power Down Mode (LPM) */
 	vIoBridgeWrite( A7DA_PWRC_PDN_CTRL_SET, BIT20 );
 	/* put M3 memory BANK1&BANK4 to deep sleep state when in PSAVING_MODE 
@@ -424,7 +421,9 @@ void __on_retain vGotoPowerSavingMode( uint32_t uxPmLevel )
 	vIoBridgeWrite(A7DA_PWRC_CAN0_MEMORY,0x8);
 	vIoBridgeWrite(A7DA_PWRC_RTC_GNSS_MEMORY,0x8);
 
+#ifndef __M3_TINY_LOADER_USED__
 	SOC_REG(PWRC_M3_WAKEUP_ADDR) = (uint32_t)vWakeUpEntry;
+#endif
 
 	vNocClkDisconnect();
 

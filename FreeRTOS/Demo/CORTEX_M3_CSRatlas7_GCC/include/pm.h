@@ -85,6 +85,8 @@ enum {
 #define PM_ARG_CAN_TRIGGER_REARVIEW	(PM_PARAM_ADDR + 0x14)
 
 #define PM_M3_CAN1_WAKUP			(PM_PARAM_ADDR + 0x34)	/* Test of CAN1 wakeup support */
+#define PM_BOOT_TIME_MEM  			(PM_PARAM_ADDR + 0x38)
+#define PM_RECOVER_FLAG_MEM  		(PM_PARAM_ADDR + 0x3C)
 #define PM_ARG_LAST_OFFSET			0x3C /* Could not exceed */
 
 /* The canbus wake up mode for pm*/
@@ -101,6 +103,8 @@ uint32_t uxPmCheckWakeupSource( void );
 void vPmClearWakeupSource( uint32_t uxVal );
 void vGotoPowerSavingMode( uint32_t uxPmLevel );
 void vPmEnableCanWakeup( uint32_t uxType );
+void vNocClkReconnectAndNoWait( void );
+void vNocClkDisconnect( void );
 void vM3WakeupA7( void );
 void vGotoPowerResetA7( void );
 #endif /* __PM_H__ */

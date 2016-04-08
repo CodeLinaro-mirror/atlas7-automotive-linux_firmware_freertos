@@ -72,8 +72,10 @@ static portBASE_TYPE prvCanBusTranMesCommand( char *pcWriteBuffer, size_t xWrite
 	uint32_t uxRet, i;
 	uint32_t uxBox = 31;	/* by default, use the last message box */
 
+	#ifndef ENABLE_CAN_ERROR_TX_ABORT_TEST
 	EventGroupHandle_t xEventHandle;
 	EventBits_t uxBits;
+	#endif
 
 	uxPort = uxMesgType = uxID = uxDataLen = 0;
 

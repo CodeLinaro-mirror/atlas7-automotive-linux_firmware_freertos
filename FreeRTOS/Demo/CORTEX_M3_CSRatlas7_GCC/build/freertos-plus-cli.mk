@@ -20,4 +20,4 @@ VPATH += ${DIR_RTOSPLUS}/FreeRTOS-Plus-CLI
 INC_DIR += -I ${DIR_RTOSPLUS}/FreeRTOS-Plus-CLI
 
 # Objects for FreeRTOS-Plus-CLI
-OBJS += ${COMPILER}/FreeRTOS_CLI.o
+OBJS += ${OBJDIR}/FreeRTOS_CLI.o

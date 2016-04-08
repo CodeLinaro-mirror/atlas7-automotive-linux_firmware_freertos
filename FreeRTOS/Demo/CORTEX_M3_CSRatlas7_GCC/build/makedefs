@@ -34,6 +34,15 @@ endif
 
 #******************************************************************************
 #
+# The object output directory to be used.
+#
+#******************************************************************************
+ifndef OBJDIR
+OBJDIR = ${COMPILER}/${TARGET}
+endif
+
+#******************************************************************************
+#
 # The debugger to be used.
 #
 #******************************************************************************
@@ -121,8 +130,9 @@ endif
 # variable is set.
 #
 #******************************************************************************
-ifdef FREERTOS_DEBUG
+ifeq (${FREERTOS_DEBUG},yes)
 CFLAGS += -g
+AFLAGS += -g
 endif
 
 #******************************************************************************
@@ -130,7 +140,7 @@ endif
 # The rule for building the object file from each C source file.
 #
 #******************************************************************************
-${COMPILER}/%.o: %.c
+${OBJDIR}/%.o: %.c
 	@if [ 'x${VERBOSE}' = x ];                               \
 	 then                                                    \
 	     echo "  CC    ${<}";                                \
@@ -147,7 +157,7 @@ endif
 # The rule for building the object file from each assembly source file.
 #
 #******************************************************************************
-${COMPILER}/%.o: %.S
+${OBJDIR}/%.o: %.S
 	@if [ 'x${VERBOSE}' = x ];                               \
 	 then                                                    \
 	     echo "  CC    ${<}";                                \
@@ -171,7 +181,7 @@ endif
 # The rule for creating an object library.
 #
 #******************************************************************************
-${COMPILER}/%.a:
+${OBJDIR}/%.a:
 	@if [ 'x${VERBOSE}' = x ];     \
 	 then                          \
 	     echo "  AR    ${@}";      \

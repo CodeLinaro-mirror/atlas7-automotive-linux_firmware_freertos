@@ -47,6 +47,7 @@
 #include "soc_pwrc_retain.h"
 #include "soc_iobridge.h"
 #include "soc_cache.h"
+#include "image_header.h"
 
 #define LOADER_U_BOOT_FROM_ADDR 0x18080000
 #define LOADER_U_BOOT_TO_ADDR   0x00100000
@@ -57,6 +58,7 @@ extern int ddr_init(void);
 static uint32_t mark1,mark2,mark3,mark4,mark5,mark6;
 #endif
 
+DECLARE_API_GET_IMAGE_ADDRESS_AND_SIZE()
 /*
  *   loader will do load the u-boot.csr which was stored in the address of 0x80000(512K) of QSPI to
  * DDRAM address 0x100000(1M), and then notify A7 ROM code to start the DDRAM. That is the ROM code
@@ -82,6 +84,10 @@ static uint32_t mark1,mark2,mark3,mark4,mark5,mark6;
  */
 void vLoaderStartup(void)
 {
+	#ifdef __M3_TINY_LOADER_USED__
+	uint32_t u32Address,u32Size=0;
+	u32Address = uxGetImageAddressAndSize(IMAGE_ID_UBOOT,&u32Size);
+	#endif
 	#ifdef CONFIG_ENABLE_LOADER_TEST
 	mark1 = uxOsGetCurrentTick();
 	#endif
@@ -113,7 +119,11 @@ void vLoaderStartup(void)
 	mark3 = uxOsGetCurrentTick();
 	#endif
 
+	#ifdef __M3_TINY_LOADER_USED__
+	memcpy((void*)LOADER_U_BOOT_TO_ADDR,(void*)u32Address,u32Size);
+	#else
 	memcpy((void*)LOADER_U_BOOT_TO_ADDR,(void*)LOADER_U_BOOT_FROM_ADDR,LOADER_U_BOOT_SIZE);
+	#endif
 	#ifdef CONFIG_ENABLE_LOADER_TEST
 	mark4 = uxOsGetCurrentTick();
 	#endif

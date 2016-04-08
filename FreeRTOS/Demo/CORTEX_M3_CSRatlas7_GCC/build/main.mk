@@ -14,4 +14,4 @@ INC_DIR += -I ${DIR_PROJECT}/include
 VPATH += ${DIR_PROJECT}
 
 # Objects for Main
-OBJS += ${COMPILER}/main.o
+OBJS += ${OBJDIR}/main.o

@@ -39,33 +39,24 @@ include build/main.mk
 
 CFLAGS+=${INC_DIR}
 
-SCATTER_${TARGET}=CM3_CSRatlas7-${TARGET}.lds
-
-
-image: ${COMPILER}           		\
-	   ${SCATTER_${TARGET}}			\
-       ${COMPILER}/${TARGET}.axf
+SCATTER_${TARGET}=${OBJDIR}/CM3_CSRatlas7.lds
 
 #
 # The default rule, which causes init to be built.
 #
-all:
-	@rm -f ${COMPILER}/*.d ${COMPILER}/*.o; 								\
-		make image TARGET=freertos-dep
 
-	@rm -f ${COMPILER}/*.d ${COMPILER}/*.o; 								\
-		make image M3_MODE=independent TARGET=freertos-ind
-
-ifeq (${BOARD_VER}, atlas7b)
-	@rm -f ${COMPILER}/*.d ${COMPILER}/*.o; 								\
-		make image M3_MODE=independent TARGET=freertos-ind-bak M3_BACKUP=yes 
-
-	@rm -f ${COMPILER}/*.d ${COMPILER}/*.o; 								\
-		make image M3_MODE=independent M3_LOADER_ENABLE=yes TARGET=freertos-ind-a7boot
-endif
-	@echo
-	@echo "  >> list of image"
-	@ls -l ${COMPILER}/*.bin
+all:	${COMPILER}			\
+		${OBJDIR}			\
+		${SCATTER_${TARGET}}			\
+		${COMPILER}/${TARGET}.axf
+#
+# The rule build bootloader recover and wakeup firmware
+#
+brw:
+	@(cd bootloader;make all)
+	@(cd recover;make all)
+	@(cd recover/tool-util;make all)
+	@(cd wakeup;make all)
 
 
 #
@@ -74,6 +65,12 @@ endif
 
 clean:
 	@rm -rf ${COMPILER} ${wildcard *.bin} ${TARGET}.axf ${wildcard *.lds}
+	
+cleanall:clean
+	@(cd bootloader;make clean)
+	@(cd recover;make clean)
+	@(cd recover/tool-util;make clean)
+	@(cd wakeup;make clean)
 
 #
 # The rule to create the target directory
@@ -81,9 +78,11 @@ clean:
 ${SCATTER_${TARGET}}:
 	@bash ${SCRIPTS_DIR}/lds.gen $@
 	
-${COMPILER}:
-	@mkdir ${COMPILER}
-	
+${OBJDIR}:
+	@mkdir -p $@
+
+${COMPILER}:	
+	@mkdir -p $@
 
 ${COMPILER}/${TARGET}.axf: ${INIT_OBJS} ${OBJS} ${LIBS}
 
@@ -93,7 +92,7 @@ ENTRY_${TARGET}=Reset_Handler
 #
 # Include the automatically generated dependency files.
 #
--include ${wildcard ${COMPILER}/*.d} __dummy__
+-include ${wildcard ${OBJDIR}/*.d} __dummy__
 
 
 

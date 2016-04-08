@@ -1,34 +1,56 @@
 /*
-	Copyright 2001, 2002 Georges Menie (www.menie.org)
-	stdarg version contributed by Christian Ettinger
-
-    This program is free software; you can redistribute it and/or modify
-    it under the terms of the GNU Lesser General Public License as published by
-    the Free Software Foundation; either version 2 of the License, or
-    (at your option) any later version.
-
-    This program is distributed in the hope that it will be useful,
-    but WITHOUT ANY WARRANTY; without even the implied warranty of
-    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-    GNU Lesser General Public License for more details.
-
-    You should have received a copy of the GNU Lesser General Public License
-    along with this program; if not, write to the Free Software
-    Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA  02111-1307  USA
-*/
-
-/*
-	putchar is the only external dependency for this file,
-	if you have a working putchar, leave it commented out.
-	If not, uncomment the define below and
-	replace outbyte(c) by your own function call.
-
-*/
+ * *
+ *
+ * Copyright (c) 2015-2016, The Linux Foundation. All rights reserved.
+ *
+ * Redistribution and use in source and binary forms, with or without
+ * modification, are permitted provided that the following conditions are
+ * met:
+ *
+ *    * Redistributions of source code must retain the above copyright
+ *      notice, this list of conditions and the following disclaimer.
+ *
+ *    * Redistributions in binary form must reproduce the above
+ *      copyright notice, this list of conditions and the following
+ *      disclaimer in the documentation and/or other materials provided
+ *      with the distribution.
+ *
+ *    * Neither the name of The Linux Foundation nor the names of its
+ *      contributors may be used to endorse or promote products derived
+ *      from this software without specific prior written permission.
+ *
+ * THIS SOFTWARE IS PROVIDED "AS IS" AND ANY EXPRESS OR IMPLIED
+ * WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF
+ * MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NON-INFRINGEMENT
+ * ARE DISCLAIMED.  IN NO EVENT SHALL THE COPYRIGHT OWNER OR CONTRIBUTORS
+ * BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR
+ * CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF
+ * SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR
+ * BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY,
+ * WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE
+ * OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN
+ * IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+ */
 
 #include <stdarg.h>
+#include "misclib.h"
 
 extern void uartWriteByte(char ch);
 #define putchar(x) uartWriteByte(x)
+
+#if 0
+typedef char *  va_list;
+#define _INTSIZEOF(n)   ( (sizeof(n) + sizeof(int) - 1) & ~(sizeof(int) - 1) )
+#define va_start(ap,v)  ( ap = (va_list)&v + _INTSIZEOF(v) )
+#define va_arg(ap,t)    ( *(t *)((ap += _INTSIZEOF(t)) - _INTSIZEOF(t)) )
+#define va_end(ap)      ( ap = (va_list)0 )
+#endif
+#define do_div(n,base) ({ \
+	int __res; \
+	__res = ((unsigned long) n) % (unsigned) base; \
+	n = ((unsigned long) n) / (unsigned) base; \
+	__res; \
+})
 
 static void printchar(char **str, int c)
 {
@@ -42,148 +64,97 @@ static void printchar(char **str, int c)
 	}
 }
 
-#define PAD_RIGHT 1
-#define PAD_ZERO 2
-
-static int prints(char **out, const char *string, int width, int pad)
+static int number(char** out, long num, int base, int sign)
 {
-	register int pc = 0, padchar = ' ';
+	int len = 0;
+	char tmp[66];
+	const char *digits="0123456789abcdefghijklmnopqrstuvwxyz";
+	int i;
 
-	if (width > 0) {
-		register int len = 0;
-		register const char *ptr;
-		for (ptr = string; *ptr; ++ptr) ++len;
-		if (len >= width) width = 0;
-		else width -= len;
-		if (pad & PAD_ZERO) padchar = '0';
-	}
-	if (!(pad & PAD_RIGHT)) {
-		for ( ; width > 0; --width) {
-			printchar (out, padchar);
-			++pc;
-		}
-	}
-	for ( ; *string ; ++string) {
-		printchar (out, *string);
-		++pc;
-	}
-	for ( ; width > 0; --width) {
-		printchar (out, padchar);
-		++pc;
+	if (sign && num < 0) {
+		num = -num;
+		printchar(out,'-');
 	}
 
-	return pc;
+	i = 0;
+	if (num == 0)
+		tmp[i++] = '0';
+	else while (num != 0)
+		tmp[i++] = digits[do_div(num, base)];
+
+	len = i;
+	while (i-- > 0)
+		printchar(out,tmp[i]);
+
+	return len;
+
 }
 
-/* the following should be enough for 32 bit int */
-#define PRINT_BUF_LEN 12
-
-static int printi(char **out, int i, int b, int sg, int width, int pad, int letbase)
+static int printf_wrapped(char** out,const char *fmt, va_list args)
 {
-	char print_buf[PRINT_BUF_LEN];
-	register char *s;
-	register int t, neg = 0, pc = 0;
-	register unsigned int u = (unsigned int)i;
+	int len;
+	int rlen = 0;
+	unsigned long num;
+	int i, base;
+	const char *s;
 
-	if (i == 0) {
-		print_buf[0] = '0';
-		print_buf[1] = '\0';
-		return prints (out, print_buf, width, pad);
-	}
+	int sign = 1;
 
-	if (sg && b == 10 && i < 0) {
-		neg = 1;
-		u = (unsigned int)-i;
-	}
-
-	s = print_buf + PRINT_BUF_LEN-1;
-	*s = '\0';
-
-	while (u) {
-		t = (unsigned int)u % b;
-		if( t >= 10 )
-			t += letbase - '0' - 10;
-		*--s = (char)(t + '0');
-		u /= b;
-	}
-
-	if (neg) {
-		if( width && (pad & PAD_ZERO) ) {
-			printchar (out, '-');
-			++pc;
-			--width;
+	for (; *fmt; ++fmt) {
+		if (*fmt != '%') {
+			printchar(out,*fmt);
+			rlen ++;
+			continue;
 		}
-		else {
-			*--s = '-';
+
+		/* this also skips first '%' */
+		++fmt;
+
+		/* skip any of the options for % */
+		while((*fmt == '-') || ((*fmt >= '0')&&(*fmt <= '9')))
+		{
+			++fmt;
 		}
+
+		/* default base */
+		base = 10;
+
+		switch (*fmt) {
+		case 's':
+			s = va_arg(args, char *);
+			s = s ? s : "<NULL>";
+			len = strlen(s);
+			rlen += len;
+			for (i = 0; i < len; ++i)
+				printchar(out,*s++);
+
+			continue;
+		case '%':
+			printchar(out,'%');
+			continue;
+		case 'c':
+			printchar(out,va_arg(args, int));
+			continue;
+		case 'x':
+		case 'X':
+			sign = 0;
+			base = 16;
+			break;
+		case 'd':
+			sign = 1;
+			break;
+		case 'u':
+			sign = 0;
+			break;
+		default:
+			break;
+		}
+
+		num = sign ? va_arg(args, int) : va_arg(args, unsigned int);
+
+		rlen+=number(out,num, base, sign);
 	}
-
-	return pc + prints (out, s, width, pad);
-}
-
-static int print( char **out, const char *format, va_list args )
-{
-	register int width, pad;
-	register int pc = 0;
-	char scr[2];
-
-	for (; *format != 0; ++format) {
-		if (*format == '%') {
-			++format;
-			width = pad = 0;
-			if (*format == '\0') break;
-			if (*format == '%') goto out;
-			if (*format == '-') {
-				++format;
-				pad = PAD_RIGHT;
-			}
-			while (*format == '0') {
-				++format;
-				pad |= PAD_ZERO;
-			}
-			for ( ; *format >= '0' && *format <= '9'; ++format) {
-				width *= 10;
-				width += *format - '0';
-			}
-			if( *format == 's' ) {
-				register char *s = (char *)va_arg( args, int );
-				pc += prints (out, s?s:"(null)", width, pad);
-				continue;
-			}
-
-			if( *format == 'd' || *format == 'i' ) {
-				pc += printi (out, va_arg( args, int ), 10, 1, width, pad, 'a');
-				continue;
-			}
-			if( *format == 'x' ) {
-				pc += printi (out, va_arg( args, int ), 16, 0, width, pad, 'a');
-				continue;
-			}
-			if( *format == 'X' ) {
-				pc += printi (out, va_arg( args, int ), 16, 0, width, pad, 'A');
-				continue;
-			}
-			if( *format == 'u' ) {
-				pc += printi (out, va_arg( args, int ), 10, 0, width, pad, 'a');
-				continue;
-			}
-			if( *format == 'c' ) {
-				/* char are converted to int then pushed on the stack */
-				scr[0] = (char)va_arg( args, int );
-				scr[1] = '\0';
-				pc += prints (out, scr, width, pad);
-				continue;
-			}
-		}
-		else {
-		out:
-			printchar (out, *format);
-			++pc;
-		}
-	}
-	if (out) **out = '\0';
-	va_end( args );
-	return pc;
+	return rlen;
 }
 
 int xPrintf(const char *format, ...)
@@ -191,7 +162,7 @@ int xPrintf(const char *format, ...)
 	va_list args;
 
 	va_start( args, format );
-	return print( 0, format, args );
+	return printf_wrapped( 0, format, args );
 }
 
 int sprintf(char *out, const char *format, ...)
@@ -199,7 +170,7 @@ int sprintf(char *out, const char *format, ...)
 	va_list args;
 
 	va_start( args, format );
-	return print( &out, format, args );
+	return printf_wrapped( &out, format, args );
 }
 
 int snprintf( char *buf, unsigned int count, const char *format, ... )
@@ -209,5 +180,5 @@ int snprintf( char *buf, unsigned int count, const char *format, ... )
 	( void ) count;
 
 	va_start( args, format );
-	return print( &buf, format, args );
+	return printf_wrapped( &buf, format, args );
 }

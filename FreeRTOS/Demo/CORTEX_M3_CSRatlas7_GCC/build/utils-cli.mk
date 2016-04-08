@@ -9,6 +9,6 @@
 VPATH += ${DIR_PROJECT}/utils/cli
 
 # Objects for utils
-OBJS += ${COMPILER}/uart_console.o
-OBJS += ${COMPILER}/cli_commands.o
-OBJS += ${COMPILER}/sysstat_cli.o
+OBJS += ${OBJDIR}/uart_console.o
+OBJS += ${OBJDIR}/cli_commands.o
+OBJS += ${OBJDIR}/sysstat_cli.o

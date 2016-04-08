@@ -82,7 +82,7 @@ extern CLI_Command_Definition_t *P_GPT_CLI_Parameter;
 extern CLI_Command_Definition_t *P_WDG_CLI_Parameter;
 extern CLI_Command_Definition_t *P_GPT2PWM_CLI_Parameter;
 extern CLI_Command_Definition_t *P_CACHE_TEST_CLI_Parameter;
-
+extern CLI_Command_Definition_t *P_RECOVER_CLI_Parameter;
 
 extern CLI_Command_Definition_t *P_NTFW_CLI_Parameter;
 extern const CLI_Command_Definition_t *P_LOADER_CLI_Parameter;
@@ -227,6 +227,10 @@ void vRegisterSampleCLICommands( void )
 #ifdef CONFIG_ENABLE_PULSEC_TEST
 	FreeRTOS_CLIRegisterCommand(P_PULSEC_CLI_Parameter);
 	FreeRTOS_CLIRegisterCommand(P_PULSEC_PWM_CLI_Parameter);
+#endif
+
+#ifdef CONFIG_ENABLE_RECOVER_TEST
+	FreeRTOS_CLIRegisterCommand(P_RECOVER_CLI_Parameter);
 #endif
 
 #endif

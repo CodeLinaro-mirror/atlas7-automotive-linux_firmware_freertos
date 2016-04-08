@@ -204,12 +204,20 @@ void vApplicationMallocFailedHook( void )
 
 /*-----------------------------------------------------------*/
 extern unsigned int Vectors;
+#define A7_HAND_SHAKE_TIMEOUT 100
 /*-----------------------------------------------------------*/
 static void vClkcCheckCa7ReadyFlags(void)
 {
+	UINT32 uxTimeout = 0;
 	while(SOC_REG(A7DA_CLKC_CLKC_SW_REG5) != BOOT_TEST_A7_READY)
 	{
 		vTaskDelay(1);
+		uxTimeout ++;
+
+		if(uxTimeout > A7_HAND_SHAKE_TIMEOUT)
+		{
+			break;
+		}
 	}
 }
 
@@ -282,6 +290,13 @@ void prvSetupHardware( void )
 #endif	/* __PXP_ENABLE__ */
 }
 
+void vPortException(int intno)
+{
+	DebugMsg(" # interrupt %d happened as exception, panic error!\r\n",intno);
+	while(1);
+}
+static uint32_t uxStartupTime;
+extern unsigned int debugRecorderDataPtr;
 static void prvStartupTask(void *pvParameters)
 {
 
@@ -321,28 +336,26 @@ static void prvStartupTask(void *pvParameters)
 			  MEM(PM_ARG_BOOT_ENTRY), pcWakeSrcString[uxWakeSrc], ( PM_BOOT_INDEPENDENT == uxBootMode ) ? "Independent" : "Dependent");
 #endif
 
-	DebugMsg(" BUILD @ %s %s\r\n",__DATE__,__TIME__);
+#ifdef __ATLAS7_STEP_B__
+	DebugMsg(" STEP-B, PON status = %X\r\n",uxIoBridgeRead( A7DA_PWRC_PON_STATUS ));
+#else
+	DebugMsg(" STEP-A, PON status = %X\r\n",uxIoBridgeRead( A7DA_PWRC_PON_STATUS ));
+#endif
+	DebugMsg(" BUILD @ %s %s, start cost %dus(%dus)\r\n",__DATE__,__TIME__,uxStartupTime,MEM(PM_BOOT_TIME_MEM));
 
 	vTaskDelete(NULL); /* end of startup, job is done */
 }
 
-extern unsigned int debugRecorderDataPtr;
 void Main( void )
 {
+	uxStartupTime = uxOsGetCurrentTick();
+
 #if configINCLUDE_TRACE_RELATED_CLI_COMMANDS == 1
 	vTraceInitTraceData();
 #endif
 
 	/* Setup the ports used by the demo and the clock. */
 	prvSetupHardware();
-
-#ifdef __PIC_ENABLE__
-	DebugMsg("FreeRTOS-PIE main entry:0x%08x, %s boot, %s mode\r\n",
-			MEM(PM_ARG_BOOT_ENTRY), pcWakeSrcString[uxWakeSrc], ( PM_BOOT_INDEPENDENT == uxBootMode ) ? "Independent" : "Dependent");
-#else
-	DebugMsg("FreeRTOS main entry:0x%08x, %s boot, %s mode\r\n",
-			MEM(PM_ARG_BOOT_ENTRY), pcWakeSrcString[uxWakeSrc], ( PM_BOOT_INDEPENDENT == uxBootMode ) ? "Independent" : "Dependent");
-#endif
 
 	xTaskCreate(prvStartupTask, "startup", ( configMINIMAL_STACK_SIZE * 3UL ),
 				(void *)NULL, tskIDLE_PRIORITY + 1, NULL);

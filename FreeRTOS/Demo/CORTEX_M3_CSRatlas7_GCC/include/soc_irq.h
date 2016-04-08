@@ -1,9 +1,37 @@
-/******************************************************************************
+/*
  * soc_irq.h - Data types and macros for interrupt
  *
- * Copyright Cambridge Silicon Radio Limited 2015.
+ * Copyright (c) 2015-2016, The Linux Foundation. All rights reserved.
  *
- ******************************************************************************/
+ * Redistribution and use in source and binary forms, with or without
+ * modification, are permitted provided that the following conditions are
+ * met:
+ *
+ *    * Redistributions of source code must retain the above copyright
+ *      notice, this list of conditions and the following disclaimer.
+ *
+ *    * Redistributions in binary form must reproduce the above
+ *      copyright notice, this list of conditions and the following
+ *      disclaimer in the documentation and/or other materials provided
+ *      with the distribution.
+ *
+ *    * Neither the name of The Linux Foundation nor the names of its
+ *      contributors may be used to endorse or promote products derived
+ *      from this software without specific prior written permission.
+ *
+ * THIS SOFTWARE IS PROVIDED "AS IS" AND ANY EXPRESS OR IMPLIED
+ * WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF
+ * MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NON-INFRINGEMENT
+ * ARE DISCLAIMED.  IN NO EVENT SHALL THE COPYRIGHT OWNER OR CONTRIBUTORS
+ * BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR
+ * CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF
+ * SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR
+ * BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY,
+ * WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE
+ * OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN
+ * IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+ */
+
 #ifndef __ATLAS7_INTERRUPT_H__
 #define __ATLAS7_INTERRUPT_H__
 
@@ -78,7 +106,7 @@ typedef enum IRQn
 	INT_DMAC2_IRQn = 55,
 	INT_DMAC3_IRQn = 56,
 	INT_A7CA_WRAP_IRQn = 57,
-	INT_RESERVED1_IRQn = 58,
+	INT_TIMER_WATCHDOG_1ST_IRQn = 58,
 	INT_GMAC_SBD_IRQn = 59,
 	INT_IACC_IRQn = 60,
 	INT_G2D_IRQn = 61,
@@ -131,9 +159,9 @@ typedef enum IRQn
 	INT_NOC_MEDIAM_INTR_IRQn = 108,
 	INT_NOC_RTCM_INTR_IRQn = 109,
 	INT_NOC_VDIFM_INTR_IRQn = 110,
-	INT_RESERVED2_IRQn = 111,
-	INT_RESERVED3_IRQn = 112,
-	INT_RESERVED4_IRQn = 113,
+	INT_M3_TIMER_0_IRQn = 111,
+	INT_M3_TIMER_1_IRQn = 112,
+	INT_M3_TIMER_2_IRQn = 113,
 	INT_RESERVED5_IRQn = 114,
 	INT_RESERVED6_IRQn = 115,
 	INT_RESERVED7_IRQn = 116,

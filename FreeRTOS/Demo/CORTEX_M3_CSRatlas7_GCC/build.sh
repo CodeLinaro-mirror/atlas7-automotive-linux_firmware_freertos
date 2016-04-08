@@ -1,0 +1,239 @@
+#! /bin/sh
+
+# build entry for M3 related firmware:
+#  1. Tinyloader
+#  2. Recover
+#  3. Wakeup
+#  4. Application(FreeRTOS)
+
+# set build compiler environment
+export CROSS_COMPILE=arm-linux-gnueabihf-
+# tool configuration
+poky=~/workspace/stepb-poky
+SIGN=$poky/poky/sources/linux-x86/devtools/sign/sign
+M3KEY=$poky/poky/sources/linux-x86/devtools/sign/M3_key.bin
+UBOOT=$poky/poky/build/burn-image-here/u-boot.csr
+SOCTEST=~/workspace/soctest-poky
+CC=${CROSS_COMPILE}gcc
+BIN=${CROSS_COMPILE}objcopy
+
+# by default build for dinependent mode
+l_isIndependentMode=1
+l_isM3BackupImage=0
+l_isTestMode=0
+
+if [ $# -eq 1 ] ; then
+	if [ $1 = 'i' ]; then
+		l_isIndependentMode=1
+	elif [ $1 = 'd' ]; then	# switch to dependent mode
+		l_isIndependentMode=0
+	elif [ $1 = 'b' ]; then	# switch to independent mode backup image
+		l_isIndependentMode=1
+		l_isM3BackupImage=1
+	elif [ $1 = 't' ]; then	# build boot time test image at once
+		l_isIndependentMode=1
+		l_isTestMode=1
+	fi
+fi
+
+echo
+echo "  >> DIR: `pwd`"
+if [ $l_isIndependentMode -eq 1 ] ; then
+	echo "  >> BUILD FOR INDENPENDENT MODE: COMPILER=$CC"
+	export M3_MODE=independent
+	if [ $l_isM3BackupImage -eq 1 ] ; then
+		M3_BASE=0x1810023C
+		export M3_BACKUP=yes
+		echo "  >> M3 BACKUP IMAGE @$M3_BASE"
+	else
+		M3_BASE=0x1800023C
+		export M3_BACKUP=no
+	fi
+
+else
+	echo "  >> BUILD FOR DENPENDENT MODE: COMPILER=$CC"
+	export M3_MODE=dependent
+	M3_BASE=0x0fe00000
+fi
+echo
+
+if ! [ -e 9c57d86f66be.tar.bz2 ] ; then
+	wget http://my.arccore.com/hg/arc-stable/archive/9c57d86f66be.tar.bz2
+	bzip2 -dvk 9c57d86f66be.tar.bz2
+	tar -xvf 9c57d86f66be.tar
+	rm 9c57d86f66be.tar
+fi
+
+if ! [ -d arc-stable-9c57d86f66be ] ; then
+	echo ARCCORE V3.1 is not exits, download failed.
+	exit
+fi
+
+echo "  >> Prepare ARCCORE CANTP stack files"
+cp -v arc-stable-9c57d86f66be/include/CanTp.h recover/include/
+cp -v arc-stable-9c57d86f66be/include/CanTp_Cbk.h recover/include/
+cp -v arc-stable-9c57d86f66be/include/CanTp_Types.h recover/include/
+cp -v arc-stable-9c57d86f66be/include/ComStack_Types.h recover/include/
+cp -v arc-stable-9c57d86f66be/include/Modules.h recover/include/
+cp -v arc-stable-9c57d86f66be/communication/CanTp/CanTp.c recover/source/
+echo "/* empty stub */" > recover/include/Platform_Types.h
+echo "/* empty stub */" > recover/include/Det.h
+echo "/* empty stub */" > recover/include/SchM_CanTp.h
+echo "/* empty stub */" > recover/include/PduR_CanTp.h
+sed -i "462 i\		rxRuntime->iso15765.BS = computedBs;	/* add by parai as bug */" recover/source/CanTp.c
+
+cd bootloader
+make all BOARD_VER=atlas7b ROMAPI_VER=atlas7b2 DEBUG=no
+
+cd ../recover
+make all BOARD_VER=atlas7b DEBUG=yes
+
+cd tool-util
+make all
+cd ../..
+ln -fs recover/tool-util/loaderserver.exe loaderserver.exe
+
+cd wakeup
+make all BOARD_VER=atlas7b DEBUG=no
+
+cd ..
+make all M3_TEST_ENABLE=yes BOARD_VER=atlas7b TINY_LOADER_USED=yes M3_LOADER_ENABLE=no STRIP_UNUSED=no FREERTOS_DEBUG=yes
+
+if [ $l_isIndependentMode -eq 1 ] ; then
+if [ $l_isTestMode -eq 1 ] ; then
+	make all TARGET=freertos-nt M3_TEST_ENABLE=yes BOARD_VER=atlas7b TINY_LOADER_USED=no M3_LOADER_ENABLE=no STRIP_UNUSED=no FREERTOS_DEBUG=yes
+fi
+fi
+
+mkdir -p release
+
+if [ $l_isIndependentMode -eq 1 ] ; then
+	$SIGN -r bootloader/out/bootloader.bin $M3KEY release/bootloader.bin 0 0
+	$SIGN -r recover/out/recover.bin $M3KEY release/recover.bin 0 0
+	$SIGN -r wakeup/out/wakeup.bin $M3KEY release/wakeup.bin 0 0
+	$SIGN -r gcc/RTOSDemo.bin $M3KEY release/freertos.bin 0 0
+
+	$SIGN -r bootloader/out/bootloader.bin $M3KEY release/bootloader0.bin 0 0
+	$SIGN -r recover/out/recover.bin $M3KEY release/recover0.bin 0 0
+	$SIGN -r wakeup/out/wakeup.bin $M3KEY release/wakeup0.bin 0 0
+	$SIGN -r gcc/RTOSDemo.bin $M3KEY release/freertos0.bin 0 0
+
+	cd release
+
+	echo "unsigned long image_header[][3] = {" > image_header.c
+	echo "    { 0 /* bootlader.bin */, $M3_BASE+0 , `wc -c ../bootloader/out/bootloader.bin | cut -d \" \" -f 1` }," >> image_header.c
+	echo "    { 1 /* recover.bin   */, $M3_BASE+32*1024 , `wc -c ../recover/out/recover.bin    | cut -d \" \" -f 1` }," >> image_header.c
+	echo "    { 2 /* freertos.bin  */, $M3_BASE+64*1024 , `wc -c ../gcc/RTOSDemo.bin   | cut -d \" \" -f 1` }," >> image_header.c
+	if [ $l_isTestMode -eq 1 ] ; then
+		echo "    { 3 /* wakeup.bin    */, $M3_BASE+(2048-32)*1024, `wc -c ../wakeup/out/wakeup.bin     | cut -d \" \" -f 1` }," >> image_header.c
+		echo "    { 4 /* uboot.csr     */, $M3_BASE+2048*1024-0x23C, `wc -c $UBOOT     | cut -d \" \" -f 1` }," >> image_header.c
+	else
+		echo "    { 3 /* wakeup.bin    */, $M3_BASE+(1024-32)*1024, `wc -c ../wakeup/out/wakeup.bin     | cut -d \" \" -f 1` }," >> image_header.c
+		echo "    { 4 /* uboot.csr     */, $M3_BASE+1024*1024-0x23C, `wc -c $UBOOT     | cut -d \" \" -f 1` }," >> image_header.c
+	fi
+
+
+	echo "};" >> image_header.c
+	$CC -mthumb -mcpu=cortex-m3 -O3 -c image_header.c -o image_header.o
+	$BIN -O binary image_header.o image_header.bin
+	truncate -s 28k bootloader.bin
+	truncate -s  4k image_header.bin
+	truncate -s 32k recover.bin
+	if [ $l_isTestMode -eq 1 ] ; then
+		truncate -s 1952k freertos.bin
+	else
+		truncate -s 928k freertos.bin
+	fi
+	truncate -s 32k wakeup.bin
+	cat bootloader.bin image_header.bin recover.bin freertos.bin wakeup.bin > freertos-ind.bin
+	cat bootloader.bin image_header.bin recover.bin freertos.bin wakeup.bin $UBOOT > freertos-ind-with-boot.bin
+  	if [ $l_isTestMode -eq 1 ] ; then
+		# for test of the boot time saving
+		truncate -s 250k ../gcc/RTOSDemo.bin
+		$SIGN -r ../gcc/RTOSDemo.bin $M3KEY freertos.bin 0 0
+		truncate -s 1952k freertos.bin
+		cat bootloader.bin image_header.bin recover.bin freertos.bin wakeup.bin > freertos-ind-250k.bin
+
+		truncate -s 500k ../gcc/RTOSDemo.bin
+		$SIGN -r ../gcc/RTOSDemo.bin $M3KEY freertos.bin 0 0
+		truncate -s 1952k freertos.bin
+		cat bootloader.bin image_header.bin recover.bin freertos.bin wakeup.bin > freertos-ind-500k.bin
+
+		truncate -s 1000k ../gcc/RTOSDemo.bin
+		$SIGN -r ../gcc/RTOSDemo.bin $M3KEY freertos.bin 0 0
+		truncate -s 1952k freertos.bin
+		cat bootloader.bin image_header.bin recover.bin freertos.bin wakeup.bin > freertos-ind-1000k.bin
+
+		truncate -s 1500k ../gcc/RTOSDemo.bin
+		$SIGN -r ../gcc/RTOSDemo.bin $M3KEY freertos.bin 0 0
+		truncate -s 1952k freertos.bin
+		cat bootloader.bin image_header.bin recover.bin freertos.bin wakeup.bin > freertos-ind-1500k.bin
+
+		truncate -s 250k ../gcc/freertos-nt.bin
+		$SIGN -r ../gcc/freertos-nt.bin $M3KEY freertos-ind-nt-250k.bin 0 0
+
+		truncate -s 500k ../gcc/freertos-nt.bin
+		$SIGN -r ../gcc/freertos-nt.bin $M3KEY freertos-ind-nt-500k.bin 0 0
+
+		truncate -s 1000k ../gcc/freertos-nt.bin
+		$SIGN -r ../gcc/freertos-nt.bin $M3KEY freertos-ind-nt-1000k.bin 0 0
+
+		truncate -s 1500k ../gcc/freertos-nt.bin
+		$SIGN -r ../gcc/freertos-nt.bin $M3KEY freertos-ind-nt-1500k.bin 0 0
+  	fi
+	cat image_header.c
+
+	if [ $l_isM3BackupImage -eq 1 ] ; then
+		cp freertos-ind.bin freertos-ind-bak.bin
+		cp freertos-ind-with-boot.bin freertos-ind-bak-with-boot.bin
+		cp bootloader0.bin bootloader0-bak.bin
+		cp freertos0.bin freertos0-bak.bin
+	fi
+else
+	cp bootloader/out/bootloader.bin release
+	cp recover/out/recover.bin release
+	cp wakeup/out/wakeup.bin release
+	cp gcc/RTOSDemo.bin release/freertos.bin
+	cd release
+	echo "unsigned long image_header[][3] = {" > image_header.c
+	echo "    { 0 /* bootlader.bin */, $M3_BASE+0 , `wc -c bootloader.bin | cut -d \" \" -f 1` }," >> image_header.c
+	echo "    { 0xFFFFFFFF /* recover.bin   */, $M3_BASE+32*1024 , `wc -c recover.bin    | cut -d \" \" -f 1` }," >> image_header.c
+	echo "    { 2 /* freertos.bin  */, $M3_BASE+64*1024 , `wc -c freertos.bin   | cut -d \" \" -f 1` }," >> image_header.c
+	echo "    { 3 /* wakeup.bin    */, $M3_BASE+32*1024, `wc -c wakeup.bin     | cut -d \" \" -f 1` }," >> image_header.c
+	echo "};" >> image_header.c
+	$CC -mthumb -mcpu=cortex-m3 -O3 -c image_header.c -o image_header.o
+	$BIN -O binary image_header.o image_header.bin
+	truncate -s 28k bootloader.bin
+	truncate -s  4k image_header.bin
+	truncate -s 32k recover.bin
+	truncate -s 32k wakeup.bin
+	cat bootloader.bin image_header.bin wakeup.bin freertos.bin > freertos-dep.bin
+
+	cat image_header.c
+	
+fi
+
+chmod +x *.bin
+
+ls -l
+if [ $l_isIndependentMode -eq 1 ] ; then
+
+sudo cp -v freertos-ind*.bin /media/pw25/root/home/root/
+
+echo "the last step when start the EVB with the SD card:"
+echo "    switch BOOT_SEL 4th pin to pin4, change to dependent mode;"
+echo "    qspi_loop.sh -f freertos.bin freertos.txt;"
+echo "    switch BOOT_SEL 4th pin to pin5, change to independent mode and then reboot."
+
+sudo umount -fl /media/pw25/boot
+sudo umount -fl /media/pw25/data
+sudo umount -fl /media/pw25/user
+sudo umount -fl /media/pw25/root
+else
+cp -v freertos-dep.bin $SOCTEST/out/atlas7cb/RTOSDemo.bin
+cd $SOCTEST
+make uboot
+cd $SOCTEST/out/atlas7cb
+sudo cp -v ../../scripts/flash.sh .
+sudo ./flash.sh sdc uboot
+fi

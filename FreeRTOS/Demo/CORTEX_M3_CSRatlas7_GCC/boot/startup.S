@@ -38,12 +38,15 @@ Reset_Handler:
 	# Set SP to temporary stack
 	ldr sp, =_stack_top_addr_temp
 
+#ifndef __M3_TINY_LOADER_USED__
+    # that if enable I and D cache again, there may be issue
 	# Enable ICache
 	blx vIcacheEnable
 
 #ifdef __ATLAS7_STEP_B__
 	# Enable DCache
 	blx vDcacheEnable
+#endif
 #endif
 
 	# Set parameters for memset, stack grows from high to low
@@ -330,13 +333,15 @@ Vectors:
 	.long	INT_IPC_TRGT2_INIT1_INTR2_Handler	/* 126 */
 	.long	INT_IPC_TRGT2_INIT3_INTR2_Handler	/* 127 */
 
+    .extern vPortException
 	.macro Exception_Handler handler_name
 	.align 1
 	.thumb_func
 	.weak \handler_name
 	.type \handler_name, %function
 \handler_name :
-	b .
+	mrs     r0, ipsr /* r0 = dintno */
+    bl vPortException
 	.size \handler_name, . - \handler_name
 	.endm
 

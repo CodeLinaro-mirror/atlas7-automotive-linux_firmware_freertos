@@ -9,7 +9,7 @@
 VPATH += ${DIR_PROJECT}/system/rpmsg
 
 # Objects for rpmsg
-OBJS += ${COMPILER}/vring.o
-OBJS += ${COMPILER}/rproc.o
-OBJS += ${COMPILER}/rpmsg.o
-OBJS += ${COMPILER}/virtio_can.o
+OBJS += ${OBJDIR}/vring.o
+OBJS += ${OBJDIR}/rproc.o
+OBJS += ${OBJDIR}/rpmsg.o
+OBJS += ${OBJDIR}/virtio_can.o

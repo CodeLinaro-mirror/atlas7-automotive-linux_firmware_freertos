@@ -8,5 +8,5 @@
 VPATH += ${DIR_PROJECT}/system/canbus
 
 # Objects for FreeRTOS
-OBJS += ${COMPILER}/CANmod3.o
-OBJS += ${COMPILER}/canbus.o
+OBJS += ${OBJDIR}/CANmod3.o
+OBJS += ${OBJDIR}/canbus.o

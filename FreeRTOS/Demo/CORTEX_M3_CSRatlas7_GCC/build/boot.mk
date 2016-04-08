@@ -13,4 +13,4 @@ VPATH += ${DIR_INIT}
 
 # Objects for Boot
 ASRC:=$(wildcard $(DIR_INIT)/*.S)
-INIT_OBJS=$(ASRC:$(DIR_INIT)/%.S=$(COMPILER)/%.o)
+INIT_OBJS=$(ASRC:$(DIR_INIT)/%.S=$(OBJDIR)/%.o)

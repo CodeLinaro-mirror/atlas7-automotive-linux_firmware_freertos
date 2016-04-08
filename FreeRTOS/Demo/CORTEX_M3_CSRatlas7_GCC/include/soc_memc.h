@@ -263,6 +263,10 @@
 #define A7DA_MEMC_PHY_DX1MDLR		(MEMC_PHY_BASE + 0x22c)
 #define A7DA_MEMC_PHY_DX1GTR		(MEMC_PHY_BASE + 0x230)
 #define A7DA_MEMC_PHY_DX1GSR2		(MEMC_PHY_BASE + 0x234)
+#define A7DA_MEMC_PHY_LUT_AC_PD0  (MEMC_PHY_BASE + 0x400)
+#define A7DA_MEMC_PHY_LUT_AC_PU0  (MEMC_PHY_BASE + 0x480)
+#define A7DA_MEMC_PHY_LUT_CLK_PD0 (MEMC_PHY_BASE + 0x500)
+#define A7DA_MEMC_PHY_LUT_CLK_PU0 (MEMC_PHY_BASE + 0x580)
 
 /* Set MEMC to sleep state */
 static inline void memc_set_sleep_state(void)

@@ -22,10 +22,10 @@ VPATH += ${DIR_RTOS_PORTABLE}/GCC/ARM_CM3
 VPATH += ${DIR_RTOS_PORTABLE}/MemMang
 
 # Objects for FreeRTOS
-OBJS += ${COMPILER}/list.o
-OBJS += ${COMPILER}/queue.o
-OBJS += ${COMPILER}/tasks.o
-OBJS += ${COMPILER}/croutine.o
-OBJS += ${COMPILER}/heap_4.o
-OBJS += ${COMPILER}/event_groups.o
-OBJS += ${COMPILER}/timers.o
+OBJS += ${OBJDIR}/list.o
+OBJS += ${OBJDIR}/queue.o
+OBJS += ${OBJDIR}/tasks.o
+OBJS += ${OBJDIR}/croutine.o
+OBJS += ${OBJDIR}/heap_4.o
+OBJS += ${OBJDIR}/event_groups.o
+OBJS += ${OBJDIR}/timers.o

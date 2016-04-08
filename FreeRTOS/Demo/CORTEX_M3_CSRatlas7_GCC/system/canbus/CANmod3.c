@@ -499,7 +499,6 @@ CANmod3_Init(canmod3_instance_t* this_can,
 		vIoBridgeWrite( A7DA_PWRC_CAN0_CLK_EN, BIT1 | BIT0 );
 
 		/* set pinmux */
-		DebugMsg("Set CAN BUS 0 IOC\r\n");
 		ioc_enable_can0_mux();
 
 		/* enable can transceiver through GPIO */

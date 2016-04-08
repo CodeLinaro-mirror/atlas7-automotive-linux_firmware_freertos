@@ -354,9 +354,7 @@ int32_t xGptStartWdg( eGptChipId eChipId,const xWdgParameter* pxParam);
  *
  * @param eChipId Identifier to the CSRatlas7 OS Timer A, B, or M3
  *
- * @param pxParam Pointer to the detailed timer configuration parameter, see xWdgParameter
- *
- * @return 0 if the timer was successfully started, others return
+ * @return 0 if the timer was successfully feet, others return
  * an errno specified in file "errno.h"
  *
  * \defgroup xGptFeedWdg xGptFeedWdg
@@ -379,7 +377,7 @@ void    vGptStopWdg( eGptChipId eChipId);
 
 /**
  * gpt. h
- *<pre> int32_t xGptRegisterWdgInterrupt(  xGptTimerISR *pxGptIsr,
+ *<pre> int32_t xGptRegisterWdgInterrupt(  xGptWatchdogISR *pxGptIsr,
                                            eGptChipId eChipId,
                                            void *pxData ) </pre>
  *
@@ -407,7 +405,7 @@ void    vGptStopWdg( eGptChipId eChipId);
  * \defgroup xGptRegisterWdgInterrupt xGptRegisterWdgInterrupt
  * \ingroup OSTimer
  */
-int32_t xGptRegisterWdgInterrupt(  xGptTimerISR *pxGptIsr, eGptChipId eChipId,void *pxData );
+int32_t xGptRegisterWdgInterrupt(  xGptWatchdogISR *pxGptIsr, eGptChipId eChipId,void *pxData );
 
 /**
  * gpt. h

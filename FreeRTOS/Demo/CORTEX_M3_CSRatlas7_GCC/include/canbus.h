@@ -34,9 +34,13 @@
 
 #ifndef CANBUS_H
 #define CANBUS_H
+#ifndef __NO_FREERTOS__
 #include "semphr.h"
 #include "task.h"
 #include "event_groups.h"
+#else
+#include "ctypes.h"
+#endif
 #include "CANmod3.h"
 
 /**
@@ -184,6 +188,7 @@ typedef CANmod3_CONFIG_REG * 	PCAN_CONFIG_REG ;
 typedef canmod3_instance_t	can_handle;
 
 
+#ifndef __NO_FREERTOS__
 typedef struct _CAN_HANDLE
 {
 	// indicate which port it is.
@@ -197,6 +202,7 @@ typedef struct _CAN_HANDLE
 	canmod3_instance_t 	*pxCanMod3Instance;
 } CAN_HANDLE, *PCAN_HANDLE;
 
+#endif
 
 // Implementations (API)
 INT32 xCanInit( UINT8 ucPort, UINT32 uxBitRate,
@@ -212,11 +218,13 @@ INT32 xCanStop( UINT8 ucPort );
 
 INT32 xCanReConfigCoreInRunning( UINT8 ucPort, UINT32 uxCfg );
 
+#ifndef __NO_FREERTOS__
 xQueueHandle xCanReceiveQueueCreate( UINT8 ucPort,
 				PCAN_FILTEROBJECT pxFilter,
 				UINT8 ucN,
 				portBASE_TYPE uxQueueLength );
 
+#endif
 INT32 xCanReceiveQueueReConfig( UINT8 ucPort,
 				PCAN_FILTEROBJECT pxFilter,
 				UINT8 ucN);
@@ -225,11 +233,14 @@ INT32 xCanStopReceiveQueue( UINT8 ucPort, UINT8 ucN );
 
 INT32 xCanDeleteReceiveQueue( UINT8 ucPort, UINT8 ucN );
 
+#ifndef __NO_FREERTOS__
 QueueHandle_t xGetVirtCanReceiveQueue( UINT8 ucPort );
 
 EventGroupHandle_t xGetCanTransmitEventGroup( UINT8 ucPort, UINT8 ucHigh );
 
 EventGroupHandle_t xGetCanErrorEventGroup( UINT8 ucPort );
+
+#endif
 
 INT32 xCanSend( UINT8 ucPort, PCAN_MSGOBJECT pxMsg, UINT8 ucN, UINT32 uxBsst);
 

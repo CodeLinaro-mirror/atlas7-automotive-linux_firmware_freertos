@@ -7,31 +7,37 @@
 
 # Add MACROs to CFLAGS
 CFLAGS+=-D CONFIG_SYSRTC_IO_BRIDGE -D CONFIG_PWRC_IO_BRIDGE
+CFLAGS+=-DCONFIG_ARCH_ATLAS7
 
 # Virtual Path for Compiler
 VPATH += ${DIR_PROJECT}/system
 
 # Objects for device drivers
-OBJS += ${COMPILER}/atlas7_port.o
-OBJS += ${COMPILER}/handler.o
-OBJS += ${COMPILER}/sysrtc.o
-OBJS += ${COMPILER}/pm.o
-OBJS += ${COMPILER}/timer.o
-OBJS += ${COMPILER}/uart.o
-OBJS += ${COMPILER}/gpio.o
-OBJS += ${COMPILER}/iobridge.o
-OBJS += ${COMPILER}/qspi.o
-OBJS += ${COMPILER}/kas_keyhole.o
-OBJS += ${COMPILER}/tsadc.o
-OBJS += ${COMPILER}/cache.o
-OBJS += ${COMPILER}/gpt.o
-OBJS += ${COMPILER}/pinctrl.o
-OBJS += ${COMPILER}/ddr.o
-OBJS += ${COMPILER}/loader.o
-OBJS += ${COMPILER}/pulsec.o
-	
+OBJS += ${OBJDIR}/atlas7_port.o
+OBJS += ${OBJDIR}/handler.o
+OBJS += ${OBJDIR}/sysrtc.o
+OBJS += ${OBJDIR}/pm.o
+OBJS += ${OBJDIR}/timer.o
+OBJS += ${OBJDIR}/uart.o
+OBJS += ${OBJDIR}/gpio.o
+OBJS += ${OBJDIR}/iobridge.o
+OBJS += ${OBJDIR}/qspi.o
+OBJS += ${OBJDIR}/kas_keyhole.o
+OBJS += ${OBJDIR}/tsadc.o
+OBJS += ${OBJDIR}/cache.o
+OBJS += ${OBJDIR}/gpt.o
+OBJS += ${OBJDIR}/pinctrl.o
+OBJS += ${OBJDIR}/pulsec.o
+OBJS += ${OBJDIR}/ddr.o
+OBJS += ${OBJDIR}/loader.o
+
 ifeq (${M3_MODE}, independent)
 ifeq (${M3_LOADER_ENABLE}, yes)
-	CFLAGS+=-D__M3_LOADER_ENABLE__ 
+	CFLAGS+=-D __M3_LOADER_ENABLE__ 
 endif
+endif
+
+ifeq ($(TINY_LOADER_USED), yes)
+	CFLAGS+=-D__M3_TINY_LOADER_USED__
+	AFLAGS+=-D__M3_TINY_LOADER_USED__
 endif

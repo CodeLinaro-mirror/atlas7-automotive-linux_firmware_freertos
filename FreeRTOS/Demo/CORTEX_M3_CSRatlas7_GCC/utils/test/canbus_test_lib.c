@@ -49,6 +49,9 @@
 
 #include "canbus.h"
 
+#ifdef CONFIG_ENABLE_RECOVER_TEST
+extern void vEnterRecoverMode(void);
+#endif
 /*-----------------------------------------------------------*/
 void vCanbusTriggerRearview( UINT8 ucEn  )
 {
@@ -101,6 +104,13 @@ void vCanbusReceiveFunction( void* pvPort )
 		{
 			vCanbusTriggerRearview( 0 );
 		}
+		#ifdef CONFIG_ENABLE_RECOVER_TEST
+		else if((0x73f==xRxPacket.id) && (0x2==xRxPacket.data[0])
+				&& (0x10==xRxPacket.data[1]) && (0x2==xRxPacket.data[2]))
+		{
+			vEnterRecoverMode();
+		}
+		#endif
 		else if((0x73f==xRxPacket.id) && (0x2==xRxPacket.data[0])
 				&& (0x10==xRxPacket.data[1]) && (0x1==xRxPacket.data[2]))
 		{
@@ -150,6 +160,22 @@ void vCanbusReceiveFunction( void* pvPort )
 			xTxPacket.rtr = 0;
 			xTxPacket.data[0]=0x04; xTxPacket.data[1]=0x71; xTxPacket.data[2]=0x01; xTxPacket.data[3]=0xFF;
 			xTxPacket.data[4]=0xF1; xTxPacket.data[5]=0x55; xTxPacket.data[6]=0x55; xTxPacket.data[7]=0x55;
+			xTxPacket.dlc = 8;
+			xCanSend( uxPort, &xTxPacket, 31, CAN_SEND_NORMAL );
+		}
+		else if((0x73f==xRxPacket.id) && (0x5==xRxPacket.data[0])
+				&& (0x31==xRxPacket.data[1]) && (0x1==xRxPacket.data[2])
+				&& (0xFF==xRxPacket.data[3]) && (0xF2==xRxPacket.data[4]))
+		{	/* example cansend can0 73f#053101fff201 */
+			CAN_MSGOBJECT xTxPacket;
+			/* yes, this is UDS routine control start with ID 0xFFF2.
+			 * use to request service wakeup A7 if only M3 wakeup */
+			vPmEnableCanWakeup(xRxPacket.data[5]);
+			xTxPacket.id = 0x740;
+			xTxPacket.ide = 0;
+			xTxPacket.rtr = 0;
+			xTxPacket.data[0]=0x04; xTxPacket.data[1]=0x71; xTxPacket.data[2]=0x01; xTxPacket.data[3]=0xFF;
+			xTxPacket.data[4]=0xF2; xTxPacket.data[5]=0x55; xTxPacket.data[6]=0x55; xTxPacket.data[7]=0x55;
 			xTxPacket.dlc = 8;
 			xCanSend( uxPort, &xTxPacket, 31, CAN_SEND_NORMAL );
 		}
