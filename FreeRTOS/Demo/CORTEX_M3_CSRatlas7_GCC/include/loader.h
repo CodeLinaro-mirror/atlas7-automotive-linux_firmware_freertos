@@ -1,6 +1,4 @@
 /*
- * loader.h - Util for the DRAM uboot loader
- *
  * Copyright (c) 2015-2016, The Linux Foundation. All rights reserved.
  *
  * Redistribution and use in source and binary forms, with or without

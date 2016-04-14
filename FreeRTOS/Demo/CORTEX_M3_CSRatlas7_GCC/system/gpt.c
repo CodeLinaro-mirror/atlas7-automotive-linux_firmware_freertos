@@ -1,6 +1,4 @@
 /*
- * Gpt.c - Driver for Atlas7 OSTimer Controller
- *
  * Copyright (c) 2015-2016, The Linux Foundation. All rights reserved.
  *
  * Redistribution and use in source and binary forms, with or without

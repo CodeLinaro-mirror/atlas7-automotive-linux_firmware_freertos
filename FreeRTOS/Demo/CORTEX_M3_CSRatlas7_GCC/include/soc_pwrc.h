@@ -1,6 +1,4 @@
 /*
- * soc_pwrc.h - Register and bit definitions for the PWRC
- *
  * Copyright (c) 2015-2016, The Linux Foundation. All rights reserved.
  *
  * Redistribution and use in source and binary forms, with or without

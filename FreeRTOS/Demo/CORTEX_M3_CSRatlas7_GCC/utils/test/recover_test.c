@@ -1,6 +1,4 @@
 /*
- * recover_test.c - Util to test recover firmware
- *
  * Copyright (c) 2016, The Linux Foundation. All rights reserved.
  *
  * Redistribution and use in source and binary forms, with or without

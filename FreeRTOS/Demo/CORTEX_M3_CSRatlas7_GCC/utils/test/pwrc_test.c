@@ -1,6 +1,4 @@
 /*
- * pwrc_test.c - Util for PWRC test
- *
  * Copyright (c) 2015-2016, The Linux Foundation. All rights reserved.
  *
  * Redistribution and use in source and binary forms, with or without
