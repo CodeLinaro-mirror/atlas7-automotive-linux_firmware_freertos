@@ -584,6 +584,9 @@ static void __on_retain prvPowerManagementHandler( void )
 		break;
 	case PM_M3_RCV_HOLD:
 		DebugMsg("Going to recover, m3 hold...\r\n");
+		/* disable firewall so that CA7 can access QSPI Flash */
+		SOC_REG(0x18812050) = 0x4;
+		SOC_REG(0x1881205C) = 0x4;
 		vIcacheDisable();
 		vQspiSwitchHost();
 		while(1)
