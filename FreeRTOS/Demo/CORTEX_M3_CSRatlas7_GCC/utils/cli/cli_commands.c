@@ -88,7 +88,6 @@ extern const CLI_Command_Definition_t *P_LOADER_CLI_Parameter;
 extern CLI_Command_Definition_t *P_RunTimeStats_CLI_Parameter;
 extern CLI_Command_Definition_t *P_TaskStats_CLI_Parameter;
 extern CLI_Command_Definition_t *P_StartStopTrace_CLI_Parameter;
-extern CLI_Command_Definition_t *P_BENCHMARK_CLI_Parameter;
 extern CLI_Command_Definition_t *P_AES_CLI_Parameter;
 extern CLI_Command_Definition_t *P_PULSEC_CLI_Parameter;
 extern CLI_Command_Definition_t *P_PULSEC_PWM_CLI_Parameter;
@@ -192,10 +191,6 @@ void vRegisterSampleCLICommands( void )
 	FreeRTOS_CLIRegisterCommand( P_TSADC_ENABLE_CLI_Parameter );
 	FreeRTOS_CLIRegisterCommand( P_TSADC_DISABLE_CLI_Parameter );
 	FreeRTOS_CLIRegisterCommand( P_TSADC_GetVolt_CLI_Parameter );
-#endif
-
-#ifdef CONFIG_BENCHMARK_TEST
-	FreeRTOS_CLIRegisterCommand( P_BENCHMARK_CLI_Parameter );
 #endif
 
 #ifdef CONFIG_ENABLE_GPT_TEST

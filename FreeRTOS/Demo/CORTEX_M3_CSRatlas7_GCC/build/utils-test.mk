@@ -117,11 +117,6 @@ OBJS += ${OBJDIR}/gpt_test.o
 CFLAGS+=-D CONFIG_ENABLE_CACHE_TEST
 OBJS += ${OBJDIR}/cache_test.o
 
-# Objects for dhrystone benchmark test
-CFLAGS+=-D CONFIG_BENCHMARK_TEST
-OBJS += ${OBJDIR}/dhry_1.o
-OBJS += ${OBJDIR}/dhry_2.o
-
 # Objects for AES test
 CFLAGS+=-D CONFIG_ENABLE_AES_TEST
 OBJS += ${OBJDIR}/aes_io.o
