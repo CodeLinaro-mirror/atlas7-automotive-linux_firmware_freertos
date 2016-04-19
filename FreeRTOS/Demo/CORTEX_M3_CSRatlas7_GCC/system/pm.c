@@ -308,6 +308,11 @@ void __on_retain vWakeUpEntry( void )
 	uint32_t uxBootMode;
 	uint32_t uxWakeupSrc;
 
+	/* pull configurations for low_bat_ind */
+	SOC_REG(A7DA_IOCRTC_PULL_EN_0_REG_SET) = BIT8;
+	/* set RTC_LDO to Power Down Mode (LPM) disabled */
+	vIoBridgeWrite( A7DA_PWRC_PDN_CTRL_CLR, BIT20 );
+
 	uxBootMode = uxPmCheckBootMode();
 	uxWakeupSrc = uxPmCheckWakeupSource();
 	if( uxWakeupSrc == PM_WAKE_CAN )
@@ -408,7 +413,7 @@ void __on_retain vGotoPowerSavingMode( uint32_t uxPmLevel )
 	}
 
 	/* pull configurations */
-	SOC_REG(A7DA_IOCRTC_PULL_EN_0_REG_CLR) = 0x00000300;
+	SOC_REG(A7DA_IOCRTC_PULL_EN_0_REG_CLR) = BIT8;
 	/* set RTC_LDO to Power Down Mode (LPM) */
 	vIoBridgeWrite( A7DA_PWRC_PDN_CTRL_SET, BIT20 );
 	/* put M3 memory BANK1&BANK4 to deep sleep state when in PSAVING_MODE 
