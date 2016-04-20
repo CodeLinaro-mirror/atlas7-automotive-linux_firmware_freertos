@@ -435,7 +435,6 @@ static uint8_t ucUartReadByte( xUartDevice *pxUartDevice )
 			{
 				configASSERT( 0 );
 			}
-			break;
 		}
 	}
 
