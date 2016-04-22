@@ -43,6 +43,7 @@
 #include "debug.h"
 
 #define ANA_PMUCTL1 0x10E30020
+#define ANA_TEMPSENSOR_CTRL 0x10E3002C
 #define AUDIO_PLL_CTRL_1 0x10E30230
 #define AUDIO_REF_CTRL2 0x10E3003C
 #define AUDIO_ANA_REF_CTRL0 0x10E30064
@@ -65,6 +66,9 @@ void vTsadcInit( void )
 {
 	/* enable adc clock */
 	clkc_enable_tsadc();
+
+	/* enable temperature sensor */
+	SOC_REG(ANA_TEMPSENSOR_CTRL) = 0x33;
 
 	/* enable tsadc ldo */
 	SOC_REG( ANA_PMUCTL1 ) |= BIT1 | BIT4;

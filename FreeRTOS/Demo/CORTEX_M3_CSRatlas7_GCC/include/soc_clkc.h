@@ -690,7 +690,7 @@ static inline void clkc_enable_canbus1_io(void)
 static inline void clkc_enable_tsadc( void )
 {
 #ifdef __ATLAS7_STEP_B__
-	SOC_REG( A7DA_CLKC_MISC2_LEAF_CLK_EN_SET ) = BIT3;
+	SOC_REG( A7DA_CLKC_MISC2_LEAF_CLK_EN_SET ) = BIT2 | BIT3;
 	SOC_REG( A7DA_CLKC_AUDIO_DMAC3_LEAF_CLK_EN_SET ) = BIT5;
 #else
 	SOC_REG( A7DA_CLKC_LEAF_CLK_EN1_SET ) = BIT3 | BIT21;
