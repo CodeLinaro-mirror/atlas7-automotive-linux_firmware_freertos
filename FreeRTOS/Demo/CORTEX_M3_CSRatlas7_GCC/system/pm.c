@@ -521,6 +521,7 @@ void __on_retain vGotoPowerResetA7( void )
 
 	/* End reset */
 	vIoBridgeWrite(0x306c, 0x2);
+	vUsWait(1000); /* Wait for 1ms for A7 is ready*/
 	clkc_check_a7_ready_flags();
 	/*
 	 * Because A7 has been reset, the IO on core domain has been reset too,
