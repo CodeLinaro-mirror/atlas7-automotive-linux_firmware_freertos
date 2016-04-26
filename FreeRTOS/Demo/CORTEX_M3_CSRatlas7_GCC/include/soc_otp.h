@@ -48,4 +48,7 @@
 #define OTP_TESTMODE		(_DS_OTP_BASE + 0x0808)
 #define OTP_TIMING_GRAN		(_DS_OTP_BASE + 0x0818)
 
+int read_OTP_word(unsigned long offset, unsigned long *val);
+int write_OTP_word(unsigned long offset, unsigned long val);
+
 #endif /* __ARMM3_OTP_H__ */

@@ -54,6 +54,7 @@ OBJS += ${OBJDIR}/pinctrl.o
 OBJS += ${OBJDIR}/pulsec.o
 OBJS += ${OBJDIR}/ddr.o
 OBJS += ${OBJDIR}/loader.o
+OBJS += ${OBJDIR}/otp.o
 
 ifeq (${M3_MODE}, independent)
 ifeq (${M3_LOADER_ENABLE}, yes)

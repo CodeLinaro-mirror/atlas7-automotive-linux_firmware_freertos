@@ -205,6 +205,8 @@ Reset_Handler:
 .extern INT_GPIO_VDIFM_2_Handler
 .extern INT_GPIO_VDIFM_3_Handler
 .extern INT_GPIO_RTCM_Handler
+.extern INT_TSCADC_Handler
+
 
 	.section .Vector,"a",%progbits
 	.align 7

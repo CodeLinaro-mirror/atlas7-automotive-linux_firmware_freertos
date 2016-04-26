@@ -52,9 +52,10 @@
 #define A7DA_TSADC_INTR_SET		(_TSADC_REG_BASE + 0x0054)
 #define A7DA_TSADC_INTR_CLR		(_TSADC_REG_BASE + 0x0058)
 
-/* Definition of TSADC BITs */
 /* INTR register defines */
-#define A7DA_TSADC_DATA_INTR_EN		0x10
+#define A7DA_TSADC_PEN_INTR_EN		BIT5
+#define A7DA_TSADC_DATA_INTR_EN		BIT4
+#define A7DA_TSADC_PEN_INTR		BIT1
 #define A7DA_TSADC_DATA_INTR		BIT0
 
 /* DATA register defines */
@@ -76,17 +77,17 @@ typedef enum {
 } ChannelIds;
 
 struct TscChannel {
-	uint32_t ulMode;
-	uint32_t ulValReg;
+	unsigned int ulMode;
+	unsigned int ulValReg;
 };
 
 /* Functions of tsadc initialize */
-void vTsadcInit( void );
+int vTsadcInit( void );
 
 void vTsadcEnable( void );
 void vTsadcDisable( void );
 
 /* get channel voltage */
-uint32_t ulTsadcGetVoltage( ChannelIds eChannel );
+unsigned int ulTsadcGetVoltage( ChannelIds eChannel );
 
 #endif /* __TSADC_H__ */
