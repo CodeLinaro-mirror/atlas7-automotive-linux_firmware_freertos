@@ -43,7 +43,6 @@ extern CLI_Command_Definition_t *P_PWRC_CanWakeup_CLI_Parameter;
 extern CLI_Command_Definition_t *P_IPC_CLI_Parameter;
 extern CLI_Command_Definition_t *P_IPCKAS_CLI_Parameter;
 extern CLI_Command_Definition_t *P_REGOPS_CLI_Parameter;
-extern CLI_Command_Definition_t *P_PWRCOPS_CLI_Parameter;
 extern CLI_Command_Definition_t *P_RTC_CLI_Parameter;
 extern CLI_Command_Definition_t *P_WATCHDOG_CLI_Parameter;
 
@@ -115,7 +114,6 @@ void vRegisterSampleCLICommands( void )
 
 #ifdef CONFIG_ENABLE_REGOPS_TEST
 	FreeRTOS_CLIRegisterCommand( P_REGOPS_CLI_Parameter );
-	FreeRTOS_CLIRegisterCommand( P_PWRCOPS_CLI_Parameter );
 #endif
 
 #ifdef CONFIG_ENABLE_SYSRTC_TEST
