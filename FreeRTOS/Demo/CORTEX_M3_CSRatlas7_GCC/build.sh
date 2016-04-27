@@ -47,6 +47,7 @@ UBOOT=$poky/poky/build/burn-image-here/u-boot.csr
 SOCTEST=~/workspace/soctest-poky
 CC=${CROSS_COMPILE}gcc
 BIN=${CROSS_COMPILE}objcopy
+FREERTOS_RECOVER_CANTP_ARCCORE_TRAIL_VERSION="no"
 
 # by default build for dinependent mode
 l_isIndependentMode=1
@@ -87,31 +88,82 @@ else
 	M3_BASE=0x0fe00000
 fi
 echo
+if [ ${FREERTOS_RECOVER_CANTP_ARCCORE_TRAIL_VERSION} == "yes" ]
+then
+	if ! [ -e 9c57d86f66be.tar.bz2 ] ; then
+		wget http://my.arccore.com/hg/arc-stable/archive/9c57d86f66be.tar.bz2
+		bzip2 -dvk 9c57d86f66be.tar.bz2
+		tar -xvf 9c57d86f66be.tar
+		rm 9c57d86f66be.tar
+	fi
 
-if ! [ -e 9c57d86f66be.tar.bz2 ] ; then
-	wget http://my.arccore.com/hg/arc-stable/archive/9c57d86f66be.tar.bz2
-	bzip2 -dvk 9c57d86f66be.tar.bz2
-	tar -xvf 9c57d86f66be.tar
-	rm 9c57d86f66be.tar
+	if ! [ -d arc-stable-9c57d86f66be ] ; then
+		bzip2 -dvk 9c57d86f66be.tar.bz2
+		tar -xvf 9c57d86f66be.tar
+		rm 9c57d86f66be.tar
+	fi
+
+	echo "  >> Prepare ARCCORE CANTP stack files"
+	cp -v arc-stable-9c57d86f66be/include/CanTp.h recover/include/
+	cp -v arc-stable-9c57d86f66be/include/CanTp_Cbk.h recover/include/
+	cp -v arc-stable-9c57d86f66be/include/CanTp_Types.h recover/include/
+	cp -v arc-stable-9c57d86f66be/include/ComStack_Types.h recover/include/
+	cp -v arc-stable-9c57d86f66be/include/Modules.h recover/include/
+	cp -v arc-stable-9c57d86f66be/communication/CanTp/CanTp.c recover/source/
+	echo "/* empty stub */" > recover/include/Platform_Types.h
+	echo "/* empty stub */" > recover/include/Det.h
+	echo "/* empty stub */" > recover/include/SchM_CanTp.h
+	echo "/* empty stub */" > recover/include/PduR_CanTp.h
+	sed -i "462 i\		rxRuntime->iso15765.BS = computedBs;	/* add by parai as bug */" recover/source/CanTp.c
+else
+  if ! [ -e recover/include/CanTp.h ] ; then
+  	echo "  >> generate AUTOSAR V3.1 CANTP stub files"
+	echo "#ifndef CAN_TP_H" > recover/include/CanTp.h
+	echo "#define CAN_TP_H" >> recover/include/CanTp.h
+	echo "#include \"ComStack_Types.h\"" >> recover/include/CanTp.h
+	echo "#include \"CanTp_Cfg.h\"" >> recover/include/CanTp.h
+	echo "void CanTp_TxConfirmation(PduIdType CanTpTxPduId);" >> recover/include/CanTp.h
+	echo "void CanTp_RxIndication(PduIdType CanTpRxPduId,const PduInfoType *CanTpRxPduPtr);" >> recover/include/CanTp.h
+	echo "Std_ReturnType CanTp_Transmit(PduIdType CanTpTxSduId,const PduInfoType *CanTpTxInfoPtr);" >> recover/include/CanTp.h
+	echo "void CanTp_MainFunction(void);" >> recover/include/CanTp.h
+	echo "void CanTp_Init(void);" >> recover/include/CanTp.h
+	echo "#endif"  >> recover/include/CanTp.h
+	echo "" > recover/include/CanTp_Cbk.h
+	echo "" > recover/include/CanTp_Types.h
+	echo "#ifndef COMSTACK_TYPES_H" > recover/include/ComStack_Types.h
+	echo "#define COMSTACK_TYPES_H" >> recover/include/ComStack_Types.h
+	echo "#define RECOVER_STUB_AUTOSAR_CANTP" >> recover/include/ComStack_Types.h
+	echo "typedef unsigned int PduIdType;" >> recover/include/ComStack_Types.h
+	echo "typedef unsigned int PduLengthType;" >> recover/include/ComStack_Types.h
+	echo "typedef struct {" >> recover/include/ComStack_Types.h
+	echo "    unsigned char *SduDataPtr;" >> recover/include/ComStack_Types.h
+	echo "    PduLengthType SduLength;" >> recover/include/ComStack_Types.h
+	echo "} PduInfoType;" >> recover/include/ComStack_Types.h
+	echo "typedef enum {" >> recover/include/ComStack_Types.h
+	echo "    BUFREQ_OK=0," >> recover/include/ComStack_Types.h
+	echo "    BUFREQ_NOT_OK," >> recover/include/ComStack_Types.h
+	echo "    BUFREQ_BUSY," >> recover/include/ComStack_Types.h
+	echo "    BUFREQ_OVFL" >> recover/include/ComStack_Types.h
+	echo "} BufReq_ReturnType;" >> recover/include/ComStack_Types.h
+	echo "typedef unsigned char NotifResultType;" >> recover/include/ComStack_Types.h
+	echo "#define NTFRSLT_OK						0x00" >> recover/include/ComStack_Types.h
+	echo "typedef int CanTp_ConfigType;" >> recover/include/ComStack_Types.h
+	echo "typedef int CanTp_NSduType;" >> recover/include/ComStack_Types.h
+	echo "typedef int CanTp_RxIdType;" >> recover/include/ComStack_Types.h
+	echo "#endif" >> recover/include/ComStack_Types.h
+	echo "" > recover/include/Modules.h
+	echo "#include \"CanTp.h\"" > recover/source/CanTp.c
+	echo "void CanTp_TxConfirmation(PduIdType CanTpTxPduId) {}" >> recover/source/CanTp.c
+	echo "void CanTp_RxIndication(PduIdType CanTpRxPduId,const PduInfoType *CanTpRxPduPtr){}" >> recover/source/CanTp.c
+	echo "Std_ReturnType CanTp_Transmit(PduIdType CanTpTxSduId,const PduInfoType *CanTpTxInfoPtr){return 0;}" >> recover/source/CanTp.c
+	echo "void CanTp_MainFunction(void){}" >> recover/source/CanTp.c
+	echo "void CanTp_Init(void){}" >> recover/source/CanTp.c
+	echo "/* empty stub */" > recover/include/Platform_Types.h
+	echo "/* empty stub */" > recover/include/Det.h
+	echo "/* empty stub */" > recover/include/SchM_CanTp.h
+	echo "/* empty stub */" > recover/include/PduR_CanTp.h
+  fi
 fi
-
-if ! [ -d arc-stable-9c57d86f66be ] ; then
-	echo ARCCORE V3.1 is not exits, download failed.
-	exit
-fi
-
-echo "  >> Prepare ARCCORE CANTP stack files"
-cp -v arc-stable-9c57d86f66be/include/CanTp.h recover/include/
-cp -v arc-stable-9c57d86f66be/include/CanTp_Cbk.h recover/include/
-cp -v arc-stable-9c57d86f66be/include/CanTp_Types.h recover/include/
-cp -v arc-stable-9c57d86f66be/include/ComStack_Types.h recover/include/
-cp -v arc-stable-9c57d86f66be/include/Modules.h recover/include/
-cp -v arc-stable-9c57d86f66be/communication/CanTp/CanTp.c recover/source/
-echo "/* empty stub */" > recover/include/Platform_Types.h
-echo "/* empty stub */" > recover/include/Det.h
-echo "/* empty stub */" > recover/include/SchM_CanTp.h
-echo "/* empty stub */" > recover/include/PduR_CanTp.h
-sed -i "462 i\		rxRuntime->iso15765.BS = computedBs;	/* add by parai as bug */" recover/source/CanTp.c
 
 cd bootloader
 make all BOARD_VER=atlas7b ROMAPI_VER=atlas7b2 DEBUG=no
