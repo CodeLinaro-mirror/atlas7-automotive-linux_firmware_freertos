@@ -423,6 +423,8 @@ void __on_retain vGotoPowerSavingMode( uint32_t uxPmLevel )
 	vIoBridgeWrite(A7DA_PWRC_M3_MEMORIES,0x8cc8);
 	vIoBridgeWrite(A7DA_PWRC_CAN0_MEMORY,0x8);
 	vIoBridgeWrite(A7DA_PWRC_RTC_GNSS_MEMORY,0x8);
+	/* QSPI clock turn off */
+	vIoBridgeWrite(A7DA_PWRC_SPI0_CLK_EN, 0x0 );
 
 #ifndef __M3_TINY_LOADER_USED__
 	SOC_REG(PWRC_M3_WAKEUP_ADDR) = (uint32_t)vWakeUpEntry;
