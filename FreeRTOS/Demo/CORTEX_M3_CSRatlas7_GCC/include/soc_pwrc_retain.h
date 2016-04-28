@@ -125,8 +125,4 @@
 #define RELEASE_HWLOCK(x)	do {} while( 0 )
 #endif
 
-#define PWRC_IS_RESET_FLAG_CLEARED()  	    ( 0 != (SOC_REG(A7DA_PWRC_SCRATCH_PAD11)&(BIT16)) )
-#define PWRC_SET_RESET_FLAG() 				{ SOC_REG(A7DA_PWRC_SCRATCH_PAD11) |= BIT16; }
-#define PWRC_CLEAR_RESET_FLAG() 			{ SOC_REG(A7DA_PWRC_SCRATCH_PAD11) &= ~(BIT16);}
-
 #endif /* __ATLAS7_PWRC_RETAIN_H__ */

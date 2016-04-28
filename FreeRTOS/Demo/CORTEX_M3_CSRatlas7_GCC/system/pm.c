@@ -597,12 +597,10 @@ static void __on_retain prvPowerManagementHandler( void )
 		SOC_REG(0x1881205C) = 0x4;
 		vIcacheDisable();
 		vQspiSwitchHost();
-		PWRC_SET_RESET_FLAG();
-		while(FALSE == PWRC_IS_RESET_FLAG_CLEARED());
-		vGotoPowerResetA7();
-		vNocClkDisconnect();
-		vNocClkReconnectAndNoWait();
-		vIoBridgeWrite(A7DA_PWRC_RTC_SW_RSTC_CLR, PWRC_RESET_M3 );
+		while(1)
+		{
+			__WFI();
+		}
 		break;
 
 	default:
