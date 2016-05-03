@@ -371,10 +371,12 @@ static INT32 prvQspiTestStuckAddress( ulv *pxBufA, size_t uxCount, size_t uxXipB
 
 static INT32 prvQspiTestRandomValue( ulv *pxBufA, ulv *pxBufB, size_t uxCount, size_t uxXipBase )
 {
+	/*
 	ul uxOffA = ( ul )pxBufA - L2_MEMORY_QSPI + uxXipBase;
 	ul uxOffB = ( ul )pxBufB - L2_MEMORY_QSPI + uxXipBase;
 	size_t uxN;
 	ul uxData;
+	*/
 	UINT32 uxTimes;
 	/*
 	vQspiSwitchHost();
@@ -682,13 +684,11 @@ static INT32 prvQspiXipTest( UINT32 uxAddr, UINT32 uxSize, UINT32 uxXipBase, UIN
 						pxInfo->uRxOp[ uxRdOpIndx ], uxWrtOp );
 				vQspiSetWorkMode( pxInfo->uRxOp[ uxRdOpIndx ], uxWrtOp, uxExtAddr);
 				printf( "uxCount is 0x%x\r\n", uxCount );
-				/*
 				printf( "%s: ", "Stuck Address" );
 				if(!prvQspiTestStuckAddress(pAligned, uxBufSize / sizeof( ul ), uxXipBase ) )
 					printf( "ok\r\n" );
 				else
 					xExitCode |= QSPI_EXIT_FAIL;
-				*/
 				for( uxN = 0;; uxN++ )
 				{
 					if( !tests[ uxN ].name )
