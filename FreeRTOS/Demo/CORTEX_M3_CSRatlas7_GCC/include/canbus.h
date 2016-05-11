@@ -203,6 +203,8 @@ typedef struct _CAN_HANDLE
 #endif
 
 // Implementations (API)
+void vCanSetQueueFullErrorEnabled(BOOL enable);
+
 INT32 xCanInit( UINT8 ucPort, UINT32 uxBitRate,
 			PCAN_CONFIG_REG pxCanConfig,
 			UINT8 uxBasicCanRxMb,

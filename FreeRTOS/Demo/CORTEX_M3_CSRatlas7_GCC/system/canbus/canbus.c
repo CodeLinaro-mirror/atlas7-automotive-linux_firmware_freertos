@@ -62,6 +62,7 @@ static UINT8 g_last_tx_msg_box[2];
 #endif
 extern canmod3_instance_t g_can[ 2 ];
 
+static UINT8 cCanZoneQueueFullError = TRUE;
 static void prvCanRxCallBack( UINT8 ucPort, PCANmod3_MSGOBJECT pxCanMod3Msg, UINT32 uxBufferNum )
 {
 	CAN_MSGOBJECT xMsg;
@@ -81,7 +82,7 @@ static void prvCanRxCallBack( UINT8 ucPort, PCANmod3_MSGOBJECT pxCanMod3Msg, UIN
 	if( pxCanHandle->xRxChannels[ uxBufferNum ] != NULL )
 	{
 		if( errQUEUE_FULL == xQueueSendFromISR( pxCanHandle->xRxChannels[ uxBufferNum ], &xMsg, &xHigherPriorityTaskWoken ) )
-			DebugZone( ZONE_CAN_ERROR, "ERR: CAN(%d) queue is full for buffer(%d)!\r\n", ucPort, uxBufferNum );
+			DebugZone( cCanZoneQueueFullError, "ERR: CAN(%d) queue is full for buffer(%d)!\r\n", ucPort, uxBufferNum );
 	}
 
 	if( pxCanHandle->xVirtCanQueue != NULL )
@@ -97,7 +98,7 @@ static void prvCanRxCallBack( UINT8 ucPort, PCANmod3_MSGOBJECT pxCanMod3Msg, UIN
 		}
 		#endif
 		if( errQUEUE_FULL == xQueueSendFromISR( pxCanHandle->xVirtCanQueue, &xMsg, &xHigherPriorityTaskWoken ) )
-			DebugZone( ZONE_CAN_ERROR, "ERR: CAN(%d) queue is full for dump!\r\n", ucPort );
+			DebugZone( cCanZoneQueueFullError, "ERR: CAN(%d) queue is full for dump!\r\n", ucPort );
 	}
 
 	portYIELD_FROM_ISR( xHigherPriorityTaskWoken );
@@ -194,6 +195,11 @@ static void prvCanErrCallBack( UINT8 ucPort, UINT32 xIntStatus)
 	}
 }
 
+
+void vCanSetQueueFullErrorEnabled(BOOL enable)
+{
+	cCanZoneQueueFullError = enable;
+}
 
 /**
 *  xCanInit() initializes CAN device structure as well as the CAN controller itself.

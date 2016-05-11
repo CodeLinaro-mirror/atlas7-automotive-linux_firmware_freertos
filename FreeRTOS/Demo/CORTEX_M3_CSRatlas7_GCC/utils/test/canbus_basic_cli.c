@@ -268,6 +268,26 @@ static portBASE_TYPE prvCanBusEnablePortCommand( char *pcWriteBuffer, size_t xWr
 	return 0;
 }
 
+static portBASE_TYPE prvCanBusQueueFullErrorEnableCommand( char *pcWriteBuffer, size_t xWriteBufferLen, const char *pcCommandString )
+{
+	char *pcParameter1;
+	BaseType_t xParameter1StringLength;
+	uint32_t uxEnable = 0;
+
+	pcParameter1 = ( char * )FreeRTOS_CLIGetParameter( pcCommandString, 1, &xParameter1StringLength );
+	if(NULL != pcParameter1)
+	{
+		pcParameter1[ xParameter1StringLength ] = 0x00;
+		uxEnable = ( uint32_t )strtoul( pcParameter1, NULL, 0 );
+	}
+
+	DebugMsg( "can queue full error is %s\r\n", uxEnable?"enabled":"disabled" );
+
+	vCanSetQueueFullErrorEnabled( uxEnable );
+
+	return 0;
+}
+
 static portBASE_TYPE prvCanBusDisablePortCommand( char *pcWriteBuffer, size_t xWriteBufferLen, const char *pcCommandString )
 {
 	char *pcParameter1;
@@ -366,3 +386,13 @@ const CLI_Command_Definition_t xCanbusEnableCan1WakupParameter =
 	-1
 };
 const CLI_Command_Definition_t *P_CANBUS_EnableCan1Wakup_CLI_Parameter = &xCanbusEnableCan1WakupParameter;
+
+const CLI_Command_Definition_t xCanbusQueueFullErrorEnableParameter =
+{
+	"can_queue_full_error",
+	"\r\ncan_queue_full_error <enable>\r\n \
+	enable: 0 - disable, 1 - enable\r\n",
+	prvCanBusQueueFullErrorEnableCommand,
+	-1
+};
+const CLI_Command_Definition_t *P_CANBUS_QueleFullErrorEnable_CLI_Parameter = &xCanbusQueueFullErrorEnableParameter;
