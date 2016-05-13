@@ -416,7 +416,7 @@ void vUartDeviceReHwInitialize( uint8_t ucPort )
 	uxUartDeviceHwInitialize( pxUartDeviceList[ ucPort ] );
 }
 
-static void vUartWriteByte( xUartDevice *pxUartDevice, uint8_t ucData )
+static void __on_retain vUartWriteByte( xUartDevice *pxUartDevice, uint8_t ucData )
 {
 	while ( SOC_REG( pxUartDevice->xRegisters.uxTxFifoStatus ) & pxUartDevice->uxTxFifoFull )
 		;
@@ -443,7 +443,7 @@ static uint8_t ucUartReadByte( xUartDevice *pxUartDevice )
 	return ucData;
 }
 
-void uartWriteByte( uint8_t ucData )
+void __on_retain uartWriteByte( uint8_t ucData )
 {
 	if(NULL != pxUartDeviceList[configUART_USED_FOR_DEBUG])
 	{

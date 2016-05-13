@@ -534,6 +534,34 @@ void __on_retain vGotoPowerResetA7( void )
 }
 #endif /* #if defined(__ATLAS7_STEP_B__) && defined(__M3_LOADER_ENABLE__) */
 
+/* Reset QSPI Flash device */
+static void __on_retain prvResetNorFlash( void )
+{
+	uint32_t gpio4_save = SOC_REG(A7DA_GPIO_RTCM_CFG_4);
+	uint32_t gpio8_save = SOC_REG(A7DA_GPIO_RTCM_CFG_8);
+
+	/* Make sure all QSPI pins are configured as GPIO */
+	SOC_REG(A7DA_IOCRTC_FUNC_SEL_0_REG_CLR) = 0x00070000;
+	SOC_REG(A7DA_IOCRTC_FUNC_SEL_1_REG_CLR) = 0x77770000;
+	SOC_REG(A7DA_IOCRTC_FUNC_SEL_2_REG_CLR) = 0x00000077;
+
+	/* Drive LDO_EN and nCS low */
+	SOC_REG(A7DA_GPIO_RTCM_CFG_4) = 1 << 5;
+	SOC_REG(A7DA_GPIO_RTCM_CFG_8) = 1 << 5;
+
+	vUsWait(2000);
+
+	/* Drive LDO_EN and nCS high */
+	SOC_REG(A7DA_GPIO_RTCM_CFG_8) = 3 << 5;
+	SOC_REG(A7DA_GPIO_RTCM_CFG_4) = 3 << 5;
+
+	/* Wait for NOR chip ready */
+	vUsWait(2000);
+
+	SOC_REG(A7DA_GPIO_RTCM_CFG_4) = gpio4_save;
+	SOC_REG(A7DA_GPIO_RTCM_CFG_8) = gpio8_save;
+}
+
 static void __on_retain prvPowerManagementHandler( void )
 {
 	volatile uint32_t uxReg;
@@ -595,12 +623,26 @@ static void __on_retain prvPowerManagementHandler( void )
 		/* disable firewall so that CA7 can access QSPI Flash */
 		SOC_REG(0x18812050) = 0x4;
 		SOC_REG(0x1881205C) = 0x4;
-		vIcacheDisable();
 		vQspiSwitchHost();
-		while(1)
+		SOC_REG( PWRC_PM_IPC_OPCODE ) = 0x11223344;
+		while( 0x11223344 == SOC_REG( PWRC_PM_IPC_OPCODE ))
 		{
-			__WFI();
+			uartWriteByte('*');
+			vUsWait(1000000);
 		}
+		uartWriteByte('\r');
+		uartWriteByte('\n');
+		uartWriteByte('R');
+		uartWriteByte('E');
+		uartWriteByte('S');
+		uartWriteByte('E');
+		uartWriteByte('T');
+		uartWriteByte('\r');
+		uartWriteByte('\n');
+		prvResetNorFlash();
+		/* reset A7 and M3 at the same time by BIT2 MIX_RESET_B */
+		vIoBridgeWrite(A7DA_PWRC_RTC_SW_RSTC_CLR, BIT2 );
+		while(1);
 		break;
 
 	default:

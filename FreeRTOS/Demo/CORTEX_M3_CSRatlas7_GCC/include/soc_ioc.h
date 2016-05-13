@@ -182,6 +182,10 @@
 #define A7DA_IOCTOP_AD_CNTL_0_REG_SET		(_IOC_TOP_REG_BASE + 0x0480)
 #define A7DA_IOCTOP_AD_CNTL_0_REG_CLR		(_IOC_TOP_REG_BASE + 0x0484)
 
+/* RTC GPIO */
+#define A7DA_GPIO_RTCM_CFG_4			0x18890010
+#define A7DA_GPIO_RTCM_CFG_8			0x18890020
+
 /* The mux function mask */
 #define FUNC_MASK 0x7
 
