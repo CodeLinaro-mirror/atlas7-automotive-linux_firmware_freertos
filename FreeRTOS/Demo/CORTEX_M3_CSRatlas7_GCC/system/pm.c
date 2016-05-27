@@ -392,6 +392,20 @@ void __on_retain vGotoPowerSavingMode( uint32_t uxPmLevel )
 	xCanSuspend( CAN_PORT0, &Filter, 0 );
 #endif
 
+	if( uxPmLevel == PM_HIBERNATION_M3 || uxPmLevel == PM_DEEP_SLEEP_M3 )
+	{
+		/* before going into power saving mode, need to set uart0_rx pin-mux as
+		* uart0 rx function 0x1, that is because A7 kernel usb0 has used it as gpio
+		* function which make uart0 occur rx receive interrupt continously,  which
+		* will lead M3 uart0 read function to access uart0 register, but A7 will
+		* power down bellow, if M3 still access uart0 register, which will make
+		* M3 get stuck*/
+#define SW_TOP_FUNC_SEL_19_REG_SET 0x10e40118
+#define SW_TOP_FUNC_SEL_19_REG_CLR 0x10e4011c
+		SOC_REG(0x188d0010) += 1;
+		SOC_REG(SW_TOP_FUNC_SEL_19_REG_CLR) = 0x77;
+		SOC_REG(SW_TOP_FUNC_SEL_19_REG_SET) = 0x11;
+	}
 	uxPwrcCanStatus = uxIoBridgeRead( A7DA_PWRC_RTC_CAN_CTRL);
 
 	if(0 != (uxPwrcCanStatus&(PWRC_CAN_CAN0_SEL_TRANSCEIVER_1|PWRC_CAN_CAN0_SEL_TRANSCEIVER_AUTO)))
@@ -404,14 +418,12 @@ void __on_retain vGotoPowerSavingMode( uint32_t uxPmLevel )
 
 	SOC_REG( A7DA_CANBUS0_INT_EN ) = CANMOD3_INT_GLOBAL|CANMOD3_INT_RX_MSG;
 	SOC_REG( A7DA_CANBUS0_INT_STATUS ) = CANMOD3_INT_MASK;
-
 	if( uxPmLevel == PM_DEEP_SLEEP || uxPmLevel == PM_DEEP_SLEEP_M3 )
 	{
 		/* make ddr enter self-reflesh */
 		clkc_set_ddrm_idle();
 		memc_set_sleep_state();
 	}
-
 	/* pull configurations */
 	SOC_REG(A7DA_IOCRTC_PULL_EN_0_REG_CLR) = BIT8;
 	/* set RTC_LDO to Power Down Mode (LPM) */
@@ -423,8 +435,11 @@ void __on_retain vGotoPowerSavingMode( uint32_t uxPmLevel )
 	vIoBridgeWrite(A7DA_PWRC_M3_MEMORIES,0x8cc8);
 	vIoBridgeWrite(A7DA_PWRC_CAN0_MEMORY,0x8);
 	vIoBridgeWrite(A7DA_PWRC_RTC_GNSS_MEMORY,0x8);
-	/* QSPI clock turn off */
-	vIoBridgeWrite(A7DA_PWRC_SPI0_CLK_EN, 0x0 );
+	if( uxPmLevel == PM_DEEP_SLEEP || uxPmLevel == PM_HIBERNATION )
+	{
+		/* QSPI clock turn off */
+		vIoBridgeWrite(A7DA_PWRC_SPI0_CLK_EN, 0x0 );
+	}
 
 #ifndef __M3_TINY_LOADER_USED__
 	SOC_REG(PWRC_M3_WAKEUP_ADDR) = (uint32_t)vWakeUpEntry;
@@ -439,8 +454,9 @@ void __on_retain vGotoPowerSavingMode( uint32_t uxPmLevel )
 
 	while ( uxIoBridgeRead(A7DA_PWRC_FSM_STATE) != PWRC_FSM_PSAVING_MODE_M3 );
 
+#ifndef __ATLAS7_STEP_B__
 	vNocClkReconnectAndNoWait();
-
+#endif
 	/* Reset can listener before sleep */
 	vPmResetModule(PWRC_RTC_SW_RESTC_CAN_LIST0_RESET);
 

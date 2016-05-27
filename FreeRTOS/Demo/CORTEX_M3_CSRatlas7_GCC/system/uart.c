@@ -45,6 +45,8 @@
 #include "soc_timer.h"
 #include "soc_clkc.h"
 #include "soc_ioc.h"
+#include "soc_pwrc.h"
+#include "soc_iobridge.h"
 
 #define UART_SAMPLE_DIV_LIMIT   0x41
 #define UART_BASE_OFFSET( x )	( ( 0x10000 ) * ( x ) )
@@ -103,6 +105,8 @@ typedef struct UART_DEVICE
 	uint8_t ucUseAddReg;
 	uint8_t ucIrq;
 	uint8_t ucMode;
+	uint8_t ucRxEmpty;
+	uint8_t ucReserve[3];
 	uint32_t uxBaudRate;
 	uint32_t uxIoClk;
 	SemaphoreHandle_t xRxLock;
@@ -163,7 +167,6 @@ void vUartDeviceISR( uint8_t ucPort )
 	/* Disable Interrupt */
 	NVIC_DisableIRQ( pxUartDevice->ucIrq );
 	NVIC_ClearPendingIRQ( pxUartDevice->ucIrq );
-
 	/* Clear Interrupts */
 	uxIntStatus = SOC_REG( pxUartDevice->xRegisters.uxIntStatus );
 	SOC_REG( pxUartDevice->xRegisters.uxIntStatus ) = uxIntStatus;
@@ -300,6 +303,7 @@ int xUartDeviceInitialize( uint8_t ucPort, uint8_t ucMode, uint32_t uxBaudRate, 
 	pxUartDevice->ucUseAddReg = xUartDeviceAddRegList[ucPort];
 	pxUartDevice->ucIrq = xUartDeviceIrqList[ucPort];
 	pxUartDevice->ucMode = ucMode;
+	pxUartDevice->ucRxEmpty = 1;
 	pxUartDevice->uxBaudRate = uxBaudRate;
 	pxUartDevice->uxIoClk = uxIoClk;
 
@@ -418,6 +422,10 @@ void vUartDeviceReHwInitialize( uint8_t ucPort )
 
 static void __on_retain vUartWriteByte( xUartDevice *pxUartDevice, uint8_t ucData )
 {
+	/* if A7 has been power down, can't access uart registers anymore */
+	if ( uxIoBridgeRead( A7DA_PWRC_FSM_STATE ) == PWRC_FSM_PSAVING_MODE_M3 )
+		return;
+
 	while ( SOC_REG( pxUartDevice->xRegisters.uxTxFifoStatus ) & pxUartDevice->uxTxFifoFull )
 		;
 	SOC_REG( pxUartDevice->xRegisters.uxTxFifoData ) = (ulong)ucData;
@@ -427,19 +435,31 @@ static uint8_t ucUartReadByte( xUartDevice *pxUartDevice )
 {
 	uint8_t ucData = 0;
 
-	while ( SOC_REG( pxUartDevice->xRegisters.uxRxFifoStatus ) & pxUartDevice->uxRxFifoEmpty )
-	{
+UartReceive:
+	if ( pxUartDevice->ucRxEmpty == 1 ) {
 		if ( pxUartDevice->ucMode == UART_MODE_INTR )
 		{
-			if ( xSemaphoreTake( pxUartDevice->xRxReady, portMAX_DELAY ) == pdFALSE )
-			{
-				configASSERT( 0 );
+			for (;;) {
+				if ( xSemaphoreTake( pxUartDevice->xRxReady, portMAX_DELAY ) == pdFALSE )
+					configASSERT( 0 );
+				break;
 			}
-		}
+			pxUartDevice->ucRxEmpty = 0;
+        }
+    }
+
+	/* if A7 has been power down, can't access uart registers anymore */
+	if ( uxIoBridgeRead( A7DA_PWRC_FSM_STATE ) == PWRC_FSM_PSAVING_MODE_M3 ) {
+		pxUartDevice->ucRxEmpty = 1;
+		goto UartReceive;
 	}
-
-	ucData = SOC_REG( pxUartDevice->xRegisters.uxRxFifoData );
-
+	if ( ( SOC_REG( pxUartDevice->xRegisters.uxRxFifoStatus ) & pxUartDevice->uxRxFifoEmpty ) == 0 )
+	{
+		ucData = SOC_REG( pxUartDevice->xRegisters.uxRxFifoData );
+	} else {
+		pxUartDevice->ucRxEmpty = 1;
+		goto UartReceive;
+	}
 	return ucData;
 }
 
