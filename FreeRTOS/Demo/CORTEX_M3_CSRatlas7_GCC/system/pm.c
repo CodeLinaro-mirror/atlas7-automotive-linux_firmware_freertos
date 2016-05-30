@@ -72,6 +72,8 @@
 #define portNVIC_SYSTICK_COUNT_FLAG_BIT		( 1UL << 16UL )
 #define portNVIC_SYSTICK_CLK_BIT		( 1UL << 2UL )
 
+static uint32_t g_uxPmLevel = PM_NORMAL;
+
 void __on_retain vNoOsDelayTicks( uint32_t uxTicks )
 {
 	uint32_t uxIdx;
@@ -290,6 +292,7 @@ void __on_retain vM3WakeupA7( void )
 void __on_retain vM3SwPowerOff( void )
 {
 	vIoBridgeWrite( A7DA_PWRC_FSM_M3_CTRL, uxIoBridgeRead( A7DA_PWRC_FSM_M3_CTRL ) | BIT30 );
+	while(1);
 }
 
 void __on_retain vWakeUpEntry( void )
@@ -372,27 +375,37 @@ static void __on_retain prvStartPsavingAndDeepSleep(void)
 	vIoBridgeWrite( A7DA_PWRC_PDN_CTRL_SET, BIT0 );
 }
 
+uint32_t uxGetPmLevel(void)
+{
+	return g_uxPmLevel;
+}
+
 void __on_retain vGotoPowerSavingMode( uint32_t uxPmLevel )
 {
 	uint32_t uxPwrcCanStatus;
 #ifdef CONFIG_ENABLE_CANBUS_DEMO
 	CAN_FILTEROBJECT Filter;
 
-#if 0	/* any message */
-	Filter.amr.l = 0xffffffff;
-	Filter.acr.l = 0;
-#else
-	/* only wakeup by standard message from range 0 to 0xFF */
-	Filter.amr.l = ~((0x700<<21)|BIT2|BIT1);
-	Filter.acr.l = 0;
-#endif
-	Filter.amcr_d.mask = 0xffff;
-	Filter.amcr_d.code = 0;
+	if( (uxPmLevel == PM_DEEP_SLEEP) || (uxPmLevel == PM_HIBERNATION) )
+	{
+		#if 0	/* any message */
+		Filter.amr.l = 0xffffffff;
+		Filter.acr.l = 0;
+		#else
+		/* only wakeup by standard message from range 0 to 0xFF */
+		Filter.amr.l = ~((0x700<<21)|BIT2|BIT1);
+		Filter.acr.l = 0;
+		#endif
+		Filter.amcr_d.mask = 0xffff;
+		Filter.amcr_d.code = 0;
 
-	xCanSuspend( CAN_PORT0, &Filter, 0 );
+		xCanSuspend( CAN_PORT0, &Filter, 0 );
+	}
 #endif
 
-	if( uxPmLevel == PM_HIBERNATION_M3 || uxPmLevel == PM_DEEP_SLEEP_M3 )
+	g_uxPmLevel = uxPmLevel;
+
+	if( (uxPmLevel == PM_HIBERNATION_M3) || (uxPmLevel == PM_DEEP_SLEEP_M3) )
 	{
 		/* before going into power saving mode, need to set uart0_rx pin-mux as
 		* uart0 rx function 0x1, that is because A7 kernel usb0 has used it as gpio
@@ -400,43 +413,46 @@ void __on_retain vGotoPowerSavingMode( uint32_t uxPmLevel )
 		* will lead M3 uart0 read function to access uart0 register, but A7 will
 		* power down bellow, if M3 still access uart0 register, which will make
 		* M3 get stuck*/
-#define SW_TOP_FUNC_SEL_19_REG_SET 0x10e40118
-#define SW_TOP_FUNC_SEL_19_REG_CLR 0x10e4011c
-		SOC_REG(0x188d0010) += 1;
-		SOC_REG(SW_TOP_FUNC_SEL_19_REG_CLR) = 0x77;
-		SOC_REG(SW_TOP_FUNC_SEL_19_REG_SET) = 0x11;
+		SOC_REG(A7DA_IOCTOP_FUNC_SEL_19_REG_CLR) = 0x77;
+		SOC_REG(A7DA_IOCTOP_FUNC_SEL_19_REG_SET) = 0x11;
 	}
-	uxPwrcCanStatus = uxIoBridgeRead( A7DA_PWRC_RTC_CAN_CTRL);
 
-	if(0 != (uxPwrcCanStatus&(PWRC_CAN_CAN0_SEL_TRANSCEIVER_1|PWRC_CAN_CAN0_SEL_TRANSCEIVER_AUTO)))
+	if( (uxPmLevel == PM_DEEP_SLEEP) || (uxPmLevel == PM_HIBERNATION) )
 	{
-		SOC_REG(A7DA_IOCRTC_FUNC_SEL_0_REG_CLR) = SHIFT_L(FUNC_MASK, 8) | SHIFT_L(FUNC_MASK, 12);
-		SOC_REG(A7DA_IOCRTC_FUNC_SEL_0_REG_SET) = SHIFT_L(0x5, 8) | SHIFT_L(0x5, 12);
-		SOC_REG(A7DA_IOCRTC_IN_DISABLE_2_REG_CLR) = BIT9;
-		SOC_REG(A7DA_IOCRTC_IN_DISABLE_0_REG_SET) = BIT4;
+		uxPwrcCanStatus = uxIoBridgeRead( A7DA_PWRC_RTC_CAN_CTRL);
+
+		if(0 != (uxPwrcCanStatus&(PWRC_CAN_CAN0_SEL_TRANSCEIVER_1|PWRC_CAN_CAN0_SEL_TRANSCEIVER_AUTO)))
+		{
+			SOC_REG(A7DA_IOCRTC_FUNC_SEL_0_REG_CLR) = SHIFT_L(FUNC_MASK, 8) | SHIFT_L(FUNC_MASK, 12);
+			SOC_REG(A7DA_IOCRTC_FUNC_SEL_0_REG_SET) = SHIFT_L(0x5, 8) | SHIFT_L(0x5, 12);
+			SOC_REG(A7DA_IOCRTC_IN_DISABLE_2_REG_CLR) = BIT9;
+			SOC_REG(A7DA_IOCRTC_IN_DISABLE_0_REG_SET) = BIT4;
+		}
+
+		SOC_REG( A7DA_CANBUS0_INT_EN ) = CANMOD3_INT_GLOBAL|CANMOD3_INT_RX_MSG;
+		SOC_REG( A7DA_CANBUS0_INT_STATUS ) = CANMOD3_INT_MASK;
 	}
 
-	SOC_REG( A7DA_CANBUS0_INT_EN ) = CANMOD3_INT_GLOBAL|CANMOD3_INT_RX_MSG;
-	SOC_REG( A7DA_CANBUS0_INT_STATUS ) = CANMOD3_INT_MASK;
-	if( uxPmLevel == PM_DEEP_SLEEP || uxPmLevel == PM_DEEP_SLEEP_M3 )
+	if( (uxPmLevel == PM_DEEP_SLEEP) || (uxPmLevel == PM_DEEP_SLEEP_M3) )
 	{
 		/* make ddr enter self-reflesh */
 		clkc_set_ddrm_idle();
 		memc_set_sleep_state();
 	}
-	/* pull configurations */
-	SOC_REG(A7DA_IOCRTC_PULL_EN_0_REG_CLR) = BIT8;
-	/* set RTC_LDO to Power Down Mode (LPM) */
-	vIoBridgeWrite( A7DA_PWRC_PDN_CTRL_SET, BIT20 );
-	/* put M3 memory BANK1&BANK4 to deep sleep state when in PSAVING_MODE 
-	 * put M3 memory BANK2&BANK3 to shutdown state when in PSAVING_MODE
-	 * FIXME: if BANK2&BANK3 are used, please set to deep sleep state
-	 */
-	vIoBridgeWrite(A7DA_PWRC_M3_MEMORIES,0x8cc8);
-	vIoBridgeWrite(A7DA_PWRC_CAN0_MEMORY,0x8);
-	vIoBridgeWrite(A7DA_PWRC_RTC_GNSS_MEMORY,0x8);
-	if( uxPmLevel == PM_DEEP_SLEEP || uxPmLevel == PM_HIBERNATION )
+	if( (uxPmLevel == PM_DEEP_SLEEP) || (uxPmLevel == PM_HIBERNATION) )
 	{
+		/* pull configurations */
+		SOC_REG(A7DA_IOCRTC_PULL_EN_0_REG_CLR) = BIT8;
+		/* set RTC_LDO to Power Down Mode (LPM) */
+		vIoBridgeWrite( A7DA_PWRC_PDN_CTRL_SET, BIT20 );
+		/* put M3 memory BANK1&BANK4 to deep sleep state when in PSAVING_MODE
+		 * put M3 memory BANK2&BANK3 to shutdown state when in PSAVING_MODE
+		 * FIXME: if BANK2&BANK3 are used, please set to deep sleep state
+		 */
+		vIoBridgeWrite(A7DA_PWRC_M3_MEMORIES,0x8cc8);
+		vIoBridgeWrite(A7DA_PWRC_CAN0_MEMORY,0x8);
+		vIoBridgeWrite(A7DA_PWRC_RTC_GNSS_MEMORY,0x8);
+
 		/* QSPI clock turn off */
 		vIoBridgeWrite(A7DA_PWRC_SPI0_CLK_EN, 0x0 );
 	}
@@ -447,7 +463,7 @@ void __on_retain vGotoPowerSavingMode( uint32_t uxPmLevel )
 
 	vNocClkDisconnect();
 
-	if( uxPmLevel == PM_HIBERNATION || uxPmLevel == PM_HIBERNATION_M3 )
+	if( (uxPmLevel == PM_HIBERNATION) || (uxPmLevel == PM_HIBERNATION_M3) )
 		prvStartPsavingAndHibernation();
 	else
 		prvStartPsavingAndDeepSleep();
@@ -457,14 +473,17 @@ void __on_retain vGotoPowerSavingMode( uint32_t uxPmLevel )
 #ifndef __ATLAS7_STEP_B__
 	vNocClkReconnectAndNoWait();
 #endif
-	/* Reset can listener before sleep */
-	vPmResetModule(PWRC_RTC_SW_RESTC_CAN_LIST0_RESET);
 
-	/* Reset Power ON Status Register */
-	vPmClearWakeupSource(0xFFFFFFFF);
+	if( (uxPmLevel == PM_HIBERNATION) || (uxPmLevel == PM_DEEP_SLEEP) )
+	{
+		/* Reset can listener before sleep */
+		vPmResetModule(PWRC_RTC_SW_RESTC_CAN_LIST0_RESET);
 
-	if( uxPmLevel == PM_HIBERNATION || uxPmLevel == PM_DEEP_SLEEP )
+		/* Reset Power ON Status Register */
+		vPmClearWakeupSource(0xFFFFFFFF);
+
 		vM3SwPowerOff();
+	}
 }
 
 #if defined(__ATLAS7_STEP_B__) && defined(__M3_LOADER_ENABLE__)

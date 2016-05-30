@@ -200,7 +200,10 @@ void vVirtCanbusReceiveFunction( void* pvPort )
 	for( ;; )
 	{
 		xQueueReceive( xQueue, &xRxPacket, portMAX_DELAY );
-		virtio_can_send_frame( uxPort, &xRxPacket, true );
+		if((PM_NORMAL == uxGetPmLevel()))
+		{
+			virtio_can_send_frame( uxPort, &xRxPacket, true );
+		}
 	}
 }
 

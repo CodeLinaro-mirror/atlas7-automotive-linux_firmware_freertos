@@ -48,6 +48,8 @@
 #include "soc_pwrc.h"
 #include "soc_iobridge.h"
 
+#include "pm.h"
+
 #define UART_SAMPLE_DIV_LIMIT   0x41
 #define UART_BASE_OFFSET( x )	( ( 0x10000 ) * ( x ) )
 
@@ -105,8 +107,6 @@ typedef struct UART_DEVICE
 	uint8_t ucUseAddReg;
 	uint8_t ucIrq;
 	uint8_t ucMode;
-	uint8_t ucRxEmpty;
-	uint8_t ucReserve[3];
 	uint32_t uxBaudRate;
 	uint32_t uxIoClk;
 	SemaphoreHandle_t xRxLock;
@@ -303,7 +303,6 @@ int xUartDeviceInitialize( uint8_t ucPort, uint8_t ucMode, uint32_t uxBaudRate, 
 	pxUartDevice->ucUseAddReg = xUartDeviceAddRegList[ucPort];
 	pxUartDevice->ucIrq = xUartDeviceIrqList[ucPort];
 	pxUartDevice->ucMode = ucMode;
-	pxUartDevice->ucRxEmpty = 1;
 	pxUartDevice->uxBaudRate = uxBaudRate;
 	pxUartDevice->uxIoClk = uxIoClk;
 
@@ -435,37 +434,28 @@ static uint8_t ucUartReadByte( xUartDevice *pxUartDevice )
 {
 	uint8_t ucData = 0;
 
-UartReceive:
-	if ( pxUartDevice->ucRxEmpty == 1 ) {
+	while(PM_NORMAL != uxGetPmLevel())
+	{
+		vTaskDelay(1);
+	}
+
+	while ( SOC_REG( pxUartDevice->xRegisters.uxRxFifoStatus ) & pxUartDevice->uxRxFifoEmpty )
+	{
 		if ( pxUartDevice->ucMode == UART_MODE_INTR )
 		{
-			for (;;) {
-				if ( xSemaphoreTake( pxUartDevice->xRxReady, portMAX_DELAY ) == pdFALSE )
-					configASSERT( 0 );
-				break;
+			if ( xSemaphoreTake( pxUartDevice->xRxReady, portMAX_DELAY ) == pdFALSE )
+			{
+				configASSERT( 0 );
 			}
-			pxUartDevice->ucRxEmpty = 0;
-        }
-    }
-
-	/* if A7 has been power down, can't access uart registers anymore */
-	if ( uxIoBridgeRead( A7DA_PWRC_FSM_STATE ) == PWRC_FSM_PSAVING_MODE_M3 ) {
-		pxUartDevice->ucRxEmpty = 1;
-		goto UartReceive;
+		}
 	}
-	if ( ( SOC_REG( pxUartDevice->xRegisters.uxRxFifoStatus ) & pxUartDevice->uxRxFifoEmpty ) == 0 )
-	{
-		ucData = SOC_REG( pxUartDevice->xRegisters.uxRxFifoData );
-	} else {
-		pxUartDevice->ucRxEmpty = 1;
-		goto UartReceive;
-	}
+	ucData = SOC_REG( pxUartDevice->xRegisters.uxRxFifoData );
 	return ucData;
 }
 
 void __on_retain uartWriteByte( uint8_t ucData )
 {
-	if(NULL != pxUartDeviceList[configUART_USED_FOR_DEBUG])
+	if( (NULL != pxUartDeviceList[configUART_USED_FOR_DEBUG])  && (PM_NORMAL == uxGetPmLevel())  )
 	{
 		vUartWriteByte( pxUartDeviceList[configUART_USED_FOR_DEBUG], ucData );
 	}

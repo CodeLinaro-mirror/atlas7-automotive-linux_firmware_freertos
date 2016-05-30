@@ -57,6 +57,7 @@ enum {
 	PM_M3_NOC_DISCONNECT,
 	PM_RESET_M3,
 	PM_M3_RCV_HOLD,
+	PM_NORMAL
 };
 
 enum {
@@ -99,6 +100,7 @@ void vChangeCpuClock( uint32_t uxClk );
 uint32_t uxPmCheckBootMode( void );
 uint32_t uxPmCheckWakeupSource( void );
 void vPmClearWakeupSource( uint32_t uxVal );
+uint32_t uxGetPmLevel(void);
 void vGotoPowerSavingMode( uint32_t uxPmLevel );
 void vPmEnableCanWakeup( uint32_t uxType );
 void vNocClkReconnectAndNoWait( void );
