@@ -163,12 +163,14 @@ static u32 prvTsadcRawToVolt( ChannelIds eChannel, u32 ulRawValue )
 	/* gain error calibration */
 	if (atlas7_adc_sgain_sel[eChannel] == 2) {
 		read_OTP_word(GAIN_ERR_GAIN2_REG, &cali_again);
+		cali_again = cali_again & GAIN_ERR_BITS_MASK;
 		cali_again = cali_again ? cali_again : ATLAS7_ADC_1V2_IDEAL2;
 		ulRawValue = ulRawValue * 141 * ATLAS7_ADC_1V2_IDEAL2;
 		ulRawValue = ulRawValue / (125 * cali_again);
 		volt_ms = ulRawValue * 100 / 259;
 	} else {
 		read_OTP_word(GAIN_ERR_GAIN0_REG, &cali_again);
+		cali_again = cali_again & GAIN_ERR_BITS_MASK;
 		cali_again = cali_again ? cali_again : ATLAS7_ADC_1V2_IDEAL0;
 		ulRawValue = ulRawValue * 141 * ATLAS7_ADC_1V2_IDEAL0;
 		volt_ms = ulRawValue/ (125 * cali_again);
@@ -211,7 +213,7 @@ u32 ulTsadcGetVoltage( ChannelIds eChannel )
 	} else {
 		read_OTP_word(OFFSET_ERR_GAIN0_REG, &cali_offset);
 	}
-	SOC_REG(ANA_TSADCCTL5_TSADC_OFFSET) = cali_offset;
+	SOC_REG(ANA_TSADCCTL5_TSADC_OFFSET) = cali_offset & OFFSET_ERR_BITS_MASK;
 
 	/* enable data interrupt */
 	SOC_REG( A7DA_TSADC_INTR_SET ) |= A7DA_TSADC_DATA_INTR;
