@@ -46,6 +46,7 @@
 #include "qspi.h"
 #include "canbus.h"
 #include "gpt.h"
+#include "sirfdrive3.h"
 
 #include "soc_clkc.h"
 #include "soc_timer.h"
@@ -266,6 +267,8 @@ void prvSetupHardware( void )
 	xGptInitialize(eGptOsTimerA);
 	xGptRegisterWdgInterrupt(prvWdgHandler,eGptOsTimerA,NULL);
 
+	xGptInitialize(eGptOsTimerM3);
+
 	xGpioChipInitialize( eGpioRtcm );
 
 #ifndef __PXP_ENABLE__
@@ -319,6 +322,8 @@ static void prvStartupTask(void *pvParameters)
 	vCanbusDemoStart(CAN_PORT1);
 #endif
 #endif
+
+	SirfDrive3_Init();
 
 	vTaskRemoteprocCreate();
 

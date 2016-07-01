@@ -55,6 +55,7 @@ OBJS += ${OBJDIR}/pulsec.o
 OBJS += ${OBJDIR}/ddr.o
 OBJS += ${OBJDIR}/loader.o
 OBJS += ${OBJDIR}/otp.o
+OBJS += ${OBJDIR}/sirfdrive3.o
 
 ifeq (${M3_MODE}, independent)
 ifeq (${M3_LOADER_ENABLE}, yes)

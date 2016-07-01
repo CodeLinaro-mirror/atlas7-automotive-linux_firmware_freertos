@@ -63,6 +63,7 @@
 #include "qspi.h"
 #include "canbus.h"
 #include "loader.h"
+#include "sirfdrive3.h"
 
 #define configSYSTICK_CLOCK_HZ			configCPU_CLOCK_HZ
 #define portNVIC_SYSTICK_CTRL_REG		( * ( ( volatile uint32_t * ) 0xe000e010 ) )
@@ -417,6 +418,8 @@ void __on_retain vGotoPowerSavingMode( uint32_t uxPmLevel )
 		SOC_REG(A7DA_IOCTOP_FUNC_SEL_19_REG_SET) = 0x11;
 	}
 
+	SirfDrive3_DeInit();
+
 	if( (uxPmLevel == PM_DEEP_SLEEP) || (uxPmLevel == PM_HIBERNATION) )
 	{
 		uxPwrcCanStatus = uxIoBridgeRead( A7DA_PWRC_RTC_CAN_CTRL);
@@ -544,6 +547,8 @@ void __on_retain vGotoPowerResetA7( void )
 	SOC_REG(A7DA_CLKC_SYS_CLK_SEL) = 0;
 #endif
 
+	SirfDrive3_DeInit();
+
 	vIoBridgeWrite(0x3038, 0x49);
 
 	/* wait for ack */
@@ -566,6 +571,8 @@ void __on_retain vGotoPowerResetA7( void )
 	 * Debug UART here.
 	 */
 	vUartDeviceReHwInitialize( UART0 );
+
+	SirfDrive3_Init();
 }
 #endif /* #if defined(__ATLAS7_STEP_B__) && defined(__M3_LOADER_ENABLE__) */
 
