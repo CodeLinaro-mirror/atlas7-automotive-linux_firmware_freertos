@@ -84,24 +84,30 @@ static void prvQspiNorWinbondQuadEnable( void );
 struct nor_flash_info flash_types[] = {
 	/* default */
 	{ "default", 0, 0, 8, 8, 0, 0 },
-	/* Micron n25xxx */
-	{ "n25q256a", 0x20ba19, 0, 4, 8, 10, 0 },
-	/*Micronix mx25xx */
+	/* Micron */
+	{ "MT25QL256ABA8ESF", 0x20BA19, 0, 4, 8, 10, 0},
+	/*Macronix */
 	{ "mx25l25635f", 0xc22019, 0, 4, 4, 6,
 		( void * )prvQspiNorMacronixQuadEnable },
 	{ "mx25l12835f", 0xc22018, 0, 4, 4, 6,
 		( void * )prvQspiNorMacronixQuadEnable },
-	/* Spansion s25flxx */
-	{ "s25fl164K", 0x014017, 0, 4, 4, 4,
+	{ "MX25L6445E", 0xc22017, 0, 4, 4, 6,
+		( void * )prvQspiNorMacronixQuadEnable },
+	/* Spansion */
+	{ "s25fl164K", 0x014017, 0, 4, 0, 4,
 		( void * )prvQspiNorSpansionQuadEnable },
-
-	{ "w25q80bv", 0xef4014, 0, 4, 4, 4,
+	{ "S25FL116K",0x014015, 0, 4 , 0, 4,
+		( void * )prvQspiNorSpansionQuadEnable},
+	/* Winbond w25xx */
+	{ "w25q80dv", 0xef4014, 0, 4, 0, 4,
+		( void * )prvQspiNorWinbondQuadEnable },
+	{ "W25Q32FV",0xEF4016, 0, 4, 0, 4,
 		( void * )prvQspiNorWinbondQuadEnable },
 	/* Sentinel */
 	{},
 };
 
-struct nor_flash_info * gp_xNorInfo;
+struct nor_flash_info * gp_xNorInfo = NULL;
 
 /* functions */
 void xQspiGetNorName( char * buffer )
@@ -279,7 +285,7 @@ struct nor_flash_info * __on_retain xQspiNorJedecProbe( void )
 		}
 	}
 
-	return NULL;
+	return &flash_types[0];	/* return the default */
 }
 
 void __on_retain vQspiSetClock( UINT32 uxClk )
