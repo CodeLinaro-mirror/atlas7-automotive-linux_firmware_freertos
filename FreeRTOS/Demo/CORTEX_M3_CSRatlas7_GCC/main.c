@@ -132,15 +132,20 @@ static uint32_t uxWakeSrc, uxBootMode;
 static void prvCheckAndBoostIndepMode( void )
 {
 	uxWakeSrc = uxPmCheckWakeupSource();
+	uxBootMode = uxPmCheckBootMode();
+
 	if( PM_WAKE_WARM_BOOT == uxWakeSrc || PM_WAKE_CAN == uxWakeSrc )
 		return;
 
+	#ifndef __M3_TINY_LOADER_USED__  /* no need as already done by tinyloader */
 	vChangeCpuClock( configCPU_CLOCK_HZ );
+	#endif
 
-	uxBootMode = uxPmCheckBootMode();
 	if( PM_BOOT_INDEPENDENT == uxBootMode )
 	{
+		#ifndef __M3_TINY_LOADER_USED__  /* no need as already done by tinyloader */
 		vQspiBoost();
+		#endif
 		#if defined(__ATLAS7_STEP_B__) && defined(__M3_LOADER_ENABLE__)
 		vLoaderStartup();
 		#endif

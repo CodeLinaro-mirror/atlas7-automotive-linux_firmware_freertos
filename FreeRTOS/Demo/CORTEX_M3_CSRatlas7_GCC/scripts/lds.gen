@@ -51,16 +51,16 @@ else
            then
            	if [ "$M3_BACKUP" = "no" ]
 		    then
-				export FLASH_ADDR=0x1801023C
+				export FLASH_ADDR=0x18010240
 			else
-				export FLASH_ADDR=0x1811023C
+				export FLASH_ADDR=0x18110240
 			fi
 		   else
 		    if [ "$M3_BACKUP" = "no" ]
 		    then
-				export FLASH_ADDR=0x1800023C
+				export FLASH_ADDR=0x18000240
 			else
-				export FLASH_ADDR=0x1810023C
+				export FLASH_ADDR=0x18100240
 			fi
 		   fi
 		else

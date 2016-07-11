@@ -40,11 +40,11 @@
 # set build compiler environment
 export CROSS_COMPILE=arm-linux-gnueabihf-
 # tool configuration
-poky=~/workspace/stepb-poky
+poky=~/workspace/stepb
 SIGN=$poky/poky/sources/linux-x86/devtools/sign/sign
 M3KEY=$poky/poky/sources/linux-x86/devtools/sign/M3_key.bin
 UBOOT=$poky/poky/build/burn-image-here/u-boot.csr
-SOCTEST=~/workspace/soctest-poky
+SOCTEST=~/workspace/soctest
 CC=${CROSS_COMPILE}gcc
 BIN=${CROSS_COMPILE}objcopy
 FREERTOS_RECOVER_CANTP_ARCCORE_TRAIL_VERSION="no"
@@ -74,11 +74,11 @@ if [ $l_isIndependentMode -eq 1 ] ; then
 	echo "  >> BUILD FOR INDENPENDENT MODE: COMPILER=$CC"
 	export M3_MODE=independent
 	if [ $l_isM3BackupImage -eq 1 ] ; then
-		M3_BASE=0x1810023C
+		M3_BASE=0x18100240
 		export M3_BACKUP=yes
 		echo "  >> M3 BACKUP IMAGE @$M3_BASE"
 	else
-		M3_BASE=0x1800023C
+		M3_BASE=0x18000240
 		export M3_BACKUP=no
 	fi
 
@@ -209,10 +209,10 @@ if [ $l_isIndependentMode -eq 1 ] ; then
 	echo "    { 2 /* freertos.bin  */, $M3_BASE+64*1024 , `wc -c ../gcc/RTOSDemo.bin   | cut -d \" \" -f 1` }," >> image_header.c
 	if [ $l_isTestMode -eq 1 ] ; then
 		echo "    { 3 /* wakeup.bin    */, $M3_BASE+(2048-32)*1024, `wc -c ../wakeup/out/wakeup.bin     | cut -d \" \" -f 1` }," >> image_header.c
-		echo "    { 4 /* uboot.csr     */, $M3_BASE+2048*1024-0x23C, `wc -c $UBOOT     | cut -d \" \" -f 1` }," >> image_header.c
+		echo "    { 4 /* uboot.csr     */, $M3_BASE+2048*1024-0x240, `wc -c $UBOOT     | cut -d \" \" -f 1` }," >> image_header.c
 	else
 		echo "    { 3 /* wakeup.bin    */, $M3_BASE+(1024-32)*1024, `wc -c ../wakeup/out/wakeup.bin     | cut -d \" \" -f 1` }," >> image_header.c
-		echo "    { 4 /* uboot.csr     */, $M3_BASE+1024*1024-0x23C, `wc -c $UBOOT     | cut -d \" \" -f 1` }," >> image_header.c
+		echo "    { 4 /* uboot.csr     */, $M3_BASE+1024*1024-0x240, `wc -c $UBOOT     | cut -d \" \" -f 1` }," >> image_header.c
 	fi
 
 
