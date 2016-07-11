@@ -53,6 +53,7 @@ OBJS += ${OBJDIR}/gpt.o
 OBJS += ${OBJDIR}/pinctrl.o
 OBJS += ${OBJDIR}/pulsec.o
 OBJS += ${OBJDIR}/ddr.o
+OBJS += ${OBJDIR}/clock.o
 OBJS += ${OBJDIR}/loader.o
 OBJS += ${OBJDIR}/otp.o
 OBJS += ${OBJDIR}/sirfdrive3.o

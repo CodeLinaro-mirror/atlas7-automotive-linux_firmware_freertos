@@ -110,6 +110,7 @@ void vLoaderStartup(void)
 	mark2 = uxOsGetCurrentTick();
 	#endif
 
+	PWRC_CLEAR_DDR_INITIALIZED_FLAG();
 	ddr_init();
 	__asm__ __volatile__ ("dsb" : : : "memory");
 

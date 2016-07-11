@@ -243,10 +243,18 @@ static void prvWdgHandler( eGptChipId eChipId,uint8_t ucGptIdx,void *pxData)
 	vGotoPowerResetA7();
 }
 
+extern void clock_init(void);
+extern int ddr_init(void);
 void prvSetupHardware( void )
 {
 	/* boost QSPI in independent mode */
 	prvCheckAndBoostIndepMode();
+
+	/* try to initialize system clock */
+	clock_init();
+
+	/* try to initialize ddr clock, ignore the failed condition */
+	ddr_init();
 
 	/* IPC need this clk */
 	clkc_enable_vdifm_nocr();

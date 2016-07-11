@@ -418,6 +418,9 @@ void __on_retain vGotoPowerSavingMode( uint32_t uxPmLevel )
 		SOC_REG(A7DA_IOCTOP_FUNC_SEL_19_REG_SET) = 0x11;
 	}
 
+	PWRC_CLEAR_CLOCK_INITIALIZED_FLAG();
+	PWRC_CLEAR_DDR_INITIALIZED_FLAG();
+
 	SirfDrive3_DeInit();
 
 	if( (uxPmLevel == PM_DEEP_SLEEP) || (uxPmLevel == PM_HIBERNATION) )
@@ -546,6 +549,9 @@ void __on_retain vGotoPowerResetA7( void )
 	SOC_REG(A7DA_CLKC_MEMPLL_AB_CTRL0) = 0x111;
 	SOC_REG(A7DA_CLKC_SYS_CLK_SEL) = 0;
 #endif
+
+	PWRC_CLEAR_CLOCK_INITIALIZED_FLAG();
+	PWRC_CLEAR_DDR_INITIALIZED_FLAG();
 
 	SirfDrive3_DeInit();
 

@@ -46,6 +46,10 @@
 #include "soc_timer.h"
 #include "soc_pwrc.h"
 #include "soc_iobridge.h"
+#include "soc_pwrc_retain.h"
+
+#define request_hwlock()        REQUEST_HWLOCK(0)
+#define release_hwlock()        RELEASE_HWLOCK(0)
 
 #define ATLAS7_DDR_800MHZ
 
@@ -228,14 +232,30 @@ static int ddr_freq_set_26(void)
 
 	return final_ddr_freq_x16;
 }
+static uint32_t sirfsoc_rtc_iobrg_readl(uint32_t uxOffset)
+{
+	volatile uint32_t data;
 
+	SOC_REG( A7DA_CPURTCIOBG_ADDR ) = uxOffset;
+	SOC_REG( A7DA_CPURTCIOBG_WRBE ) = 0;
+	SOC_REG( A7DA_CPURTCIOBG_CTRL ) = 1;
+
+	while( SOC_REG(A7DA_CPURTCIOBG_CTRL ) );
+
+	/* Store Data */
+	data = SOC_REG( A7DA_CPURTCIOBG_DATA );
+
+
+	return data;
+}
 
 /*
  * TODO: figure out the ddr controller setting sequence
  * and split into sub functions.
  */
 
-int ddr_init(void)
+#define LUT_ENTRY_NUM   30
+static int ddr_init_internal(void)
 {
 	unsigned int ddr_freq_x16;
 	unsigned int apb_freq;
@@ -279,6 +299,7 @@ int ddr_init(void)
 	int mode_register_3;
 	int ret;
 	unsigned int val;
+	int i;
 
 	apb_freq = 200;
 	ddr_freq_x16 = ddr_freq_set_26();
@@ -360,7 +381,7 @@ int ddr_init(void)
 	mode_register_2 = cas_write_latency_code << 3;
 	mode_register_3 = 0x0;
 
-	ddr_retention = uxIoBridgeRead(PWRC_PDN_CTRL_CLR_OFF) >> 3;
+	ddr_retention = sirfsoc_rtc_iobrg_readl(PWRC_PDN_CTRL_CLR_OFF) >> 3;
 	ddr_retention &= 1;
 	writel(0xb, A7DA_CLKC_RSTC_MEM_SW_RST_CLR);
 	__udelay(1);
@@ -501,15 +522,12 @@ int ddr_init(void)
 			 10000, 0xee520000);
 		poll_reg(A7DA_MEMC_STAT, 0x70, 0x40, 1, -1);
 
-		/*
+
 		writel(PWRC_PDN_CTRL_CLR_OFF, A7DA_CPURTCIOBG_ADDR);
 		writel(0x8, A7DA_CPURTCIOBG_DATA);
 		writel((0xF << 4) | 1, A7DA_CPURTCIOBG_WRBE);
 		writel(1, A7DA_CPURTCIOBG_CTRL);
 		poll_reg(A7DA_CPURTCIOBG_CTRL, 1, 0, 1000, -1);
-		*/
-
-		vIoBridgeWrite(PWRC_PDN_CTRL_CLR_OFF,0x8);
 
 		modify_reg(A7DA_MEMC_PHY_PIR, ~(1 << 27), (1 << 27));
 		writel(0x40001, A7DA_MEMC_PHY_PIR);
@@ -554,6 +572,15 @@ int ddr_init(void)
 		/* update zprog and do zq calibration */
 		val = (ddr_freq_x16 > 710 * 16) ? 0x5d : 0x1b;
 		modify_reg(A7DA_MEMC_PHY_ZQ0CR1, 0xffffff00, val);
+		/* update the A/C and CLK pull up/down impedence LUT value */
+		for (i = 0; i < LUT_ENTRY_NUM; i++)
+			writel(0xd, A7DA_MEMC_PHY_LUT_AC_PD0 + (i << 2));
+		for (i = 0; i < LUT_ENTRY_NUM; i++)
+			writel(0xd, A7DA_MEMC_PHY_LUT_AC_PU0 + (i << 2));
+		for (i = 0; i < LUT_ENTRY_NUM; i++)
+			writel(0xc, A7DA_MEMC_PHY_LUT_CLK_PD0 + (i << 2));
+		for (i = 0; i < LUT_ENTRY_NUM; i++)
+			writel(0xd, A7DA_MEMC_PHY_LUT_CLK_PU0 + (i << 2));
 		modify_reg(A7DA_MEMC_PHY_PIR, 0xffffffff, 0x0003);
 		/* Impedance calibration */
 		#endif
@@ -612,5 +639,25 @@ int ddr_init(void)
 	writel(ddr_retention, PWRC_SCRATCH_PAD10_F);
 
 	return 0;
+}
+
+int ddr_init(void)
+{
+	int ercd = 0;
+	request_hwlock();
+
+	if(FALSE == PWRC_IS_DDR_INITIALIZED())
+	{
+		ercd = ddr_init_internal();
+
+		if(0 == ercd)
+		{	/*  initialization pass  */
+			PWRC_SET_DDR_INITIALIZED();
+		}
+	}
+
+	release_hwlock();
+
+	return ercd;
 }
 #endif /* __ATLAS7_STEP_B__ */
