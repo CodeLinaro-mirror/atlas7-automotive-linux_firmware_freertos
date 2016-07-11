@@ -96,7 +96,7 @@ struct nor_flash_info flash_types[] = {
 	/* Spansion */
 	{ "s25fl164K", 0x014017, 0, 4, 0, 4,
 		( void * )prvQspiNorSpansionQuadEnable },
-	{ "S25FL116K",0x014015, 0, 4 , 0, 4,
+	{ "S25FL116K",0x014015, 0, 3 , 0, 4,
 		( void * )prvQspiNorSpansionQuadEnable},
 	/* Winbond w25xx */
 	{ "w25q80dv", 0xef4014, 0, 4, 0, 4,
@@ -285,7 +285,7 @@ struct nor_flash_info * __on_retain xQspiNorJedecProbe( void )
 		}
 	}
 
-	return &flash_types[0];	/* return the default */
+	return NULL;
 }
 
 void __on_retain vQspiSetClock( UINT32 uxClk )
