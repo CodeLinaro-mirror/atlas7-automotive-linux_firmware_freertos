@@ -69,9 +69,9 @@ else
 	else
        if [ "$TINY_LOADER_USED" = "yes" ]
        then
-        export FLASH_ADDR=0x0fe10000
+        export FLASH_ADDR=0x05410000
        else
-        export FLASH_ADDR=0x0fe00000
+        export FLASH_ADDR=0x05400000
        fi	
 		
 	fi

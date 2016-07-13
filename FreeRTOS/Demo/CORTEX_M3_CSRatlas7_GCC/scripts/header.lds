@@ -36,12 +36,12 @@ MEMORY
 	SPRAM (rwx) : ORIGIN = 0x17e00000, LENGTH = 32K
 	RETAIN (rwx) : ORIGIN = 0x17e08000, LENGTH = 32K
 	 /* check atlas7-evb-common.dtsi cm3_reserved:
-	  *  cm3_reserved: cm3@4fe00000 {
-	  *     reg = <0x4fe00000 0x100000>;
+	  *  cm3_reserved: cm3@45400000 {
+	  *     reg = <0x45400000 0x100000>;
 	  *     no-map;
 	  *  };
 	  * Here use the last 64K as data RAM for M3. */
-	DRAM (rw) : ORIGIN = 0x0fef0000, LENGTH = 64K
+	DRAM (rw) : ORIGIN = 0x054f0000, LENGTH = 64K
 }
 
 REGION_ALIAS("REGION_TEXT", FLASH);

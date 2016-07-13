@@ -62,7 +62,7 @@ uint32_t uxGetImageAddress(uint32_t uxId)					\
 	}														\
 	else													\
 	{														\
-		uxBase = 0x0fe00000;								\
+		uxBase = 0x05400000;								\
 	}														\
 	if(uxId == IMAGE_HEADER(uxBase)[uxId][0])				\
 	{														\
@@ -87,7 +87,7 @@ uint32_t uxGetImageSize(uint32_t uxId)						\
 	}														\
 	else													\
 	{														\
-		uxBase = 0x0fe00000;								\
+		uxBase = 0x05400000;								\
 	}														\
 	if(uxId == IMAGE_HEADER(uxBase)[uxId][0])				\
 	{														\
@@ -112,7 +112,7 @@ uint32_t uxGetImageAddressAndSize(uint32_t uxId,uint32_t* uxSize)		\
 	}																	\
 	else																\
 	{																	\
-		uxBase = 0x0fe00000;											\
+		uxBase = 0x05400000;											\
 	}																	\
 	if(uxId == IMAGE_HEADER(uxBase)[uxId][0])							\
 	{																	\

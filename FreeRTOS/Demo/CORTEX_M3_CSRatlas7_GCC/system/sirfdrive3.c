@@ -40,7 +40,7 @@
 #include "misclib.h"
 #include "FreeRTOS.h"
 
-#define DR_SENSOR_DATA_BUFFER_ADDRESS  0x0fee0000
+#define DR_SENSOR_DATA_BUFFER_ADDRESS  0x054e0000
 
 /* 50 Hz sample rate */
 #define SIRFDRIVER_SAMPLE_FREQUENCE 50

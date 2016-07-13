@@ -85,7 +85,7 @@ if [ $l_isIndependentMode -eq 1 ] ; then
 else
 	echo "  >> BUILD FOR DENPENDENT MODE: COMPILER=$CC"
 	export M3_MODE=dependent
-	M3_BASE=0x0fe00000
+	M3_BASE=0x05400000
 fi
 echo
 if [ ${FREERTOS_RECOVER_CANTP_ARCCORE_TRAIL_VERSION} == "yes" ]
