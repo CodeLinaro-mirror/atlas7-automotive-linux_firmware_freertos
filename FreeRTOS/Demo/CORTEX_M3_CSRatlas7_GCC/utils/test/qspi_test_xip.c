@@ -51,11 +51,14 @@
 
 static struct qspi_test_nor_info qspi_nor_types[] =
 {
-	{ "n25q256a", 4096 * 4096 * 2, 5, { 0, 1, 2, 3, 4 } },
+	{ "MT25QL256ABA8ESF", 4096 * 4096 * 2, 5, { 0, 1, 2, 3, 4 } },
 	{ "mx25l25635f", 4096 * 4096 * 2, 5, { 0, 1, 2, 3, 4 } },
 	{ "mx25l12835f", 4096 * 4096, 5, { 0, 1, 2, 3, 4 } },
+	{ "MX25L6445E", 4096 * 2048, 5, { 0, 1, 2, 3, 4 } },
 	{ "s25fl164K", 4096 * 2048, 5, { 0, 1, 2, 3, 4 } },
-	{ "w25q80bv", 4096 * 256, 5, { 0, 1, 2, 3, 4 } },
+	{ "S25FL116K", 4096 * 512, 5, { 0, 1, 2, 3, 4 } },
+	{ "w25q80dv", 4096 * 256, 5, { 0, 1, 2, 3, 4 } },
+	{ "W25Q32FV", 4096 * 1024, 5, { 0, 1, 2, 3, 4 } },
 	{},
 };
 
@@ -723,15 +726,14 @@ static struct qspi_test_nor_info * xQspiTestGetNorInfo( char * xNorName )
 void vQspiXipTestStart( void *pvParameters )
 {
 	UINT32 result = 0;
-	char xNorName[16];
+	char* pcNorName;
 	vDcacheDisable();
 
-	memset( xNorName, 0, sizeof( xNorName ) );
 	vQspiInit(qspi_delay_line);
-	xQspiGetNorName( xNorName );
+	pcNorName = cQspiGetNorName();
 
-	DebugMsg( "nor name is %s! clk_div:0x%x\r\n", xNorName, clk_div );
-	pxInfo = xQspiTestGetNorInfo( xNorName );
+	DebugMsg( "nor name is %s! clk_div:0x%x\r\n", pcNorName, clk_div );
+	pxInfo = xQspiTestGetNorInfo( pcNorName );
 	if( NULL == pxInfo )
 	{
 		DebugMsg( "Find nor flash info failed.\r\n" );

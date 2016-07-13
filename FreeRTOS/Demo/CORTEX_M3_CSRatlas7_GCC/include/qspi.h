@@ -91,7 +91,7 @@
 #define QSPI_XOTF_DEACTIVATED	( 0x0 << 0 )
 #define QSPI_XOTF_ACTIVATED	( 0x1 << 0 )
 
-void xQspiGetNorName( char * buffer );
+char* cQspiGetNorName( void );
 void vQspiSetClock( UINT32 uxClk );
 void vQspiSetMode(UINT32 uxMode);
 void vQspiSetClkDelay( UINT32 uxClkDelay );

@@ -110,9 +110,9 @@ struct nor_flash_info flash_types[] = {
 struct nor_flash_info * gp_xNorInfo = NULL;
 
 /* functions */
-void xQspiGetNorName( char * buffer )
+char* cQspiGetNorName( void )
 {
-	 memcpy( buffer, gp_xNorInfo->name, strlen( gp_xNorInfo->name ) );
+	return gp_xNorInfo->name;
 }
 
 static inline __on_retain void prvQspiReadyWait( void )
