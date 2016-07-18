@@ -129,7 +129,7 @@ static portBASE_TYPE prvQspiXipTestCommand( char *pcWriteBuffer,
 		rd_delay = ( uint32_t )strtoul( pcParameter6, NULL, 0 );
 		DebugMsg( "rd_delay value:%d\r\n", rd_delay );
 	} else
-		rd_delay = 0;
+		rd_delay = 2;
 	if (NULL != pcParameter7) {
 		pcParameter7[ xParameter7StringLength ] = 0x00;
 		loop_times = ( uint32_t )strtoul( pcParameter7, NULL, 0 );

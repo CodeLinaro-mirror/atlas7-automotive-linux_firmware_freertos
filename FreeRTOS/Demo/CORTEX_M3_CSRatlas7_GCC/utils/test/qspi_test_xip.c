@@ -374,14 +374,13 @@ static INT32 prvQspiTestStuckAddress( ulv *pxBufA, size_t uxCount, size_t uxXipB
 
 static INT32 prvQspiTestRandomValue( ulv *pxBufA, ulv *pxBufB, size_t uxCount, size_t uxXipBase )
 {
-	/*
+
 	ul uxOffA = ( ul )pxBufA - L2_MEMORY_QSPI + uxXipBase;
 	ul uxOffB = ( ul )pxBufB - L2_MEMORY_QSPI + uxXipBase;
 	size_t uxN;
 	ul uxData;
-	*/
 	UINT32 uxTimes;
-	/*
+
 	vQspiSwitchHost();
 	vQspiEraseFlash( uxOffA, uxCount * 4 );
 	vQspiEraseFlash( uxOffB, uxCount * 4 );
@@ -393,7 +392,7 @@ static INT32 prvQspiTestRandomValue( ulv *pxBufA, ulv *pxBufB, size_t uxCount, s
 		uxOffA += 4;
 		uxOffB += 4;
 	}
-	*/
+
 	vQspiSwitchXotf();
 	for (uxTimes = 0; uxTimes < loop_times; uxTimes++) {
 		if( 0 != prvQspiTestCompareRegions( pxBufA, pxBufB, uxCount ) )
