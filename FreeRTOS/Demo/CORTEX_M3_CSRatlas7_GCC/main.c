@@ -208,20 +208,12 @@ void vApplicationMallocFailedHook( void )
 
 /*-----------------------------------------------------------*/
 extern unsigned int Vectors;
-#define A7_HAND_SHAKE_TIMEOUT 100
 /*-----------------------------------------------------------*/
 static void vClkcCheckCa7ReadyFlags(void)
 {
-	UINT32 uxTimeout = 0;
 	while(SOC_REG(A7DA_CLKC_CLKC_SW_REG5) != BOOT_TEST_A7_READY)
 	{
 		vTaskDelay(1);
-		uxTimeout ++;
-
-		if(uxTimeout > A7_HAND_SHAKE_TIMEOUT)
-		{
-			break;
-		}
 	}
 }
 
