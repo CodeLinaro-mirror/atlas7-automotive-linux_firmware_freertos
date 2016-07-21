@@ -48,6 +48,7 @@
 #include "soc_uart.h"
 #include "misclib.h"
 #include "loader.h"
+#include "sirfdrive3.h"
 
 static portBASE_TYPE prvLoaderCmd( char *pcWriteBuffer, size_t xWriteBufferLen, const char *pcCommandString )
 {
@@ -77,6 +78,7 @@ static portBASE_TYPE prvLoaderCmd( char *pcWriteBuffer, size_t xWriteBufferLen, 
 
 	if(0 == request)
 	{
+		SirfDrive3_DeInit();
 		vLoaderStartup();
 
 		xUartDeviceInitialize( UART0, UART_MODE_INTR, configCLI_BAUD_RATE, configSOC_IO_CLK );
