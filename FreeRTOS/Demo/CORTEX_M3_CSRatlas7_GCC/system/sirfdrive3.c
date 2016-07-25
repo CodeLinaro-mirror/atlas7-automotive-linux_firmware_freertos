@@ -49,8 +49,8 @@
 #define BUFFER_LEN (3*SIRFDRIVER_SAMPLE_FREQUENCE)
 
 typedef struct DR_SENSOR_DATA_SET_tag {
-	UINT16 valid_data_indication;	/*  bitmap of valid sensor data:   bit[0], rev  bit[1],odo  others,TBD */
 	UINT32 data_set_time_tag;		/*  time in [ms] */
+	UINT16 valid_data_indication;	/*  bitmap of valid sensor data:   bit[0], rev  bit[1],odo  others,TBD */
 	INT16 gyro[3];					/*gyro[3], reserved */
 	INT16 acc[3];					/*acc[3], reserved */
 	INT16 odo;						/* odometer  signal */
@@ -77,7 +77,7 @@ static  void  xGptM3Timer1ISR ( eGptChipId eChipId,uint8_t ucGptIdx,void *pxData
 	pDataSet->odo = SOC_REG(A7DA_PULSEC_LWH_CNT);
 	pDataSet->rev = (SOC_REG(0x13300004)>>7)&0x01;	/* GPIO_VDIFM_CFG_GNSS_1 : GPIO_1 PC_DIR */
 
-	pDataSet->data_set_time_tag = SOC_REG(A7DA_TIMER_COUNTER_5);
+	pDataSet->data_set_time_tag = SOC_REG(A7DA_TIMER_COUNTER_2);
 	pDataSet->valid_data_indication = 0x3;
 
 	head ++;
@@ -112,7 +112,7 @@ void SirfDrive3_Init(void)
 
 		if(0==ret)
 		{
-			DebugMsg("SirfDriver probe okay!\r\n");
+			DebugMsg("SirfDriver probe okay! DATA_SIZE=%d\r\n",sizeof(DR_SENSOR_DATA_BUFFER));
 		}
 	}
 
