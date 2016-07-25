@@ -107,7 +107,7 @@ static void prvCanbusSstTest( void *pvParameters )
 void vCanbusCoreTestSstStart( void )
 {
 	if( !s_xCanSSTTask )
-		xTaskCreate( prvCanbusSstTest, 0, configMINIMAL_STACK_SIZE + 128,
+		xTaskCreate( prvCanbusSstTest, "CSSTT", configMINIMAL_STACK_SIZE + 128,
 			0, tskIDLE_PRIORITY + 1, &s_xCanSSTTask );
 
 }

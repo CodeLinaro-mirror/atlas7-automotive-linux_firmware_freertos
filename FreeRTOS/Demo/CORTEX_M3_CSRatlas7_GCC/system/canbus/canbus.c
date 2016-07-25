@@ -783,7 +783,7 @@ INT32 xCanRTRMessageNCreate( UINT8 ucPort, PCAN_MSGOBJECT pxMsg,
 	pxCanHandle = s_pxCanHandle[ ucPort ];
 
 
-	if( ucN > CANmod3_RX_MAILBOX - pxCanHandle->pxCanMod3Instance->basic_can_rx_mb )
+	if( ucN >= CANmod3_RX_MAILBOX - pxCanHandle->pxCanMod3Instance->basic_can_rx_mb )
 	{
 		DebugZone( ZONE_CAN_ERROR, "ERR: This buffer is not full can buffer!\r\n" );
 		return cRetv;

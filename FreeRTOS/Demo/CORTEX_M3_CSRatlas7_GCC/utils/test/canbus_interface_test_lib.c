@@ -74,14 +74,18 @@ static void prvCanbusInterfaceArbTestFunction( void *pvParameters )
 		if(0 == uxExtId )
 		{
 			xPacket0.ide = 0;
+			xPacket0.rtr = 0;
 			xPacket1.ide = 0;
+			xPacket1.rtr = 0;
 			uxCan0Id = CAN_NORMAL_LOW_ARB - 1;
 			uxCan1Id = CAN_NORMAL_LOW_ARB;
 		}
 		else
 		{
 			xPacket0.ide = 1;
+			xPacket0.rtr = 0;
 			xPacket1.ide = 1;
+			xPacket1.rtr = 0;
 			uxCan0Id = CAN_EXT_LOW_ARB - 1;
 			uxCan1Id = CAN_EXT_LOW_ARB;
 		}
@@ -170,7 +174,7 @@ void vCanbusInterfaceArbStart( UINT32 uxCycle, UINT32 uxExtId )
 	DebugMsg( "uxExtId is %d.\r\n", uxExtId );
 
 	if( NULL == s_xCanArbTask )
-		xTaskCreate( prvCanbusInterfaceArbTestFunction, 0, configMINIMAL_STACK_SIZE + 256,
+		xTaskCreate( prvCanbusInterfaceArbTestFunction, "CIATF", configMINIMAL_STACK_SIZE + 256,
 			(void *)uxExtId, tskIDLE_PRIORITY + 1, &s_xCanArbTask );
 
 	for( uxN = 0; uxN < uxCycle; uxN++ )
@@ -260,7 +264,7 @@ void vCanbusInterfaceRetransStart( UINT32 uxPort )
 
 		xCanRTRMessageNCreate( CAN_PORT1, &xPacket, &xFilter, CAN_RETRANS_TEST_TX_BUF_NUM );
 
-		xTaskCreate( prvCanbusInterfaceRetransSendTaskFunction, 0, configMINIMAL_STACK_SIZE + 128,
+		xTaskCreate( prvCanbusInterfaceRetransSendTaskFunction, "CIRSTF0", configMINIMAL_STACK_SIZE + 128,
 			( void* )CAN_PORT0, tskIDLE_PRIORITY + 1, &s_xCan0RetransSendTask );
 	}
 	else
@@ -269,7 +273,7 @@ void vCanbusInterfaceRetransStart( UINT32 uxPort )
 
 		xCanRTRMessageNCreate( CAN_PORT0, &xPacket, &xFilter, CAN_RETRANS_TEST_TX_BUF_NUM );
 
-		xTaskCreate( prvCanbusInterfaceRetransSendTaskFunction, 0, configMINIMAL_STACK_SIZE + 128,
+		xTaskCreate( prvCanbusInterfaceRetransSendTaskFunction, "CIRSTF1", configMINIMAL_STACK_SIZE + 128,
 			( void* )CAN_PORT1, tskIDLE_PRIORITY + 1, &s_xCan1RetransSendTask );
 	}
 }
@@ -319,19 +323,19 @@ void vCanbusInterfaceTestStart( void )
 	}
 
 	if( !s_xCan0ReceiveTask )
-		xTaskCreate( vCanbusReceiveFunction, 	0, configMINIMAL_STACK_SIZE + 128,
+		xTaskCreate( vCanbusReceiveFunction, "CRF0", configMINIMAL_STACK_SIZE + 128,
 			( void* )CAN_PORT0, tskIDLE_PRIORITY + 1 , &s_xCan0ReceiveTask );
 
 	if( !s_xCan0RetransReceiveTask )
-		xTaskCreate( prvCanbusInterfaceRetransReceiverFunction, 0, configMINIMAL_STACK_SIZE + 128,
+		xTaskCreate( prvCanbusInterfaceRetransReceiverFunction, "CIRRF0", configMINIMAL_STACK_SIZE + 128,
 			( void* )CAN_PORT0, tskIDLE_PRIORITY + 1 , &s_xCan0RetransReceiveTask );
 
 	if( !s_xCan1ReceiveTask )
-		xTaskCreate( vCanbusReceiveFunction, 	0, configMINIMAL_STACK_SIZE + 128,
+		xTaskCreate( vCanbusReceiveFunction, 	"CRF1", configMINIMAL_STACK_SIZE + 128,
 			( void* )CAN_PORT1, tskIDLE_PRIORITY + 1 , &s_xCan1ReceiveTask );
 
 	if( !s_xCan1RetransReceiveTask )
-		xTaskCreate( prvCanbusInterfaceRetransReceiverFunction, 0, configMINIMAL_STACK_SIZE + 128,
+		xTaskCreate( prvCanbusInterfaceRetransReceiverFunction, "CIRRF1", configMINIMAL_STACK_SIZE + 128,
 			( void* )CAN_PORT1, tskIDLE_PRIORITY + 1 , &s_xCan1RetransReceiveTask );
 }
 

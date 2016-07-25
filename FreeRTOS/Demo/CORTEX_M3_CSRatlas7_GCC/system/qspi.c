@@ -447,6 +447,11 @@ void __on_retain vQspiInit( UINT32 uxDelayLine )
 	SOC_REG( A7DA_QSPI_DELAY_LINE ) = uxDelayLine;
 
 	pxInfo = xQspiNorJedecProbe();
+	if( !pxInfo )
+	{
+		/* Use the default nor flash configuration */
+		pxInfo = &flash_types[DEF_NOR_FLASH_TYPE];
+	}
 	if( 0 != pxInfo->quad_enable )
 		pxInfo->quad_enable();
 

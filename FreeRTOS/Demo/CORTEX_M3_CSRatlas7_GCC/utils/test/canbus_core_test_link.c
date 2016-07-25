@@ -156,7 +156,7 @@ void vCanbusCoreTestLinkStart( UINT32 uxBasicCanNum )
 	xCanStart( CAN_PORT1, CANOP_MODE_NORMAL );
 
 	if( !xCanSWLinkTask )
-		xTaskCreate( prvCanbusLinkTest, 0, configMINIMAL_STACK_SIZE + 512,
+		xTaskCreate( prvCanbusLinkTest, "CBLT", configMINIMAL_STACK_SIZE + 512,
 			NULL, tskIDLE_PRIORITY + 1, &xCanSWLinkTask );
 }
 

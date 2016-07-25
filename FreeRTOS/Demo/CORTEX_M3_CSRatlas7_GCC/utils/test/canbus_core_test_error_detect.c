@@ -174,7 +174,7 @@ void vCanbusCoreTestErrorDetectArbStart( void )
 {
 	DebugMsg( "can arb error detect start.\r\n" );
 	if( !s_xCanCoreErrorArbTask )
-		xTaskCreate( prvCanbusCoreTestErrorDetectArb, 0, configMINIMAL_STACK_SIZE + 64,
+		xTaskCreate( prvCanbusCoreTestErrorDetectArb, "CCTEDA", configMINIMAL_STACK_SIZE + 64,
 			NULL, tskIDLE_PRIORITY + 1 , &s_xCanCoreErrorArbTask );
 }
 
@@ -274,7 +274,7 @@ void vCanbusCoreTestErrordetectSstStart( void )
 {
 	DebugMsg( "can sst error detect start.\r\n" );
 	if( !s_xCanCoreErrorSSTTask )
-		xTaskCreate( prvCanbusCoreTestErrorDetectSst, 0, configMINIMAL_STACK_SIZE + 64,
+		xTaskCreate( prvCanbusCoreTestErrorDetectSst, "CCTEDS", configMINIMAL_STACK_SIZE + 64,
 			NULL, tskIDLE_PRIORITY + 1 ,&s_xCanCoreErrorSSTTask );
 }
 
@@ -315,8 +315,9 @@ static void prvCanbusCoreTestOverloadDetectTx( void* pvPort )
 
 	xPacket.ide = 0;
 	xPacket.id = CAN_ID_FOR_OVER_LOAD;
+	xPacket.rtr = 0;
 
-    	for( ; ; )
+	for( ; ; )
 	{
 		xPacket.dlc = rand_ul()%9;
 		xPacket.dataHigh = rand_ul();
@@ -332,26 +333,26 @@ void vCanbusCoreTestOverloadDetectStart( void )
 {
 	DebugMsg( "can over load message detect start.\r\n" );
 	if( !s_xCan0CoreOverloadRxTask )
-		xTaskCreate( prvCanbusCoreTestOverloadDetectRx, 0, configMINIMAL_STACK_SIZE + 64,
+		xTaskCreate( prvCanbusCoreTestOverloadDetectRx, "CCTODR0", configMINIMAL_STACK_SIZE + 64,
 			( void* )CAN_PORT0, tskIDLE_PRIORITY + 1 , &s_xCan0CoreOverloadRxTask );
 	if( !s_xCan0CoreOverloadTxTask )
-		xTaskCreate( prvCanbusCoreTestOverloadDetectTx, 0, configMINIMAL_STACK_SIZE + 64,
+		xTaskCreate( prvCanbusCoreTestOverloadDetectTx, "CCTODT0", configMINIMAL_STACK_SIZE + 64,
 			( void* )CAN_PORT0, tskIDLE_PRIORITY + 1 , &s_xCan0CoreOverloadTxTask );
 	if( !s_xCan1CoreOverloadRxTask )
-		xTaskCreate( prvCanbusCoreTestOverloadDetectRx, 0, configMINIMAL_STACK_SIZE + 64,
+		xTaskCreate( prvCanbusCoreTestOverloadDetectRx, "CCTODR1", configMINIMAL_STACK_SIZE + 64,
 			( void* )CAN_PORT1, tskIDLE_PRIORITY + 1 , &s_xCan1CoreOverloadRxTask );
 	if( !s_xCan1CoreOverloadTxTask )
-		xTaskCreate( prvCanbusCoreTestOverloadDetectTx, 0, configMINIMAL_STACK_SIZE + 64,
+		xTaskCreate( prvCanbusCoreTestOverloadDetectTx, "CCTODT1", configMINIMAL_STACK_SIZE + 64,
 			( void* )CAN_PORT1, tskIDLE_PRIORITY + 1 , &s_xCan1CoreOverloadTxTask );
 }
 
 void vCanbusCoreTestErrorDetectStart( void )
 {
 	if( !s_xCan0ReceiveTask )
-		xTaskCreate( vCanbusReceiveFunction, 	0, configMINIMAL_STACK_SIZE + 64,
+		xTaskCreate( vCanbusReceiveFunction, "CRF0", configMINIMAL_STACK_SIZE + 64,
 			( void* )CAN_PORT0, tskIDLE_PRIORITY + 1 , &s_xCan0ReceiveTask );
 	if( !s_xCan1ReceiveTask )
-		xTaskCreate( vCanbusReceiveFunction, 	0, configMINIMAL_STACK_SIZE + 64,
+		xTaskCreate( vCanbusReceiveFunction, "CRF1", configMINIMAL_STACK_SIZE + 64,
 			( void* )CAN_PORT1, tskIDLE_PRIORITY + 1 , &s_xCan1ReceiveTask );
 }
 

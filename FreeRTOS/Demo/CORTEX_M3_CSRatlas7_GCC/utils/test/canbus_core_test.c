@@ -312,7 +312,7 @@ static portBASE_TYPE prvCanBusCoreDebugTranCommand( char *pcWriteBuffer, size_t 
 	pcParameter5 = ( char * )FreeRTOS_CLIGetParameter( pcCommandString, 5, &xParameter5StringLength );
 	pcParameter6 = ( char * )FreeRTOS_CLIGetParameter( pcCommandString, 6, &xParameter6StringLength );
 
-	if( NULL == pcParameter1 && NULL == pcParameter2 )
+	if( NULL == pcParameter1 || NULL == pcParameter2 )
 		return 0;
 
 	pcParameter1[ xParameter1StringLength ] = 0x00;

@@ -85,7 +85,8 @@ static portBASE_TYPE prvGpioIntrTestCmd( char *pcWriteBuffer,
 	pcParameter2 = ( char * )FreeRTOS_CLIGetParameter( pcCommandString, 2, &xParameter2StringLength );
 	pcParameter3 = ( char * )FreeRTOS_CLIGetParameter( pcCommandString, 3, &xParameter3StringLength );
 	if( NULL == pcParameter1 ||
-		NULL == pcParameter2 )
+		NULL == pcParameter2 ||
+		NULL == pcParameter3 )
 	{
 		return 0;
 	}

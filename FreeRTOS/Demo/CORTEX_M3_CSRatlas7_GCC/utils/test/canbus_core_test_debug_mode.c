@@ -50,11 +50,11 @@ static xTaskHandle s_xCan1ReceiveTask = NULL;
 void vCanbusDebugModeTestStart( void )
 {
 	if( !s_xCan0ReceiveTask )
-		xTaskCreate( vCanbusReceiveFunction, 	0, configMINIMAL_STACK_SIZE,
+		xTaskCreate( vCanbusReceiveFunction, "CRF0", configMINIMAL_STACK_SIZE,
 			( void* )CAN_PORT0, tskIDLE_PRIORITY + 1 , &s_xCan0ReceiveTask );
 
 	if( !s_xCan1ReceiveTask )
-		xTaskCreate( vCanbusReceiveFunction, 	0, configMINIMAL_STACK_SIZE,
+		xTaskCreate( vCanbusReceiveFunction, "CRF1", configMINIMAL_STACK_SIZE,
 			( void* )CAN_PORT1, tskIDLE_PRIORITY + 1 , &s_xCan1ReceiveTask );
 }
 

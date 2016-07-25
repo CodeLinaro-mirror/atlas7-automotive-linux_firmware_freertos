@@ -184,10 +184,10 @@ static int __virtio_can_recv_single(struct virtio_can *vcan,
 
 	if (cf_msg->can_id & BIT(CAN_IDE_FLAG_BIT)) {
 		Msg.ide = true;
-		Msg.id &= 0x1FFFFFFF;
+		Msg.id = cf_msg->can_id & 0x1FFFFFFF;
 	} else {
 		Msg.ide = false;
-		Msg.id &= 0x7FF;
+		Msg.id = cf_msg->can_id & 0x7FF;
 	}
 
 	if (cf_msg->can_id & BIT(CAN_RTR_FLAG_BIT))

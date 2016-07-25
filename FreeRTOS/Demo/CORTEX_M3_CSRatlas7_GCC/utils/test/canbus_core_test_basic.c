@@ -155,7 +155,7 @@ static void prvCanbusBasicTest(void * pvParameters)
 void vCanbusCoreTestBasicStart( void )
 {
 	if( !s_xCanSWBasicTestTask )
-		xTaskCreate( prvCanbusBasicTest, 0, 512,
+		xTaskCreate( prvCanbusBasicTest, "CBT", 512,
 			"can_basic", tskIDLE_PRIORITY + 1, &s_xCanSWBasicTestTask );
 }
 

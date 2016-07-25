@@ -144,7 +144,7 @@ static portBASE_TYPE prvQspiXipTestCommand( char *pcWriteBuffer,
 		test_mode = 1;
 	vGpioSetDirectionOutput(eGpioRtcm, GPIO_RTC_0, 0);
 	//DebugMsg("GPIO_RTC_0 value:%d\r\n", uxGpioGetValue(eGpioRtcm, GPIO_RTC_0));
-	xTaskCreate( vQspiXipTestStart, 0, configMINIMAL_STACK_SIZE + 128,
+	xTaskCreate( vQspiXipTestStart, "QXTS", configMINIMAL_STACK_SIZE + 128,
 		(void *)(&xip_strc_var), tskIDLE_PRIORITY + 1 , NULL );
 	return 0;
 }
