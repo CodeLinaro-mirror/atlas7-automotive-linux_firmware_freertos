@@ -206,6 +206,14 @@ void vApplicationMallocFailedHook( void )
 	for( ;; );
 }
 
+const unsigned long __stack_chk_guard = 0x000a0dff;
+
+void __stack_chk_fail(void)
+{
+	DebugMsg("stack check fail\r\n");
+	while(1);
+}
+
 /*-----------------------------------------------------------*/
 extern unsigned int Vectors;
 /*-----------------------------------------------------------*/

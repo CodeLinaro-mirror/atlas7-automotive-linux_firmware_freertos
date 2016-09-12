@@ -99,6 +99,7 @@ CFLAGS=-mthumb ${BOARD_FLAGS} ${PXP_FLAGS} ${PIC_FLAGS} \
        -Wall           \
        -D __NO_STRING_INLINES
 
+CFLAGS += -fstack-protector-strong
 #
 # The command for calling the library archiver.
 #
