@@ -40,6 +40,10 @@
 #define A7DA_CPURTCIOBG_ADDR	(_IOBG_REG_BASE + 0x0008)
 #define A7DA_CPURTCIOBG_DATA	(_IOBG_REG_BASE + 0x000C)
 
+uint32_t uxIoBridgeLock( void );
+void vIoBridgeUnlock( uint32_t imask );
+uint32_t uxIoBridgeReadUnsafe( uint32_t uxOffset );
+void vIoBridgeWriteUnsafe( uint32_t uxAdrs, uint32_t uxVal );
 uint32_t uxIoBridgeRead( uint32_t uxOffset );
 void vIoBridgeWrite( uint32_t uxAdrs, uint32_t uxVal );
 

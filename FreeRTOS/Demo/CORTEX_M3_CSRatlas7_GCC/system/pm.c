@@ -186,56 +186,66 @@ uint32_t __on_retain uxPmCheckWakeupSource( void )
 
 void __on_retain vPmResetModule( uint32_t uxVal )
 {
-	vIoBridgeWrite( A7DA_PWRC_RTC_SW_RSTC_CLR, uxVal );
-	vIoBridgeWrite( A7DA_PWRC_RTC_SW_RSTC_SET, uxVal );
+	uint32_t imask = uxIoBridgeLock();
+	vIoBridgeWriteUnsafe( A7DA_PWRC_RTC_SW_RSTC_CLR, uxVal );
+	vIoBridgeWriteUnsafe( A7DA_PWRC_RTC_SW_RSTC_SET, uxVal );
+	vIoBridgeUnlock(imask);
 }
 
 void __on_retain vPmClearWakeupSource( uint32_t uxVal )
 {
-	uint32_t uxReg = uxIoBridgeRead( A7DA_PWRC_PON_STATUS );
+	uint32_t imask = uxIoBridgeLock();
+	uint32_t uxReg = uxIoBridgeReadUnsafe( A7DA_PWRC_PON_STATUS );
 	uxReg &= ~uxVal;
-	vIoBridgeWrite( A7DA_PWRC_PON_STATUS, uxReg );
+	vIoBridgeWriteUnsafe( A7DA_PWRC_PON_STATUS, uxReg );
+	vIoBridgeUnlock(imask);
 }
 
 void __on_retain vNocClkReconnect( void )
 {
-	vIoBridgeWrite( A7DA_PWRC_RTC_NOC_PWRCTL_CLR, PWRC_NOC_REGI_IDLE_REQ );
+	uint32_t imask = uxIoBridgeLock();
+	vIoBridgeWriteUnsafe( A7DA_PWRC_RTC_NOC_PWRCTL_CLR, PWRC_NOC_REGI_IDLE_REQ );
 
-	while ( ( uxIoBridgeRead( A7DA_PWRC_RTC_NOC_PWRCTL_CLR ) & PWRC_NOC_REGI_IDLE ) != 0 );
+	while ( ( uxIoBridgeReadUnsafe( A7DA_PWRC_RTC_NOC_PWRCTL_CLR ) & PWRC_NOC_REGI_IDLE ) != 0 );
 
-	vIoBridgeWrite( A7DA_PWRC_RTC_NOC_PWRCTL_CLR, PWRC_NOC_REGT_IDLE_REQ );
+	vIoBridgeWriteUnsafe( A7DA_PWRC_RTC_NOC_PWRCTL_CLR, PWRC_NOC_REGT_IDLE_REQ );
 
-	while ( ( uxIoBridgeRead( A7DA_PWRC_RTC_NOC_PWRCTL_CLR) & PWRC_NOC_REGT_IDLE ) != 0 );
+	while ( ( uxIoBridgeReadUnsafe( A7DA_PWRC_RTC_NOC_PWRCTL_CLR) & PWRC_NOC_REGT_IDLE ) != 0 );
 
-	vIoBridgeWrite( A7DA_PWRC_RTC_NOC_PWRCTL_CLR, PWRC_NOC_DRAMT_IDLE_REQ );
+	vIoBridgeWriteUnsafe( A7DA_PWRC_RTC_NOC_PWRCTL_CLR, PWRC_NOC_DRAMT_IDLE_REQ );
 
-	while ( ( uxIoBridgeRead(A7DA_PWRC_RTC_NOC_PWRCTL_CLR) & PWRC_NOC_DRAMT_IDLE ) != 0 );
+	while ( ( uxIoBridgeReadUnsafe(A7DA_PWRC_RTC_NOC_PWRCTL_CLR) & PWRC_NOC_DRAMT_IDLE ) != 0 );
+	vIoBridgeUnlock(imask);
 }
 
 /* reconnect RTCM's NOC, don't wait for the idle signals to clear. */
 void __on_retain vNocClkReconnectAndNoWait( void )
 {
-	vIoBridgeWrite( A7DA_PWRC_RTC_NOC_PWRCTL_CLR, PWRC_NOC_REGI_IDLE_REQ );
+	uint32_t imask = uxIoBridgeLock();
+	vIoBridgeWriteUnsafe( A7DA_PWRC_RTC_NOC_PWRCTL_CLR, PWRC_NOC_REGI_IDLE_REQ );
 
-	vIoBridgeWrite( A7DA_PWRC_RTC_NOC_PWRCTL_CLR, PWRC_NOC_REGT_IDLE_REQ );
+	vIoBridgeWriteUnsafe( A7DA_PWRC_RTC_NOC_PWRCTL_CLR, PWRC_NOC_REGT_IDLE_REQ );
 
-	vIoBridgeWrite( A7DA_PWRC_RTC_NOC_PWRCTL_CLR, PWRC_NOC_DRAMT_IDLE_REQ );
+	vIoBridgeWriteUnsafe( A7DA_PWRC_RTC_NOC_PWRCTL_CLR, PWRC_NOC_DRAMT_IDLE_REQ );
+	vIoBridgeUnlock(imask);
 }
 
 /* disconnect RTCM's NOC */
 void __on_retain vNocClkDisconnect( void )
 {
-	vIoBridgeWrite( A7DA_PWRC_RTC_NOC_PWRCTL_SET, PWRC_NOC_REGI_IDLE_REQ );
+	uint32_t imask = uxIoBridgeLock();
+	vIoBridgeWriteUnsafe( A7DA_PWRC_RTC_NOC_PWRCTL_SET, PWRC_NOC_REGI_IDLE_REQ );
 
-	while ( !( ( uxIoBridgeRead( A7DA_PWRC_RTC_NOC_PWRCTL_SET ) ) & PWRC_NOC_REGI_IDLE ) );
+	while ( !( ( uxIoBridgeReadUnsafe( A7DA_PWRC_RTC_NOC_PWRCTL_SET ) ) & PWRC_NOC_REGI_IDLE ) );
 
-	vIoBridgeWrite( A7DA_PWRC_RTC_NOC_PWRCTL_SET, PWRC_NOC_REGT_IDLE_REQ );
+	vIoBridgeWriteUnsafe( A7DA_PWRC_RTC_NOC_PWRCTL_SET, PWRC_NOC_REGT_IDLE_REQ );
 
-	while ( !( uxIoBridgeRead( A7DA_PWRC_RTC_NOC_PWRCTL_SET) & PWRC_NOC_REGT_IDLE ) );
+	while ( !( uxIoBridgeReadUnsafe( A7DA_PWRC_RTC_NOC_PWRCTL_SET) & PWRC_NOC_REGT_IDLE ) );
 
-	vIoBridgeWrite( A7DA_PWRC_RTC_NOC_PWRCTL_SET, PWRC_NOC_DRAMT_IDLE_REQ );
+	vIoBridgeWriteUnsafe( A7DA_PWRC_RTC_NOC_PWRCTL_SET, PWRC_NOC_DRAMT_IDLE_REQ );
 
-	while ( !( uxIoBridgeRead( A7DA_PWRC_RTC_NOC_PWRCTL_SET) & PWRC_NOC_DRAMT_IDLE ) );
+	while ( !( uxIoBridgeReadUnsafe( A7DA_PWRC_RTC_NOC_PWRCTL_SET) & PWRC_NOC_DRAMT_IDLE ) );
+	vIoBridgeUnlock(imask);
 }
 
 void vPmEnableCanWakeup( uint32_t uxType )
@@ -281,12 +291,14 @@ void __on_retain vM3WakeupA7( void )
 {
 	uint32_t uxReg;
 
-	uxReg = uxIoBridgeRead( A7DA_PWRC_FSM_M3_CTRL );
+	uint32_t imask = uxIoBridgeLock();
+	uxReg = uxIoBridgeReadUnsafe( A7DA_PWRC_FSM_M3_CTRL );
 
 	uxReg &= ~BIT30;	/* clear M3 power off bit */
 	uxReg |= BIT31;		/* set wakeup bit */
 
-	vIoBridgeWrite( A7DA_PWRC_FSM_M3_CTRL, uxReg );
+	vIoBridgeWriteUnsafe( A7DA_PWRC_FSM_M3_CTRL, uxReg );
+	vIoBridgeUnlock(imask);
 }
 
 /* SW_M3_POWER_OFF */
@@ -372,8 +384,10 @@ static void __on_retain prvStartPsavingAndHibernation(void)
 /* power-off with retention */
 static void __on_retain prvStartPsavingAndDeepSleep(void)
 {
-	vIoBridgeWrite( A7DA_PWRC_PDN_CTRL_SET, BIT1 );
-	vIoBridgeWrite( A7DA_PWRC_PDN_CTRL_SET, BIT0 );
+	uint32_t imask = uxIoBridgeLock();
+	vIoBridgeWriteUnsafe( A7DA_PWRC_PDN_CTRL_SET, BIT1 );
+	vIoBridgeWriteUnsafe( A7DA_PWRC_PDN_CTRL_SET, BIT0 );
+	vIoBridgeUnlock(imask);
 }
 
 uint32_t uxGetPmLevel(void)
@@ -509,6 +523,7 @@ void __on_retain vGotoPowerResetA7( void )
 void __on_retain vGotoPowerResetA7( void )
 {
 	int i;
+	uint32_t imask;
 
 #ifndef __ATLAS7_STEP_B__
 
@@ -555,20 +570,24 @@ void __on_retain vGotoPowerResetA7( void )
 
 	SirfDrive3_DeInit();
 
-	vIoBridgeWrite(0x3038, 0x49);
+	/* enter iobridge protect section */
+	imask = uxIoBridgeLock();
+	vIoBridgeWriteUnsafe(0x3038, 0x49);
 
 	/* wait for ack */
-	while (( uxIoBridgeRead(0x3038) & 0x1ff) != 0x1ff);
+	while (( uxIoBridgeReadUnsafe(0x3038) & 0x1ff) != 0x1ff);
 
 	/* Start reset */
-	vIoBridgeWrite(0x3070, 0x2);
+	vIoBridgeWriteUnsafe(0x3070, 0x2);
 
 	for(i = 0; i < 1000; i++)
 	;
-	vIoBridgeWrite(0x303c, 0x49);
+	vIoBridgeWriteUnsafe(0x303c, 0x49);
 
 	/* End reset */
-	vIoBridgeWrite(0x306c, 0x2);
+	vIoBridgeWriteUnsafe(0x306c, 0x2);
+	vIoBridgeUnlock(imask);
+
 	vUsWait(1000); /* Wait for 1ms for A7 is ready*/
 	clkc_check_a7_ready_flags();
 	/*
