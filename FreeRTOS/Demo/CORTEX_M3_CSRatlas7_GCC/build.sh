@@ -166,7 +166,7 @@ else
 fi
 
 cd bootloader
-make all BOARD_VER=atlas7b ROMAPI_VER=atlas7b2 DEBUG=no
+make all BOARD_VER=atlas7b ROMAPI_VER=atlas7b3 DEBUG=no
 
 cd ../recover
 make all BOARD_VER=atlas7b DEBUG=yes
