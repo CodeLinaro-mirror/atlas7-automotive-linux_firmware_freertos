@@ -756,7 +756,13 @@ INT32 xCanSend( UINT8 ucPort, PCAN_MSGOBJECT pxMsg, UINT8 ucN, UINT32 uxBsst ) /
 			return cRetv;
 	}
 
-
+	#ifdef CONFIG_ENABLE_CANBUS_DEMO
+	if( pxCanHandle->xVirtCanQueue != NULL )
+	{
+		if( errQUEUE_FULL == xQueueSend( pxCanHandle->xVirtCanQueue, pxMsg, 0 ) )
+			DebugZone( cCanZoneQueueFullError, "ERR: CAN(%d) queue is full for dump!\r\n", ucPort );
+	}
+	#endif
 
 	return  cRetv;
 }
