@@ -47,6 +47,7 @@
 #include "canbus.h"
 #include "system/audio/audio.h"
 #include "system/audio/kalimba_ipc.h"
+#include "system/audio/kcm/kcm.h"
 #include "gpt.h"
 #include "sirfdrive3.h"
 
@@ -356,6 +357,8 @@ static void prvStartupTask(void *pvParameters)
 #endif
 	DebugMsg(" BUILD @ %s %s, start cost %dus(%dus)\r\n",__DATE__,__TIME__,uxStartupTime,MEM(PM_BOOT_TIME_MEM));
 	kalimba_ipc_init();
+
+	kcm_init();
 
 	vTaskDelete(NULL); /* end of startup, job is done */
 }

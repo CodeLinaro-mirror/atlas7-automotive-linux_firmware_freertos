@@ -33,6 +33,8 @@
 #ifndef __ERRNO_H__
 #define __ERRNO_H__
 
+#include "ctypes.h"
+
 #define  EPERM		1  /* Operation not permitted */
 #define  ENOENT		2  /* No such file or directory */
 #define  ESRCH		3  /* No such process */
@@ -72,5 +74,25 @@
 #define  ENOLCK		37  /* No record locks available */
 #define  ENOSYS		38  /* Function not implemented */
 #define  ENOTEMPTY  	39  /* Directory not empty */
+
+#define MAX_ERRNO	4095
+
+#define IS_ERR_VALUE(x) ((x) >= (unsigned long)-MAX_ERRNO)
+
+static inline void * ERR_PTR(long error)
+{
+	return (void *) error;
+}
+
+static inline long PTR_ERR(const void *ptr)
+{
+	return (long) ptr;
+}
+
+static inline bool IS_ERR(const void *ptr)
+{
+	return IS_ERR_VALUE((unsigned long)ptr);
+}
+
 
 #endif /* __ERRNO_H__ */

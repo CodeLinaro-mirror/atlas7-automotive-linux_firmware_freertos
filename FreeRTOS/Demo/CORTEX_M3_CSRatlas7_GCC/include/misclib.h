@@ -55,6 +55,9 @@ int snprintf( char *buf, unsigned int count, const char *format, ... );
 int my_rand(void);
 #define rand32() ((unsigned int) my_rand() | ( (unsigned int) my_rand() << 16))
 #define rand_ul() rand32()
+int strcasecmp (const char *s1, const char *s2);
+int strncasecmp (const char *s1, const char *s2, int n);
+char *strsep(char **s, const char *ct);
 
 
 #endif /* __MISC_LIB_H__ */

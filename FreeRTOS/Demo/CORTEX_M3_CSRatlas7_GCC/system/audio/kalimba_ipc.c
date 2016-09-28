@@ -144,7 +144,7 @@
 				xSemaphoreTake(kalimba_ipc.ipc_comm_mutex, portMAX_DELAY);
 			}
 			if (i == 10) {
-				DebugMsg("Ack from DSP timeout: Maybe Kalimba is down\n");
+				DebugMsg("Ack from DSP timeout: Maybe Kalimba is down\r\n");
 				ret = -EKASCRASH;
 				goto out;
 			}
@@ -160,8 +160,8 @@
  	 * then cause the system oops.
  	 */
  	if ((resp_id != (msg_id | 0x1000)) || status != 0) {
- 		DebugMsg("kas response: %d\n", status);
- 		DebugMsg("msg id: 0x%04x, resp id: 0x%04x, status: 0x%04x\n",
+ 		DebugMsg("kas response: %d\r\n", status);
+ 		DebugMsg("msg id: 0x%04x, resp id: 0x%04x, status: 0x%04x\r\n",
  			msg_id, resp_id, status);
  		return -EKASMSGRSP;
  	}
@@ -215,7 +215,7 @@
  		if (xEventGroupWaitBits(kalimba_ipc.event_ipc_msg, MSG_IPC_RSP, pdTRUE,
  				pdTRUE, IPC_COMM_TIMEOUT) == 0) {
  				xEventGroupClearBits(kalimba_ipc.event_ipc_msg, MSG_IPC_RSP);
- 				DebugMsg("RSP from DSP timeout: Maybe Kalimba is down\n");
+ 				DebugMsg("RSP from DSP timeout: Maybe Kalimba is down\r\n");
  				ret = -EKASCRASH;
  				goto out;
  		}

@@ -678,6 +678,41 @@ int kalimba_start_operator(u16 operators_id, u16 *resp)
 	return ret;
 }
 
+int kalimba_start_operator_kcm(u16 *operators_id, u16 operator_count, u16 *resp)
+{
+	int msg_size = 2 + operator_count;
+	u16 *msg;
+	int i, ret;
+
+	if (operator_count < 1) {
+		DebugMsg("%s: The operator numbers must great than zero: %d\r\n",
+			__func__, operator_count);
+		return -EINVAL;
+	}
+
+	msg = (u16 *)pvPortMalloc(msg_size*sizeof(u16));
+	if (msg == NULL)
+		return -ENOMEM;
+
+	msg[0] = START_OPERATOR_REQ;
+	msg[1] = operator_count;
+	for (i = 0; i < msg[1]; i++)
+		msg[2 + i] = operators_id[i];
+
+	ret = ipc_send_msg(msg, msg_size, MSG_NEED_ACK | MSG_NEED_RSP, resp);
+	vPortFree(msg);
+	msg = NULL;
+
+	if (resp[3] != operator_count || ret < 0) {
+		DebugMsg("Operator start failed: %d %d\r\n",
+				operator_count, resp[3]);
+		DebugMsg("First failure reason: %x\r\n", resp[4]);
+		return -EINVAL;
+	}
+
+	return ret;
+}
+
 void kalimba_dram_allocation_rsp_send(u32 addr)
 {
 	u16 msg[5] = {DRAM_ALLOCATION_RSP, 3, 0, (u16)(addr & 0xffff), (u16)(addr >> 16)};
@@ -718,11 +753,45 @@ int kalimba_stop_operator(u16 operators_id, u16 *resp)
 	ret = ipc_send_msg(msg, 3, MSG_NEED_ACK | MSG_NEED_RSP, resp);
 
 	if (resp[3] != 1) {
-		DebugMsg("Operator start failed: 0x%x\n", resp[3]);
-		DebugMsg("First failure reason: 0x%x\n", resp[4]);
+		DebugMsg("Operator start failed: 0x%x\r\n", resp[3]);
+		DebugMsg("First failure reason: 0x%x\r\n", resp[4]);
 		return ret;
 	}
 
+	return ret;
+}
+
+int kalimba_stop_operator_kcm(u16 *operators_id, u16 operator_count, u16 *resp)
+{
+	int msg_size = 2 + operator_count;
+	u16 *msg;
+	int i, ret;
+
+	if (operator_count < 1) {
+		DebugMsg("%s: The operator numbers must great than zero: %d\r\n",
+			__func__, operator_count);
+		return -EINVAL;
+	}
+
+	msg = (u16 *)pvPortMalloc(msg_size*sizeof(u16));
+	if (msg == NULL)
+		return -ENOMEM;
+
+	msg[0] = STOP_OPERATOR_REQ;
+	msg[1] = operator_count;
+	for (i = 0; i < msg[1]; i++)
+		msg[2 + i] = operators_id[i];
+
+	ret = ipc_send_msg(msg, msg_size, MSG_NEED_ACK | MSG_NEED_RSP, resp);
+	vPortFree(msg);
+	msg = NULL;
+
+	if (resp[3] != operator_count || ret < 0) {
+		DEBUG_MSG("Operator stop failed: %d %d\r\n",
+				operator_count, resp[3]);
+		DEBUG_MSG("First failure reason: %x\r\n", resp[4]);
+		return -EINVAL;
+	}
 	return ret;
 }
 
@@ -736,6 +805,27 @@ int kalimba_disconnect_endpoint(u16 connect_id, u16 *resp)
 	msg[2] = connect_id;
 
 	ret = ipc_send_msg(msg, 3, MSG_NEED_ACK | MSG_NEED_RSP, resp);
+
+	return ret;
+}
+
+int kalimba_disconnect_endpoints_kcm(u16 connect_count, u16 *connect_id, u16 *resp)
+{
+	u16 *msg;
+	int ret;
+
+	msg = (u16 *)pvPortMalloc(4 + connect_count * 2);
+	if (msg == NULL)
+		return -ENOMEM;
+
+	msg[0] = DISCONNECT_REQ;
+	msg[1] = connect_count;
+	memcpy(&msg[2], connect_id, connect_count * 2);
+
+	ret = ipc_send_msg(msg, 2 + connect_count,
+			MSG_NEED_ACK | MSG_NEED_RSP, resp);
+	vPortFree(msg);
+	msg = NULL;
 
 	return ret;
 }
@@ -768,6 +858,49 @@ int kalimba_close_sink(u16 endpoint_id, u16 *resp)
 	return ret;
 }
 
+int kalimba_close_source_kcm(u16 endpoint_count, u16 *endpoint_id, u16 *resp)
+{
+	u16 *msg;
+	int ret;
+
+	msg = (u16 *)pvPortMalloc(4 + endpoint_count * 2);
+	if (msg == NULL)
+		return -ENOMEM;
+
+	msg[0] = CLOSE_SOURCE_REQ;
+	msg[1] = endpoint_count;
+	memcpy(&msg[2], endpoint_id, endpoint_count * 2);
+
+	ret = ipc_send_msg(msg, 2 + endpoint_count, MSG_NEED_ACK | MSG_NEED_RSP,
+		resp);
+	vPortFree(msg);
+	msg = NULL;
+
+	return ret;
+}
+
+int kalimba_close_sink_kcm(u16 endpoint_count, u16 *endpoint_id, u16 *resp)
+{
+	u16 *msg;
+	int ret;
+
+	msg = (u16 *)pvPortMalloc(4 + endpoint_count * 2);
+	if (msg == NULL)
+		return -ENOMEM;
+
+	msg[0] = CLOSE_SINK_REQ;
+	msg[1] = endpoint_count;
+	memcpy(&msg[2], endpoint_id, endpoint_count * 2);
+
+	ret = ipc_send_msg(msg, 2 + endpoint_count,
+			MSG_NEED_ACK | MSG_NEED_RSP,
+			resp);
+	vPortFree(msg);
+	msg = NULL;
+
+	return ret;
+}
+
 int kalimba_destroy_operator(u16 operators_id, u16 *resp)
 {
 	u16 msg[3];
@@ -779,6 +912,41 @@ int kalimba_destroy_operator(u16 operators_id, u16 *resp)
 
 	ret = ipc_send_msg(msg, 3, MSG_NEED_ACK | MSG_NEED_RSP, resp);
 	return ret;
+}
+
+int kalimba_destroy_operator_kcm(u16 *operators_id, u16 operator_count, u16 *resp)
+{
+	int msg_size = 2 + operator_count;
+	u16 *msg;
+	int i;
+	int ret;
+
+	if (operator_count < 1) {
+		DEBUG_MSG("%s: The operator numbers must great than zero: %d\n",
+			__func__, operator_count);
+		return -EINVAL;
+	}
+
+	msg = (u16 *)pvPortMalloc(msg_size);
+	if (msg == NULL)
+		return -ENOMEM;
+
+	msg[0] = DESTROY_OPERATOR_REQ;
+	msg[1] = operator_count;
+	for (i = 0; i < operator_count; i++)
+		msg[2 + i] = operators_id[i];
+
+	ret = ipc_send_msg(msg, msg_size,
+			MSG_NEED_ACK | MSG_NEED_RSP, resp);
+	vPortFree(msg);
+
+	if (resp[3] != operator_count || ret < 0) {
+		DEBUG_MSG("Operator destroy failed: %d %d\n", operator_count,
+			resp[3]);
+		DEBUG_MSG("First failure reason: %x\n", resp[4]);
+		return -EINVAL;
+	}
+	return 0;
 }
 
 int kalimba_data_produced(u16 endpoint_id)
@@ -801,4 +969,40 @@ void kalimba_set_ps_region_addr(u32 addr)
 
 	SOC_REG(A7DA_KAS_CPU_KEYHOLE_DATA) = (addr >> 24);
 	SOC_REG(A7DA_KAS_CPU_KEYHOLE_DATA) = (addr & 0xffffff);
+}
+
+int kalimba_operator_message(u16 operator_id, u16 msg_id, int message_data_len,
+	u16 *msg_data, u16 **res_msg_data, u16 *rsp_msg_len, u16 *resp)
+{
+	int msg_size = 2 + 2 + message_data_len;
+	u16 *msg;
+	int i;
+	int ret;
+
+	msg = (u16 *)pvPortMalloc(msg_size*sizeof(u16));
+	if (msg == NULL)
+		return -ENOMEM;
+
+	msg[0] = OPERATOR_MESSAGE_REQ;
+	msg[1] = 2 + message_data_len;
+	msg[2] = operator_id;
+	msg[3] = msg_id;
+
+	for (i = 0; i < message_data_len; i++)
+		msg[4 + i] = msg_data[i];
+
+	ret = ipc_send_msg(msg, msg_size,
+			MSG_NEED_ACK | MSG_NEED_RSP, resp);
+	vPortFree(msg);
+
+	if (res_msg_data != NULL && ret == 0) {
+		*rsp_msg_len = resp[1] - 3;
+		*res_msg_data = (u16 *)pvPortMalloc(*rsp_msg_len*sizeof(u16));
+		if (res_msg_data == NULL)
+				return -ENOMEM;
+		for (i = 0; i < *rsp_msg_len; i++)
+			*res_msg_data[i] = resp[5 + i];
+	}
+
+	return ret;
 }

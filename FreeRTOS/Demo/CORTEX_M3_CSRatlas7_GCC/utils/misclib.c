@@ -357,3 +357,74 @@ int my_rand(void)
 {
 	return my_do_rand(&next);
 }
+
+int strcasecmp(const char *s1, const char *s2)
+{
+    char    c1, c2;
+    int     result = 0;
+
+    while (result == 0)
+    {
+        c1 = *s1++;
+        c2 = *s2++;
+        if ((c1 >= 'a') && (c1 <= 'z'))
+            c1 = (char)(c1 - ' ');
+        if ((c2 >= 'a') && (c2 <= 'z'))
+            c2 = (char)(c2 - ' ');
+        if ((result = (c1 - c2)) != 0)
+            break;
+        if ((c1 == 0) || (c2 == 0))
+            break;
+    }
+    return result;
+}
+
+int strncasecmp(const char *s1, const char *s2, int n)
+{
+    char    c1, c2;
+    int     k = 0;
+    int     result = 0;
+
+    while ( k++ < n )
+    {
+        c1 = *s1++;
+        c2 = *s2++;
+        if ((c1 >= 'a') && (c1 <= 'z'))
+            c1 = (char)(c1 - ' ');
+        if ((c2 >= 'a') && (c2 <= 'z'))
+            c2 = (char)(c2 - ' ');
+        if ((result = (c1 - c2)) != 0)
+            break;
+        if ((c1 == 0) || (c2 == 0))
+            break;
+    }
+    return result;
+}
+
+static char *strpbrk(const char *cs, const char *ct)
+{
+	const char *sc1, *sc2;
+
+	for (sc1 = cs; *sc1 != '\0'; ++sc1) {
+		for (sc2 = ct; *sc2 != '\0'; ++sc2) {
+			if (*sc1 == *sc2)
+				return (char *)sc1;
+		}
+	}
+	return 0;
+}
+
+char *strsep(char **s, const char *ct)
+{
+	char *sbegin = *s;
+	char *end;
+
+	if (sbegin == (void *)0)
+		return (void *)0;
+
+	end = strpbrk(sbegin, ct);
+	if (end)
+		*end++ = '\0';
+	*s = end;
+	return sbegin;
+}

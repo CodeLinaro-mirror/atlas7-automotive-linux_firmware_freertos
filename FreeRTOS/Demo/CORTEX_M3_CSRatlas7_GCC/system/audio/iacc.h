@@ -41,5 +41,7 @@ void iacc_tx_enable(int format, int channels);
 void iacc_rx_enable(int format, int channels);
 void iacc_tx_disable(void);
 void iacc_rx_disable(void);
+void iacc_start(int playback, int channels);
+void iacc_stop(int playback);
 
 #endif /* IACC_H_ */

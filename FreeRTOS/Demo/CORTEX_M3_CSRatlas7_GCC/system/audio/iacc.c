@@ -143,6 +143,25 @@ void atlas7_rx_disable(void)
 		REG_UPDATE_BITS(A7DA_IACC_INTCODECCTL_TX_RX_EN, ADC_EN << i, 0);
 }
 
+/* TODO: Remove this function after Kalimba takes over the job */
+void iacc_start(int playback, int channels)
+{
+	if (playback)
+		iacc_tx_enable(FORMAT_16BIT, channels);
+	else
+		iacc_rx_enable(FORMAT_16BIT, channels);
+}
+
+/* TODO: Remove this function after Kalimba takes over the job */
+void iacc_stop(int playback)
+{
+	if (playback)
+		iacc_tx_disable();
+	else
+		atlas7_rx_disable();
+}
+
+
 #ifdef IACC_TEST
 static void set_dmac_owner(int ch)
 {

@@ -58,6 +58,10 @@ include build/rpmsg.mk
 #config file for audio
 include build/audio.mk
 
+#config file for kcm
+include build/audio-kcm.mk
+include build/audio-kcm-op.mk
+
 # config file for utils
 include build/utils.mk
 

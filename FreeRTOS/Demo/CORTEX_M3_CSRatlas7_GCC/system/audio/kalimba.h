@@ -119,8 +119,11 @@ void kalimba_init(void);
 #define CAPABILITY_ID_RESAMPLER			0x0009
 #define CAPABILITY_ID_MIXER			0x000A
 #define CAPABILITY_ID_SPLITTER			0x0013
+#define CAPABILITY_ID_CVC_RCV_NB		0x001D
 #define CAPABILITY_ID_CVC_RCV_WB		0x001F
+#define CAPABILITY_ID_CVCHF1MIC_SEND_NB		0x001C
 #define CAPABILITY_ID_CVCHF1MIC_SEND_WB		0x001E
+#define CAPABILITY_ID_CVCHF2MIC_SEND_NB		0x0020
 #define CAPABILITY_ID_CVCHF2MIC_SEND_WB		0x0021
 #define CAPABILITY_ID_CVC_RCV_UWB		0x0053
 #define CAPABILITY_ID_CVCHF1MIC_SEND_UWB	0x0056
@@ -133,6 +136,10 @@ void kalimba_init(void);
 #define CAPABILITY_ID_PEQ			0x0049
 #define CAPABILITY_ID_DBE_FULLBAND_IN_OUT	0x0090
 #define CAPABILITY_ID_DBE_FULLBAND_IN		0x0091
+
+#define CAPABILITY_ID_CVC_RCV_DUMMY CAPABILITY_ID_CVC_RCV_WB
+#define CAPABILITY_ID_CVCHF_SEND_DUMMY CAPABILITY_ID_CVCHF1MIC_SEND_WB
+#define CAPABILITY_ID_AEC_REF_DUMMY CAPABILITY_ID_AEC_REF_1MIC
 
 #define AEC_REF_SET_SAMPLE_RATES		0x00FE
 #define OPERATOR_MSG_SET_UCID			0x2007
@@ -357,14 +364,22 @@ int kalimba_config_endpoint(u16 endpoint_id, u16 config_key,
 int kalimba_connect_endpoints(u16 source_endpoint_id, u16 sink_endpoint_id,
 		u16 *connect_id, u16 *resp);
 int kalimba_start_operator(u16 operators_id, u16 *resp);
+int kalimba_stop_operator_kcm(u16 *operators_id, u16 operator_count, u16 *resp);
 int kalimba_stop_operator(u16 operators_id, u16 *resp);
+int kalimba_start_operator_kcm(u16 *operators_id, u16 operator_count, u16 *resp);
 int kalimba_disconnect_endpoint(u16 connect_id, u16 *resp);
+int kalimba_disconnect_endpoints_kcm(u16 connect_count, u16 *connect_id, u16 *resp);
 int kalimba_close_source(u16 endpoint_id, u16 *resp);
 int kalimba_close_sink(u16 endpoint_id, u16 *resp);
+int kalimba_close_source_kcm(u16 endpoint_count, u16 *endpoint_id, u16 *resp);
+int kalimba_close_sink_kcm(u16 endpoint_count, u16 *endpoint_id, u16 *resp);
 int kalimba_destroy_operator(u16 operators_id, u16 *resp);
+int kalimba_destroy_operator_kcm(u16 *operators_id, u16 operator_count, u16 *resp);
 int kalimba_data_produced(u16 endpoint_id);
 void kalimba_set_ps_region_addr(u32 addr);
 void kalimba_license_resp_send(u16 *resp, u32 resp_size);
 void kalimba_dram_allocation_rsp_send(u32 addr);
 void kalimba_dram_free_rsp_send(void);
+int kalimba_operator_message(u16 operator_id, u16 msg_id, int message_data_len,
+	u16 *msg_data, u16 **res_msg_data, u16 *rsp_msg_len, u16 *resp);
 #endif /* KALIMBA_H_ */
