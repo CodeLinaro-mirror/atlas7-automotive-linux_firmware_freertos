@@ -43,6 +43,7 @@
 #include "../audio_protocol.h"
 #include "../iacc.h"
 #include "../i2s.h"
+#include "../usp.h"
 #include "../kalimba.h"
 #include "../buffer.h"
 
@@ -173,7 +174,7 @@ u16 kasobj_find_dev_id_by_ep(u16 ep_id)
 			return fe->dev_id;
 	}
 
-	DebugMsg("%s can't find msg[2] ep_id from fe, steam id wrong \r\n", __func__);
+	kcm_debug("KCM: %s(), can't find stream by ep_id = 0x%x\r\n", __func__, ep_id);
 	return -1;
 }
 

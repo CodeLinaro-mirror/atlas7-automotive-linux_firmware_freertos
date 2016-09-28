@@ -382,8 +382,6 @@ int kcm_get_chain(struct kcm_chain *chain, const struct kasobj_param *param)
 	int ret = 0;
 	struct kcm_chain_obj *chain_obj;
 
-	DebugMsg("%s enter \r\n",__func__);
-
 	if (!chain->prepared) {
 		kcm_debug("KASCHAIN: chain '%s' unready!\r\n", chain->name);
 		return -EINVAL;
@@ -407,7 +405,6 @@ int kcm_get_chain(struct kcm_chain *chain, const struct kasobj_param *param)
 		if (ret)
 			goto out;
 	}
-	DebugMsg("%s debug watch 1\r\n",__func__);
 
 	/* Link must be last, it requires FE/HW/OP endpoints ready */
 	CIRCLEQ_FOREACH(chain_obj, &chain->lk_list, link) {
@@ -426,9 +423,8 @@ out:
 	} else {
 		kcm_debug("Chain '%s' instantiated\r\n", chain->name);
 	}
-
 	kcm_unlock();
-	DebugMsg("%s exit \r\n",__func__);
+
 	return ret;
 }
 

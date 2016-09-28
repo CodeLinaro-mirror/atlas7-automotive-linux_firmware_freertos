@@ -66,7 +66,6 @@ static int fe_init(struct kasobj *obj)
 
 static int fe_get(struct kasobj *obj, const struct kasobj_param *param)
 {
-	DebugMsg("%s enter \r\n",__func__);
 	int i, audio_format, pack_format;
 	int ret;
 	struct kasobj_fe *fe = kasobj_to_fe(obj);
@@ -90,9 +89,8 @@ static int fe_get(struct kasobj *obj, const struct kasobj_param *param)
 	fe_parse_format(param->format, param->channels,
 			&audio_format, &pack_format);
 	fe->ep_cnt = param->channels;
-
-	DebugMsg("%s fe->ep_handle = %x buff_addr = %x, channels = %d, rate = %d, buffer_bytes = %d \r\n",
-			__func__,fe->ep_handle,param->ep_handle_pa, param->channels,param->rate, param->buffer_bytes);
+	kcm_debug("FE '%s': ep_handle = %x, buff_addr = %x, channels = %d, rate = %d, buffer_bytes = %d \r\n",
+		obj->name, fe->ep_handle, param->ep_handle_pa, param->channels, param->rate, param->buffer_bytes);
 
 	if (fe->db->playback) {
 		ret = kalimba_get_source(ENDPOINT_TYPE_FILE, 0, fe->ep_cnt,
@@ -139,9 +137,8 @@ static int fe_get(struct kasobj *obj, const struct kasobj_param *param)
 				kcm_debug("FE '%s' err = %d clock error\r\n", obj->name, ret);
 		}
 	}
-
 	kcm_debug("FE '%s' created\r\n", obj->name);
-	DebugMsg("%s exit \r\n",__func__);
+
 	return 0;
 }
 

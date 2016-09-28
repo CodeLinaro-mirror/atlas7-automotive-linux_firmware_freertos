@@ -98,7 +98,7 @@ void chime_cp_audio_data()
 
 	audio_addr = (u32 *) uxGetImageAddressAndSize(IMAGE_ID_AUDIO_FILE,
 						&audio_size);
-	DebugMsg(" audio_size = %d, audio_addr = 0x%x \r\n",audio_size,audio_addr);
+	LOG("Audio: chime, audio_size = %d, audio_addr = 0x%x\r\n", audio_size, audio_addr);
 
 	/* copy first sine block, sine 100ms with fade in & fade out */
 	memcpy(raw_audio_addr,audio_addr,raw_audio_size);

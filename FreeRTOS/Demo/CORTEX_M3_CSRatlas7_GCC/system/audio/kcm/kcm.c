@@ -174,7 +174,6 @@ int kcm_reset(void)
 
 int kcm_init(void)
 {
-	DebugMsg("%s enter \r\n",__func__);
 	_mtx = xSemaphoreCreateMutex();
 
 	/*
@@ -198,7 +197,6 @@ int kcm_init(void)
 
 	/* Initialize all objects and chains */
 	_kcm_init_status = kasobj_init();
-	kcm_debug("_kcm_init_status = %d\r\n", _kcm_init_status);
-	DebugMsg("%s exit \r\n",__func__);
+	kcm_debug("KCM: kcm_init_status = %d\r\n", _kcm_init_status);
 	return _kcm_init_status;
 }

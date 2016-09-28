@@ -321,7 +321,6 @@ void i2c_init(int i2c_cell)
 
 	snprintf(task_name, 8, "i2c%d", i2c_cell);
 	NVIC_SetPriority(siic[i2c_cell].irq, API_SAFE_INTR_PRIO_0);
-	NVIC_EnableIRQ(siic[i2c_cell].irq);
 	
 	siic[i2c_cell].done = xEventGroupCreate();
 	if (siic[i2c_cell].done == NULL) {
@@ -335,6 +334,7 @@ void i2c_init(int i2c_cell)
 		return;
 	}
 
+	NVIC_EnableIRQ(siic[i2c_cell].irq);
 	ret = xTaskCreate(prvI2CTask, task_name, configMINIMAL_STACK_SIZE * 2,
 		(void *)(&siic[i2c_cell]), tskIDLE_PRIORITY + 1, &siic[i2c_cell].task);
 	

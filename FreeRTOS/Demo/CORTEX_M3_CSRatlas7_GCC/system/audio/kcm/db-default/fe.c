@@ -68,18 +68,6 @@ struct kasdb_fe __on_dram fe[] = {
 		.source_codec = __S(NULL),
 	},
 	{
-		.name = __S("Chime"),
-		.playback = 1,
-		.internal = 0,
-		.stream_name = __S(NULL),	/* "Chime Playback" */
-		.channels_min = 4,
-		.channels_max = 4,
-		.rates = KCM_RATES,
-		.formats = KCM_FORMATS,
-		.sink_codec = __S(CODEC_TYPE),
-		.source_codec = __S(NULL),
-	},
-	{
 		.name = __S("A2DP"),
 		.playback = 1,
 		.internal = 1,
@@ -209,6 +197,18 @@ struct kasdb_fe __on_dram fe[] = {
 		.stream_name = __S(NULL),	/* "USP2 Playback" */
 		.channels_min = 2,
 		.channels_max = 2,
+		.rates = KCM_RATES,
+		.formats = KCM_FORMATS,
+		.sink_codec = __S(CODEC_TYPE),
+		.source_codec = __S(NULL),
+	},
+	{
+		.name = __S("Chime"),
+		.playback = 1,
+		.internal = 0,
+		.stream_name = __S(NULL),	/* "Chime Playback" */
+		.channels_min = 4,
+		.channels_max = 4,
 		.rates = KCM_RATES,
 		.formats = KCM_FORMATS,
 		.sink_codec = __S(CODEC_TYPE),

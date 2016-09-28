@@ -142,19 +142,19 @@ void stop_stream(u32 stream, u32 channels)
 	struct stream_context_t *stream_context;
 
 	if (stream >= MAX_STREAMS) {
-		LOG("Max support streams range is from 0 to %d, the require stream is %d\n",
+		DebugMsg("Max support streams range is from 0 to %d, the require stream is %d\n",
 			MAX_STREAMS - 1, stream);
 		return;
 	}
 
 	struct kasobj_fe *obj_fe = kcm_find_fe(stream);
 	stream_context = &stream_contexts[stream];
-	DebugMsg("%s stream = %d obj_fe = 0x%x\r\n",__func__, stream,obj_fe);
+	LOG("Audio: %s(), stream_id = %d, obj_fe = 0x%x\r\n", __func__, stream, obj_fe);
 
 	struct kcm_chain *chain = kasobj_find_chain_by_fe(obj_fe, channels);
 
 	if (chain) {
-		DebugMsg("%s chain = 0x%x \r\n",__func__, chain);
+		LOG("Audio: %s(), chain = 0x%x\r\n", __func__, chain);
 		kcm_stop_chain(chain);
 		kcm_put_chain(chain);
 	}
@@ -166,10 +166,10 @@ void start_stream(u32 stream, u32 rate, u32 channels, u32 buff_addr,
 {
 	struct kasobj_fe *obj_fe = kcm_find_fe(stream);
 	struct stream_context_t *stream_context;
-	DebugMsg("%s stream = %d obj_fe = 0x%x\r\n",__func__, stream,obj_fe);
+	LOG("Audio: %s(), stream_id = %d, obj_fe = 0x%x\r\n", __func__, stream, obj_fe);
 
 	if (stream >= MAX_STREAMS) {
-		LOG("Max support streams range is from 0 to %d, the require stream is %d\n",
+		DebugMsg("Max support streams range is from 0 to %d, the require stream is %d\n",
 			MAX_STREAMS - 1, stream);
 		return;
 	}
@@ -247,7 +247,7 @@ void send_op_obj(u32 *op_name, u32 len)
 	name[len] = '\0';
 	msg[0] = MSG_OP_OBJ_RESP;
 	msg[1] = (u32)kasobj_find_obj(name, kasobj_type_op);
-	DebugMsg("Audio IPC: op-m3 %s 0x%x\r\n", name, msg[1]);
+	LOG("Audio IPC: op-m3 %s 0x%x\r\n", name, msg[1]);
 	rpmsg_send(audio_rpdev, (void *)msg, 2 * sizeof(u32));
 }
 
@@ -484,9 +484,12 @@ void audio_protocol_init(void)
 	audio_rpdev = rpmsg_create_device("rpmsg-audio",
 			__rpmsg_audio_protocol_cb,
 					0x1234, RPMSG_ADDR_ANY);
+#if 0
+	/* TODO: fix this later */
 	xTaskCreate(vkalimba_ipc_crash_check_task,
 		"kalimba_ipc_crash_check_task", configMINIMAL_STACK_SIZE * 4,
 		NULL, tskIDLE_PRIORITY + 3, &crash_check_task);
+#endif
 }
 
 static portBASE_TYPE audio_pipe_test( char *pcWriteBuffer,

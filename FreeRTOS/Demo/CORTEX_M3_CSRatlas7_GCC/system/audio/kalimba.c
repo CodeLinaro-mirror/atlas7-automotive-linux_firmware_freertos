@@ -487,15 +487,18 @@ static void firmware_download(u32 *fw_data)
 #endif
 }
 
+#define KALIMBA_INDEP_ADDR (0x05400000)
 void kalimba_load_firmware(u32 *kalimba_fw_addr)
 {
 	u32 kalimba_fw_size;
+	u32 kalimba_indep_addr = KALIMBA_INDEP_ADDR;
 
 	if (kalimba_fw_addr == NULL)
 		kalimba_fw_addr = (u32 *) uxGetImageAddressAndSize(IMAGE_ID_KALIMBA_FW,
 			&kalimba_fw_size);
-
-	firmware_download(kalimba_fw_addr);
+	vUsWait(1000000);
+	memcpy((void *)kalimba_indep_addr,(void *)kalimba_fw_addr,kalimba_fw_size);
+	firmware_download(kalimba_indep_addr);
 	firmware_run_pm(0);
 }
 
@@ -765,7 +768,7 @@ void kalimba_dram_free_rsp_send(void)
 	ipc_send_msg(msg, 3, MSG_NEED_ACK, NULL);
 }
 
-#define DSP_LICENSE_RESP_DATA_BYTES     24
+#define DSP_LICENSE_RESP_DATA_BYTES	24
 
 void kalimba_license_resp_send(u16 *resp, u32 resp_size)
 {

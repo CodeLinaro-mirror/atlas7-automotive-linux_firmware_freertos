@@ -325,7 +325,6 @@ static void prvStartupTask(void *pvParameters)
 	/* set it for lcdvip domain gpio test */
 	xGpioChipInitialize( eGpioVdifmLcdVip );
 	xUartDeviceInitialize( UART0, UART_MODE_INTR, configCLI_BAUD_RATE, configSOC_IO_CLK );
-	audio_init();
 
 #ifndef __PXP_ENABLE__
 	vCanbusInitialize( CAN_PORT1, CAN_SPEED_48M_1M );
@@ -356,8 +355,9 @@ static void prvStartupTask(void *pvParameters)
 	DebugMsg(" STEP-A, PON status = %X\r\n",uxIoBridgeRead( A7DA_PWRC_PON_STATUS ));
 #endif
 	DebugMsg(" BUILD @ %s %s, start cost %dus(%dus)\r\n",__DATE__,__TIME__,uxStartupTime,MEM(PM_BOOT_TIME_MEM));
-	kalimba_ipc_init();
 
+	audio_init();
+	kalimba_ipc_init();
 	kcm_init();
 
 	vTaskDelete(NULL); /* end of startup, job is done */

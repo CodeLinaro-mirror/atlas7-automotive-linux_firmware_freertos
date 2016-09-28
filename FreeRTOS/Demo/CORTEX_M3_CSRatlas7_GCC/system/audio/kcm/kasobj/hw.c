@@ -32,9 +32,14 @@
 
 static int hw_iacc_config(struct kasobj_hw *hw)
 {
-	/* No configuration needed for IACC digital part */
+	u32 addr;
+
+	if (hw->db->is_sink)
+		addr = hw->buff;
+	else
+		addr = hw->buff + (HW_EP_BUFF_SIZE >> 1);
 	hw->ep_handle->buff_length = hw->buff_bytes / sizeof(u32);
-	hw->ep_handle->buff_addr =  (u32) KAS_IACC_HW_EP_BUFF_START_ADDR;
+	hw->ep_handle->buff_addr = addr;
 	hw->ep_handle->read_pointer = 0;
 	hw->ep_handle->write_pointer = 0;
 	return 0;
@@ -86,9 +91,14 @@ static int hw_i2s_config(struct kasobj_hw *hw)
 	 */
 	int slave = !(hw->db->is_slave);
 	int playback = hw->db->is_sink;
+	u32 addr;
 
+	if (hw->db->is_sink)
+		addr = hw->buff;
+	else
+		addr = hw->buff + (HW_EP_BUFF_SIZE >> 1);
 	hw->ep_handle->buff_length = hw->buff_bytes / sizeof(u32);
-	hw->ep_handle->buff_addr =  (u32) KAS_I2S_HW_EP_BUFF_START_ADDR;
+	hw->ep_handle->buff_addr = addr;
 	hw->ep_handle->read_pointer = 0;
 	hw->ep_handle->write_pointer = 0;
 
@@ -130,10 +140,15 @@ static int hw_i2s_stop(struct kasobj *obj)
 /* USP implementation */
 static int hw_usp_config(struct kasobj_hw *hw)
 {
-	//sirf_usp_pcm_params(hw->param, hw->db->is_sink, hw->channels, hw->rate);
-	//sirf_usp_pcm_params(hw->param, hw->db->is_sink, hw->channels, hw->rate);
+	u32 addr;
+
+	if (hw->db->is_sink)
+		addr = hw->buff;
+	else
+		addr = hw->buff + (HW_EP_BUFF_SIZE >> 1);
+	usp_params(hw->param, hw->db->is_sink, hw->channels, hw->rate, DSP_A_MODE);
 	hw->ep_handle->buff_length = hw->buff_bytes / sizeof(u32);
-	//hw->ep_handle->buff_addr =  (u32) KAS_USP1_HW_EP_BUFF_START_ADDR;
+	hw->ep_handle->buff_addr =  addr;
 	hw->ep_handle->read_pointer = 0;
 	hw->ep_handle->write_pointer = 0;
 	return 0;
@@ -141,29 +156,31 @@ static int hw_usp_config(struct kasobj_hw *hw)
 
 static int hw_usp_start(struct kasobj *obj)
 {
-#if 0
 	struct kasobj_hw *hw = kasobj_to_hw(obj);
 
-	BUG_ON(!obj->life_cnt);
+	if (!obj->life_cnt) {
+		kcm_debug("HW '%s' error: lift_cnt is 0 \r\n", obj->name);
+		return -EINVAL;
+	}
 	if (obj->start_cnt++ == 0) {
-		sirf_usp_pcm_start(hw->param, hw->db->is_sink);
+		usp_start(hw->param, hw->db->is_sink);
 		kcm_debug("HW '%s' started\n", obj->name);
 	}
-#endif
 	return 0;
 }
 
 static int hw_usp_stop(struct kasobj *obj)
 {
-#if 0
 	struct kasobj_hw *hw = kasobj_to_hw(obj);
 
-	BUG_ON(!obj->life_cnt);
+	if (!obj->life_cnt) {
+		kcm_debug("HW '%s' error: lift_cnt is 0 \r\n", obj->name);
+		return -EINVAL;
+	}
 	if (obj->start_cnt && --obj->start_cnt == 0) {
-		sirf_usp_pcm_stop(hw->param, hw->db->is_sink);
+		usp_stop(hw->param, hw->db->is_sink);
 		kcm_debug("HW '%s' stopped\n", obj->name);
 	}
-#endif
 	return 0;
 }
 
@@ -175,19 +192,26 @@ static struct hw_name_ops {
 	int ep_type;
 	int ep_phy_dev;
 	int port;	/* Only for USP: 0~3 */
+	u32 buff_start_addr;
 } _hw_name_ops[] = {
 	{ "iacc", hw_iacc_config, hw_iacc_start, hw_iacc_stop,
-		ENDPOINT_TYPE_IACC, ENDPOINT_PHY_DEV_IACC, 0 },
+		ENDPOINT_TYPE_IACC, ENDPOINT_PHY_DEV_IACC, 0,
+		KAS_IACC_HW_EP_BUFF_START_ADDR },
 	{ "usp3", hw_usp_config, hw_usp_start, hw_usp_stop,
-		ENDPOINT_TYPE_USP, ENDPOINT_PHY_DEV_A7CA, 3 },
+		ENDPOINT_TYPE_USP, ENDPOINT_PHY_DEV_A7CA, 3,
+		KAS_USP3_HW_EP_BUFF_START_ADDR },
 	{ "usp2", hw_usp_config, hw_usp_start, hw_usp_stop,
-		ENDPOINT_TYPE_USP, ENDPOINT_PHY_DEV_PCM2, 2 },
+		ENDPOINT_TYPE_USP, ENDPOINT_PHY_DEV_PCM2, 2,
+		KAS_USP2_HW_EP_BUFF_START_ADDR },
 	{ "usp1", hw_usp_config, hw_usp_start, hw_usp_stop,
-		ENDPOINT_TYPE_USP, ENDPOINT_PHY_DEV_PCM1, 1 },
+		ENDPOINT_TYPE_USP, ENDPOINT_PHY_DEV_PCM1, 1,
+		KAS_USP1_HW_EP_BUFF_START_ADDR },
 	{ "usp0", hw_usp_config, hw_usp_start, hw_usp_stop,
-		ENDPOINT_TYPE_USP, ENDPOINT_PHY_DEV_PCM0, 0 },
+		ENDPOINT_TYPE_USP, ENDPOINT_PHY_DEV_PCM0, 0,
+		KAS_USP0_HW_EP_BUFF_START_ADDR },
 	{ "i2s", hw_i2s_config, hw_i2s_start, hw_i2s_stop,
-		ENDPOINT_TYPE_I2S, ENDPOINT_PHY_DEV_I2S1, 0 },
+		ENDPOINT_TYPE_I2S, ENDPOINT_PHY_DEV_I2S1, 0,
+		KAS_I2S_HW_EP_BUFF_START_ADDR },
 };
 
 static struct hw_name_ops *hw_find_ops(const char *name)
@@ -216,6 +240,7 @@ static int hw_init(struct kasobj *obj)
 	}
 
 	hw->param = ops->port;
+	hw->buff = ops->buff_start_addr;
 	for (i = 0; i < db->max_channels; i++)
 		hw->ep_id[i] = KCM_INVALID_EP_ID;
 

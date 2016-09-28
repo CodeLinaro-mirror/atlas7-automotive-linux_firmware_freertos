@@ -55,7 +55,7 @@ struct ep_handler {
 #define KAS_FW_MEM_SIZE					(1 * 1024 * 1024)
 #define KAS_FW_END_ADDR					(KAS_DRAM_BASE + KAS_FW_MEM_SIZE - 1)
 
-#define HW_EP_BUFF_SIZE					(1024)
+#define HW_EP_BUFF_SIZE					(2048)
 
 #define KAS_IACC_HW_EP_BUFF_START_ADDR	(KAS_FW_END_ADDR + 1)
 #define KAS_IACC_HW_EP_BUFF_END_ADDR	(KAS_IACC_HW_EP_BUFF_START_ADDR + HW_EP_BUFF_SIZE - 1)

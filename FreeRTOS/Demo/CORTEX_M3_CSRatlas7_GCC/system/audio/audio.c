@@ -49,6 +49,10 @@ void audio_init(void)
 	atlas7_codec_start(0, 1, 0x1080, 48000); /* Mono capture */
 	/* atlas7_codec_start(0, 2, 0x1850, 48000);  Stereo LineIn input */
 	iacc_setup();
-	i2s_setup(2, 48000, 0, 1);
+	/* i2s_setup(2, 48000, 0, 1); */
 	usp_setup(0, 2, 48000, 0, 1);
+	usp_setup(1, 2, 48000, 0, 1);
+	usp_setup(2, 2, 48000, 0, 1);
+	usp_setup(3, 1, 48000, 0, 1);
+	usp_setup(3, 1, 48000, 0, 0);
 }
