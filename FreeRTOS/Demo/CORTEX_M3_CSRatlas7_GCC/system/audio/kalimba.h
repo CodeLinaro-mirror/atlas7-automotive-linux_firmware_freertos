@@ -353,6 +353,7 @@ static const u16 dbe_params_array_def[]  = {
 #define DELAY_PARAM_CHAN7_DELAY		0x0006
 #define DELAY_PARAM_CHAN8_DELAY		0x0007
 
+void kalimba_load_firmware(u32 *kalimba_fw_addr);
 int kalimba_get_version_id(u32 *version_id, u16 *resp);
 int kalimba_create_operator(u16 capability_id, u16 *operator_id, u16 *resp);
 int kalimba_get_source(u16 endpoint_type, u16 instance_id, u16 channels,

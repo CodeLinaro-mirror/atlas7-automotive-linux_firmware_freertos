@@ -6,16 +6,16 @@
  * met:
  *
  *    * Redistributions of source code must retain the above copyright
- *	notice, this list of conditions and the following disclaimer.
+ *      notice, this list of conditions and the following disclaimer.
  *
  *    * Redistributions in binary form must reproduce the above
- *	copyright notice, this list of conditions and the following
- *	disclaimer in the documentation and/or other materials provided
- *	with the distribution.
+ *      copyright notice, this list of conditions and the following
+ *      disclaimer in the documentation and/or other materials provided
+ *      with the distribution.
  *
  *    * Neither the name of The Linux Foundation nor the names of its
- *	contributors may be used to endorse or promote products derived
- *	from this software without specific prior written permission.
+ *      contributors may be used to endorse or promote products derived
+ *      from this software without specific prior written permission.
  *
  * THIS SOFTWARE IS PROVIDED "AS IS" AND ANY EXPRESS OR IMPLIED
  * WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF
@@ -117,7 +117,7 @@ static struct kcm_chain_obj * get_chain1_obj()
 	return ptr;
 }
 
-#define CHAIN1_EX_MAX 200
+#define CHAIN1_EX_MAX 400
 struct kcm_chain_ex __on_dram chain1_ex_buf[CHAIN1_EX_MAX];
 int __chain1_ex_cnt;
 
@@ -228,6 +228,7 @@ static int kcm_init_chain1_ex(struct kcm_chain *chain)
 	if (!chain->db->mutexs)
 		return 0;	/* No exclusive list */
 
+	memset(exbuf,0,KCM_CHAIN_LENGTH);
 	if (snprintf(exbuf, KCM_CHAIN_LENGTH, "%s",
 		chain->db->mutexs) >= KCM_CHAIN_LENGTH) {
 		kcm_debug("KASCHAIN(%s): mutexs too long!\n", chain->name);
@@ -302,7 +303,8 @@ void kcm_add_chain(const void *db, const void *db_obj)
 	CIRCLEQ_INSERT_TAIL(&chain_list, chain, link);
 }
 
-struct kcm_chain *kasobj_find_chain_by_fe(const struct kasobj_fe *fe)
+struct kcm_chain *kasobj_find_chain_by_fe(const struct kasobj_fe *fe,
+	int channels)
 {
 	struct kcm_chain *chain;
 	/* Find chain by FE */

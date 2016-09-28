@@ -42,6 +42,7 @@
 #include "kalimba_ipc.h"
 #include "kalimba.h"
 #include "buffer.h"
+#include "semphr.h"
 #include "errno.h"
 #include "kcm/kasobj.h"
 #include "kcm/kcm.h"
@@ -49,12 +50,20 @@
 #include <soc_cache.h>
 #include <soc_mem.h>
 #include <soc_clkc.h>
+#include <soc_timer.h>
 #include "iacc.h"
 #include "io.h"
+#include "task.h"
+
+TaskHandle_t  crash_check_task;
 
 #define _A7DA_DMAC3_BASE					0x10D60000
 #define A7DA_DMAC3_DMA_INT_OWNER_REG0		(_A7DA_DMAC3_BASE + 0x164)
 #define A7DA_DMAC3_DMA_INT_OWNER_REG1		(_A7DA_DMAC3_BASE + 0x168)
+#define A7DA_DMAC3_DMA_CH_INT			(_A7DA_DMAC3_BASE + 0x144)
+#define A7DA_DMAC3_DMA_INT_EN_CLR		(_A7DA_DMAC3_BASE + 0x14C)
+#define A7DA_DMAC3_DMA_CH_LOOP_CTRL_CLR		(_A7DA_DMAC3_BASE + 0x15C)
+#define A7DA_DMAC3_DMA_CH_VALID			(_A7DA_DMAC3_BASE + 0x140)
 
 #define MSG_START_STREAM			0x00000001
 #define MSG_STOP_STREAM				0x00000002
@@ -81,7 +90,19 @@
 #define MSG_NEED_ACK				0x1
 #define MSG_NEED_RSP				0x2
 
-static struct rpmsg_device *audio_rpdev;
+struct rpmsg_device *audio_rpdev;
+SemaphoreHandle_t crash_mutex;
+
+struct stream_context_t {
+	bool is_running;
+	u32 rate;
+	u32 channels;
+	u32 buff_addr;
+	u32 buff_bytes;
+	u32 period_bytes;
+};
+
+struct stream_context_t __on_dram stream_contexts[MAX_STREAMS];
 
 static void set_dmac_owner(int ch)
 {
@@ -95,42 +116,65 @@ static void set_dmac_owner(int ch)
 				3 << ((ch - 10) * 3));
 }
 
-static void stop_stream(u32 stream)
+static void clear_dmac_owner(int ch)
 {
+	if (ch > 15)
+		return;
+	if (ch < 10)
+		REG_UPDATE_BITS(A7DA_DMAC3_DMA_INT_OWNER_REG0, 7 << (ch * 3),
+				2 << (ch * 3));
+	else
+		REG_UPDATE_BITS(A7DA_DMAC3_DMA_INT_OWNER_REG1, 7 << ((ch  - 10)* 3),
+				2 << ((ch - 10) * 3));
+}
+
+static void disable_dmac(int ch)
+{
+	REG_UPDATE_BITS(A7DA_DMAC3_DMA_CH_LOOP_CTRL_CLR, BIT(ch) | BIT(ch + 16),
+			BIT(ch) | BIT(ch + 16));
+	REG_UPDATE_BITS(A7DA_DMAC3_DMA_INT_EN_CLR, BIT(ch), BIT(ch));
+	REG_UPDATE_BITS(A7DA_DMAC3_DMA_CH_INT, BIT(ch), BIT(ch));
+	REG_UPDATE_BITS(A7DA_DMAC3_DMA_CH_VALID, BIT(ch), BIT(ch));
+}
+
+void stop_stream(u32 stream, u32 channels)
+{
+	struct stream_context_t *stream_context;
 
 	if (stream >= MAX_STREAMS) {
-		LOG(
-				"Max support streams range is from 0 to %d, the require stream is %d\n",
-				MAX_STREAMS - 1, stream);
+		LOG("Max support streams range is from 0 to %d, the require stream is %d\n",
+			MAX_STREAMS - 1, stream);
 		return;
 	}
 
 	struct kasobj_fe *obj_fe = kcm_find_fe(stream);
+	stream_context = &stream_contexts[stream];
 	DebugMsg("%s stream = %d obj_fe = 0x%x\r\n",__func__, stream,obj_fe);
 
-	struct kcm_chain *chain = kasobj_find_chain_by_fe(obj_fe);
+	struct kcm_chain *chain = kasobj_find_chain_by_fe(obj_fe, channels);
 
 	if (chain) {
 		DebugMsg("%s chain = 0x%x \r\n",__func__, chain);
 		kcm_stop_chain(chain);
 		kcm_put_chain(chain);
 	}
+	stream_context->is_running = false;
 }
 
 void start_stream(u32 stream, u32 rate, u32 channels, u32 buff_addr,
 		u32 buff_bytes, u32 period_bytes)
 {
-	//DebugMsg("%s enter \r\n",__func__);
 	struct kasobj_fe *obj_fe = kcm_find_fe(stream);
+	struct stream_context_t *stream_context;
 	DebugMsg("%s stream = %d obj_fe = 0x%x\r\n",__func__, stream,obj_fe);
-
 
 	if (stream >= MAX_STREAMS) {
 		LOG("Max support streams range is from 0 to %d, the require stream is %d\n",
-				MAX_STREAMS - 1, stream);
+			MAX_STREAMS - 1, stream);
 		return;
 	}
 	struct kcm_chain *chain = kcm_prepare_chain(obj_fe, obj_fe->db->playback, channels);
+	stream_context = &stream_contexts[stream];
 
 	if (IS_ERR(chain))
 	{
@@ -139,6 +183,12 @@ void start_stream(u32 stream, u32 rate, u32 channels, u32 buff_addr,
 	}
 
 	struct kasobj_param kasparam;
+
+	stream_context->rate = rate;
+	stream_context->channels = channels;
+	stream_context->buff_addr = buff_addr;
+	stream_context->buff_bytes = buff_bytes;
+	stream_context->period_bytes = period_bytes;
 
 	kasparam.rate = rate;
 	kasparam.channels = channels;
@@ -151,16 +201,28 @@ void start_stream(u32 stream, u32 rate, u32 channels, u32 buff_addr,
 	if (ret)
 		DebugMsg("%s kcm_get_chain error \r\n",__func__);
 
-	SOC_REG (A7DA_CLKC_AUDIO_DMAC3_LEAF_CLK_EN_SET) = BIT0;
-	set_dmac_owner(7);
-	set_dmac_owner(8);
-	set_dmac_owner(3);
-	set_dmac_owner(9);
+	static int init_flag = 0;
+	if (init_flag == 0) {
+		SOC_REG (A7DA_CLKC_AUDIO_DMAC3_LEAF_CLK_EN_SET) = BIT0;
+		set_dmac_owner(7);
+		set_dmac_owner(8);
+		set_dmac_owner(3);
+		set_dmac_owner(9);
+
+		set_dmac_owner(0); // iacc rx0
+
+		set_dmac_owner(1); // i2s1-rx
+		set_dmac_owner(2); // i2s1-tx
+
+		init_flag++;
+	}
 
 	kcm_start_chain(chain);
 
 	//DebugMsg("%s ep_id = %x \r\n",__func__, obj_fe[0].ep_id[0]);
-	kalimba_data_produced(obj_fe->ep_id[0]);
+	if (obj_fe->db->playback && !obj_fe->db->internal)
+		kalimba_data_produced(obj_fe->ep_id[0]);
+	stream_context->is_running = true;
 }
 
 void data_produced(u32 stream, u32 pos)
@@ -208,18 +270,19 @@ void op_ctrl_rsp(int put, void *op_obj, u32 ctrl_id, u32 value_id, u32 value)
 
 int process_audio_msg(u32 msg_id, void *data, int msg_len, void *resp)
 {
-
 	u32 *msg = (u32 *)data;
 	u32 need_ack_rsp;
 	u32 dsp_cmd_payload_size;
 	u16 *dsp_cmd_payload;
+
+	xSemaphoreTake(crash_mutex, portMAX_DELAY);
 
 	switch (msg_id) {
 	case MSG_START_STREAM:
 		start_stream(msg[0], msg[1], msg[2], msg[3], msg[4], msg[5]);
 		break;
 	case MSG_STOP_STREAM:
-		stop_stream(msg[0]);
+		stop_stream(msg[0], msg[1]);
 		break;
 	case MSG_OPERATOR_CFG:
 		break;
@@ -261,8 +324,10 @@ int process_audio_msg(u32 msg_id, void *data, int msg_len, void *resp)
 		ipc_send_msg(dsp_cmd_payload, dsp_cmd_payload_size, need_ack_rsp,
 				resp);
 
-		if (need_ack_rsp & MSG_NEED_RSP)
+		if (need_ack_rsp & MSG_NEED_RSP) {
+			xSemaphoreGive(crash_mutex);
 			return 1;
+		}
 		break;
 	case MSG_OP_OBJ_REQ:
 		send_op_obj(&msg[1], msg[0]);
@@ -274,6 +339,7 @@ int process_audio_msg(u32 msg_id, void *data, int msg_len, void *resp)
 		DebugMsg("%s: invaild audio message id: %d\n", __func__, msg_id);
 		break;
 	}
+	xSemaphoreGive(crash_mutex);
 	return 0;
 }
 
@@ -284,6 +350,7 @@ u32 to_linux_msg[3 + (DSP_REQ_DATA_BYTES + 3) / sizeof(u32)];
 void kalimba_msg_to_m3_handler(u16 *msg)
 {
 	u32 msg_len = 0;
+	u16 dev_id;
 
 	switch (msg[0]) {
 	case DATA_PRODUCED:
@@ -293,10 +360,13 @@ void kalimba_msg_to_m3_handler(u16 *msg)
 		msg_len = 3 * sizeof(u32);
 		break;
 	case DATA_CONSUMED:
-		to_linux_msg[0] = MSG_DATA_CONSUMED;
-		to_linux_msg[1] = kasobj_find_dev_id_by_ep(msg[2]);
-		to_linux_msg[2] = (msg[3] << 16 | msg[4]) * 4;
-		msg_len = 3 * sizeof(u32);
+		dev_id = kasobj_find_dev_id_by_ep(msg[2]);
+		if (CHIME_DEV_ID != dev_id) {
+			to_linux_msg[0] = MSG_DATA_CONSUMED;
+			to_linux_msg[1] = dev_id;
+			to_linux_msg[2] = (msg[3] << 16 | msg[4]) * 4;
+			msg_len = 3 * sizeof(u32);
+		}
 		break;
 	case PS_FLUSH_REQ:
 		to_linux_msg[0] = MSG_PS_UPDATE;
@@ -322,7 +392,7 @@ void kalimba_msg_to_m3_handler(u16 *msg)
 		break;
 	}
 
-	if (msg_len > 0)
+	if (msg_len > 0 && audio_rpdev)
 		rpmsg_send(audio_rpdev, (void *)to_linux_msg, msg_len);
 }
 
@@ -353,14 +423,71 @@ static void __rpmsg_audio_protocol_cb(struct rpmsg_device *rpdev,
 	}
 }
 
+static void resume_stream(void)
+{
+	int i;
+
+	kcm_reset();
+	for (i = 0; i < MAX_STREAMS; i++) {
+		if (stream_contexts[i].is_running) {
+			start_stream(i, stream_contexts[i].rate, stream_contexts[i].channels,
+					stream_contexts[i].buff_addr, stream_contexts[i].buff_bytes,
+					stream_contexts[i].period_bytes);
+		}
+	}
+}
+
+static u16  resp[5];
+static u32 version;
+
+static void vkalimba_ipc_crash_check_task(void *pvParameters)
+{
+	while (1) {
+		if (kalimba_get_version_id(&version, resp) != 0) {
+			xSemaphoreTake(crash_mutex, portMAX_DELAY);
+			DebugMsg("Kalimba crash, resuming\n");
+			iacc_tx_disable();
+			clear_dmac_owner(7);
+			clear_dmac_owner(8);
+			clear_dmac_owner(3);
+			clear_dmac_owner(9);
+			disable_dmac(7);
+			disable_dmac(8);
+			disable_dmac(3);
+			disable_dmac(9);
+			SOC_REG(A7DA_CLKC_NOC_CLK_IDLEREQ_SET) = BIT2;
+			while (!(SOC_REG(A7DA_CLKC_NOC_CLK_IDLEACK_STATUS) & BIT2));
+			SOC_REG(A7DA_CLKC_RSTC_AUDIO_DMAC3_SW_RST_CLR) = BIT2;
+			vUsWait(1);
+			SOC_REG (A7DA_CLKC_AUDIO_DMAC3_LEAF_CLK_EN_CLR) = BIT2;
+			vUsWait(1);
+			SOC_REG(A7DA_CLKC_RSTC_AUDIO_DMAC3_SW_RST_SET) = BIT2;
+			vUsWait(1);
+			SOC_REG (A7DA_CLKC_AUDIO_DMAC3_LEAF_CLK_EN_SET) = BIT2;
+			SOC_REG(A7DA_CLKC_NOC_CLK_IDLEREQ_CLEAR) = BIT2;
+			kalimba_load_firmware(NULL);
+			vTaskDelay(1);
+			resume_stream();
+			xSemaphoreGive(crash_mutex);
+		}
+		vTaskDelay(100);
+	}
+}
+
 void audio_protocol_init(void)
 {
-	buffer_init();
+	crash_mutex = xSemaphoreCreateMutex();
+	if (crash_mutex == NULL) {
+		DebugMsg("create kas crash semaphore failed!\r\n");
+		return;
+	}
 	audio_rpdev = rpmsg_create_device("rpmsg-audio",
 			__rpmsg_audio_protocol_cb,
 					0x1234, RPMSG_ADDR_ANY);
+	xTaskCreate(vkalimba_ipc_crash_check_task,
+		"kalimba_ipc_crash_check_task", configMINIMAL_STACK_SIZE * 4,
+		NULL, tskIDLE_PRIORITY + 3, &crash_check_task);
 }
-
 
 static portBASE_TYPE audio_pipe_test( char *pcWriteBuffer,
 			size_t xWriteBufferLen,

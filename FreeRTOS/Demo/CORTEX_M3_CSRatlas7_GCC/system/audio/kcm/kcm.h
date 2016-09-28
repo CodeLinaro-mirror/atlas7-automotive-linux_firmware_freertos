@@ -70,7 +70,7 @@ struct snd_kcontrol_new *kcm_ctrl_next(void);
 struct kasop_impl *kcm_find_cap(int cap_id);
 int kcm_register_cap(int cap_id, const struct kasop_impl *impl);
 u32 kcm_get_cap_ctx_addr(u32 size);
-struct kcm_chain *kasobj_find_chain_by_fe(const struct kasobj_fe *fe);
+struct kcm_chain *kasobj_find_chain_by_fe(const struct kasobj_fe *fe, int channels);
 
 struct kasobj_fe *kcm_find_fe(int dev_id);
 struct kcm_chain *kcm_prepare_chain(const struct kasobj_fe *fe,
@@ -80,6 +80,7 @@ int kcm_get_chain(struct kcm_chain *chain, const struct kasobj_param *param);
 int kcm_put_chain(struct kcm_chain *chain);
 int kcm_start_chain(struct kcm_chain *chain);
 int kcm_stop_chain(struct kcm_chain *chain);
+int kcm_reset_chain(void);
 
 void kcm_lock(void);
 void kcm_unlock(void);
@@ -87,6 +88,7 @@ char *kcm_strcasestr(const char *s1, const char *s2);
 void kcm_set_vol_ctrl_gain(int vol);
 
 int kcm_init(void);
+int kcm_reset(void);
 
 int kasop_init_aec_ref(void);
 int kasop_init_bass(void);

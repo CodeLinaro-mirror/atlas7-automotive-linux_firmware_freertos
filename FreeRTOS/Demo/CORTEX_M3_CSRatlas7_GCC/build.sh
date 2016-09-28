@@ -49,7 +49,7 @@ poky=/home/zhxue/yocto
 SIGN=$poky/poky/sources/linux-x86/devtools/sign/sign
 M3KEY=$poky/poky/sources/linux-x86/devtools/sign/M3_key.bin
 UBOOT=$poky/poky/build/burn-image-here/u-boot.csr
-SOCTEST=/media/zhxue/work/soctest-early-audio
+SOCTEST=/home/zhxue/soctest
 CC=${CROSS_COMPILE}gcc
 BIN=${CROSS_COMPILE}objcopy
 FREERTOS_RECOVER_CANTP_ARCCORE_TRAIL_VERSION="no"
@@ -311,6 +311,11 @@ else
 		echo "need to copy kalimba.fw"
 		cp $poky/poky/sources/freertos/FreeRTOS/Demo/CORTEX_M3_CSRatlas7_GCC/release/kalimba.fw release/kalimba.fw
 	fi
+
+	if [ ! -f release/audio.raw ] ; then
+		echo "need to copy audio.raw"
+		cp audio.raw release/audio.raw
+	fi
 	
 	cd release
 	echo "unsigned long image_header[][3] = {" > image_header.c
@@ -320,6 +325,7 @@ else
 	echo "    { 3 /* wakeup.bin    */, $M3_BASE+32*1024, `wc -c wakeup.bin     | cut -d \" \" -f 1` }," >> image_header.c
 	echo "    { 0xFFFFFFFF /* uboot.bin   */, 0xFFFFFFFF , `wc -c recover.bin    | cut -d \" \" -f 1` }," >> image_header.c
 	echo "    { 5 /* kalimba.fw    */, $M3_BASE+320*1024, `wc -c kalimba.fw     | cut -d \" \" -f 1` }," >> image_header.c
+	echo "    { 6 /* audio.raw    */, $M3_BASE+832*1024, `wc -c audio.raw     | cut -d \" \" -f 1` }," >> image_header.c
 	echo "};" >> image_header.c
 	$CC -mthumb -mcpu=cortex-m3 -O3 -c image_header.c -o image_header.o
 	$BIN -O binary image_header.o image_header.bin
@@ -328,7 +334,8 @@ else
 	truncate -s 32k recover.bin
 	truncate -s 32k wakeup.bin
 	truncate -s 256k freertos.bin
-	cat bootloader.bin image_header.bin wakeup.bin freertos.bin kalimba.fw > freertos-dep.bin
+	truncate -s 512k kalimba.fw
+	cat bootloader.bin image_header.bin wakeup.bin freertos.bin kalimba.fw audio.raw > freertos-dep.bin
 
 	cat image_header.c
 	

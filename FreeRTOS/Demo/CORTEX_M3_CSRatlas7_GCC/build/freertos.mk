@@ -51,3 +51,4 @@ OBJS += ${OBJDIR}/croutine.o
 OBJS += ${OBJDIR}/heap_4.o
 OBJS += ${OBJDIR}/event_groups.o
 OBJS += ${OBJDIR}/timers.o
+OBJS += ${OBJDIR}/i2c.o

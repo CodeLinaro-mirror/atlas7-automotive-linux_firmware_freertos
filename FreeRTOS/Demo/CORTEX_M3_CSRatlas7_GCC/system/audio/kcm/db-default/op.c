@@ -241,6 +241,15 @@ struct kasdb_op __on_dram op[] = {
 		.param.dummy = 0,
 	},
 	{
+		/* Chime resampler */
+		.name = __S("op_src_chime"),
+		.ctrl_base = __S(NULL),
+		.ctrl_names = __S(NULL),
+		.cap_id = CAPABILITY_ID_RESAMPLER,
+		.rate = 48000,
+		.param.resampler_custom_output = 0,
+	},
+	{
 		/* Mixer3: A2DP, (Linein, I2Sin), Music */
 		.name = __S("op_mixer3"),
 		.ctrl_base = __S(NULL),

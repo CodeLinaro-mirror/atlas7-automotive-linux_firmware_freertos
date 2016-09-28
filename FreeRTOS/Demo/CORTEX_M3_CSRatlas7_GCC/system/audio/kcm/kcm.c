@@ -164,6 +164,14 @@ char *kcm_strcasestr(const char *s1, const char *s2)
 	return NULL;
 }
 
+int kcm_reset(void)
+{
+	kasobj_reset();
+	kcm_reset_chain();
+
+	return 0;
+}
+
 int kcm_init(void)
 {
 	DebugMsg("%s enter \r\n",__func__);

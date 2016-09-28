@@ -131,6 +131,7 @@ static int passthr_init(struct kasobj_op *op)
 		return -EINVAL;
 	}
 	ctx->gain = MAXV;	/* default 0dB */
+	ctx->muted = 0;         /* default not muted */
 	op->context = ctx;
 	op->ctrl_put = passthr_put;
 	op->ctrl_get = passthr_get;

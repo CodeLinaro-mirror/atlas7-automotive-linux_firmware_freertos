@@ -79,7 +79,6 @@ static int fe_get(struct kasobj *obj, const struct kasobj_param *param)
 	fe->ep_handle = get_ep_handler();
 
 	if (fe->ep_handle == NULL) {
-		put_ep_handler(fe->ep_handle);
 		kcm_debug("KASFE: no memory for ep_handle!\r\n");
 		return -ENOMEM;
 	}
@@ -87,7 +86,6 @@ static int fe_get(struct kasobj *obj, const struct kasobj_param *param)
 	fe->ep_handle->buff_addr =  param->ep_handle_pa;
 	fe->ep_handle->read_pointer = 0;
 	fe->ep_handle->write_pointer = 0;
-	vDcacheFlush();
 
 	fe_parse_format(param->format, param->channels,
 			&audio_format, &pack_format);
@@ -98,12 +96,12 @@ static int fe_get(struct kasobj *obj, const struct kasobj_param *param)
 
 	if (fe->db->playback) {
 		ret = kalimba_get_source(ENDPOINT_TYPE_FILE, 0, fe->ep_cnt,
-				(u32)fe->ep_handle+SOC_SYSTEM_MAP, fe->ep_id, __kcm_resp);
+				SYSAHB_TO_SYSTEM_MAP((u32)fe->ep_handle), fe->ep_id, __kcm_resp);
 		if (ret == -EKASCRASH)
 			kcm_debug("FE '%s' err = %d get source error\r\n", obj->name, ret);
 	} else {
 		kalimba_get_sink(ENDPOINT_TYPE_FILE, 0, fe->ep_cnt,
-				(u32)fe->ep_handle+SOC_SYSTEM_MAP, fe->ep_id, __kcm_resp);
+				SYSAHB_TO_SYSTEM_MAP((u32)fe->ep_handle), fe->ep_id, __kcm_resp);
 		if (ret == -EKASCRASH)
 				kcm_debug("FE '%s' err = %d get sink error\r\n", obj->name, ret);
 	}

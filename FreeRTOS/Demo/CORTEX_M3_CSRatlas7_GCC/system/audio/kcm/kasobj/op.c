@@ -63,7 +63,6 @@ static int op_init(struct kasobj *obj)
 
 static int op_get(struct kasobj *obj, const struct kasobj_param *param)
 {
-	DebugMsg("%s enter \r\n",__func__);
 	int ret = 0;
 	struct kasobj_op *op = kasobj_to_op(obj);
 
@@ -82,7 +81,6 @@ static int op_get(struct kasobj *obj, const struct kasobj_param *param)
 		ret = op->impl->reconfig(op, param);
 		kcm_debug("OP '%s' refcnt++: %d\r\n", obj->name, obj->life_cnt);
 	}
-	DebugMsg("%s exit \r\n",__func__);
 	return ret;
 }
 

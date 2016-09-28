@@ -33,10 +33,6 @@
 #ifndef AUDIO_H_
 #define AUDIO_H_
 
-#include "kalimba.h"
-#include "iacc.h"
-#include "atlas7-codec.h"
-
 void audio_init(void);
 
 #endif /* AUDIO_H_ */

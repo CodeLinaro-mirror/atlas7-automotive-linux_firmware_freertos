@@ -35,8 +35,12 @@ VPATH += ${DIR_PROJECT}/system/audio
 # Objects for rpmsg
 OBJS += ${OBJDIR}/kalimba.o
 OBJS += ${OBJDIR}/iacc.o
+OBJS += ${OBJDIR}/usp.o
+OBJS += ${OBJDIR}/i2s.o
+OBJS += ${OBJDIR}/cs42888.o
 OBJS += ${OBJDIR}/atlas7-codec.o
 OBJS += ${OBJDIR}/audio.o
 OBJS += ${OBJDIR}/kalimba_ipc.o
 OBJS += ${OBJDIR}/audio_protocol.o
 OBJS += ${OBJDIR}/buffer.o
+OBJS += ${OBJDIR}/chime.o

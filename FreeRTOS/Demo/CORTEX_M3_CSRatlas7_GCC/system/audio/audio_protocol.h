@@ -42,9 +42,11 @@ struct ep_handler {
 	u32 write_pointer;
 };
 
-#define MAX_STREAMS						15
+#define CHIME_DEV_ID                    3
 
-#define EP_HANDLER_TOTAL_CELL				128
+#define MAX_STREAMS						15
+#define EP_SIZE							128
+#define EP_HANDLER_TOTAL_CELL				64
 
 #define KAS_DRAM_BASE						0x4FF00000
 #define KAS_DRAM_RESERVED_SIZE			0x200000
@@ -74,7 +76,7 @@ struct ep_handler {
 #define KAS_USP3_HW_EP_BUFF_END_ADDR		(KAS_USP3_HW_EP_BUFF_START_ADDR + HW_EP_BUFF_SIZE - 1)
 
 #define KAS_EP_HANDLER_BUFF_MEM_START_ADDR		(KAS_USP3_HW_EP_BUFF_END_ADDR + 1)
-#define KAS_EP_HANDLER_BUFF_MEM_SIZE				(EP_HANDLER_TOTAL_CELL * sizeof(struct ep_handler))
+#define KAS_EP_HANDLER_BUFF_MEM_SIZE				(EP_HANDLER_TOTAL_CELL * EP_SIZE)
 #define KAS_EP_HANDLER_BUFF_MEM_END_ADDR		(KAS_EP_HANDLER_BUFF_MEM_START_ADDR +	\
 			KAS_EP_HANDLER_BUFF_MEM_SIZE - 1)
 
@@ -83,5 +85,9 @@ struct ep_handler {
 
 void audio_protocol_init(void);
 void kalimba_msg_to_m3_handler(u16 *msg);
+void start_stream(u32 stream, u32 rate, u32 channels, u32 buff_addr,
+		u32 buff_bytes, u32 period_bytes);
+void stop_stream(u32 stream, u32 channels);
+
 
 #endif /* AUDIO_PROTOCOL_H_ */

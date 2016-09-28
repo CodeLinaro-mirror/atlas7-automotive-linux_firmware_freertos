@@ -33,6 +33,10 @@
 static int hw_iacc_config(struct kasobj_hw *hw)
 {
 	/* No configuration needed for IACC digital part */
+	hw->ep_handle->buff_length = hw->buff_bytes / sizeof(u32);
+	hw->ep_handle->buff_addr =  (u32) KAS_IACC_HW_EP_BUFF_START_ADDR;
+	hw->ep_handle->read_pointer = 0;
+	hw->ep_handle->write_pointer = 0;
 	return 0;
 }
 
@@ -68,14 +72,11 @@ static int hw_iacc_stop(struct kasobj *obj)
 	return 0;
 }
 
-#if 0
 /* I2S implementation */
 static int hw_i2s_config(struct kasobj_hw *hw)
 {
-	struct i2s_params param;
-
-	param.channels = hw->channels;
-	param.rate = hw->rate;
+	int channels = hw->channels;
+	int rate = hw->rate;
 
 	/*
 	 * If i2s is master mode, that means the device is salve mode.
@@ -83,17 +84,26 @@ static int hw_i2s_config(struct kasobj_hw *hw)
 	 * device clock mode. So if The i2s host is master mode, the endpoint
 	 * clock mode must be set slave mode.
 	 */
-	param.slave = !(hw->db->is_slave);
-	param.playback = hw->db->is_sink;
+	int slave = !(hw->db->is_slave);
+	int playback = hw->db->is_sink;
 
-	return sirf_i2s_params_adv(&param);
+	hw->ep_handle->buff_length = hw->buff_bytes / sizeof(u32);
+	hw->ep_handle->buff_addr =  (u32) KAS_I2S_HW_EP_BUFF_START_ADDR;
+	hw->ep_handle->read_pointer = 0;
+	hw->ep_handle->write_pointer = 0;
+
+	return sirf_i2s_params_adv(channels, rate, slave, playback);
 }
 
 static int hw_i2s_start(struct kasobj *obj)
 {
 	struct kasobj_hw *hw = kasobj_to_hw(obj);
 
-	BUG_ON(!obj->life_cnt);
+	if (!obj->life_cnt) {
+		kcm_debug("HW '%s' error: lift_cnt is 0 \r\n", obj->name);
+		return -EINVAL;
+	}
+
 	if (obj->start_cnt++ == 0) {
 		sirf_i2s_start(hw->db->is_sink);
 		kcm_debug("HW '%s' started\r\n", obj->name);
@@ -105,7 +115,11 @@ static int hw_i2s_stop(struct kasobj *obj)
 {
 	struct kasobj_hw *hw = kasobj_to_hw(obj);
 
-	BUG_ON(!obj->life_cnt);
+	if (!obj->life_cnt) {
+		kcm_debug("HW '%s' error: lift_cnt is 0 \r\n", obj->name);
+		return -EINVAL;
+	}
+
 	if (obj->start_cnt && --obj->start_cnt == 0) {
 		sirf_i2s_stop(hw->db->is_sink);
 		kcm_debug("HW '%s' stopped\r\n", obj->name);
@@ -116,12 +130,18 @@ static int hw_i2s_stop(struct kasobj *obj)
 /* USP implementation */
 static int hw_usp_config(struct kasobj_hw *hw)
 {
-	sirf_usp_pcm_params(hw->param, hw->db->is_sink, hw->channels, hw->rate);
+	//sirf_usp_pcm_params(hw->param, hw->db->is_sink, hw->channels, hw->rate);
+	//sirf_usp_pcm_params(hw->param, hw->db->is_sink, hw->channels, hw->rate);
+	hw->ep_handle->buff_length = hw->buff_bytes / sizeof(u32);
+	//hw->ep_handle->buff_addr =  (u32) KAS_USP1_HW_EP_BUFF_START_ADDR;
+	hw->ep_handle->read_pointer = 0;
+	hw->ep_handle->write_pointer = 0;
 	return 0;
 }
 
 static int hw_usp_start(struct kasobj *obj)
 {
+#if 0
 	struct kasobj_hw *hw = kasobj_to_hw(obj);
 
 	BUG_ON(!obj->life_cnt);
@@ -129,11 +149,13 @@ static int hw_usp_start(struct kasobj *obj)
 		sirf_usp_pcm_start(hw->param, hw->db->is_sink);
 		kcm_debug("HW '%s' started\n", obj->name);
 	}
+#endif
 	return 0;
 }
 
 static int hw_usp_stop(struct kasobj *obj)
 {
+#if 0
 	struct kasobj_hw *hw = kasobj_to_hw(obj);
 
 	BUG_ON(!obj->life_cnt);
@@ -141,9 +163,9 @@ static int hw_usp_stop(struct kasobj *obj)
 		sirf_usp_pcm_stop(hw->param, hw->db->is_sink);
 		kcm_debug("HW '%s' stopped\n", obj->name);
 	}
+#endif
 	return 0;
 }
-#endif
 
 static struct hw_name_ops {
 	const char *name;
@@ -156,7 +178,6 @@ static struct hw_name_ops {
 } _hw_name_ops[] = {
 	{ "iacc", hw_iacc_config, hw_iacc_start, hw_iacc_stop,
 		ENDPOINT_TYPE_IACC, ENDPOINT_PHY_DEV_IACC, 0 },
-#if 0
 	{ "usp3", hw_usp_config, hw_usp_start, hw_usp_stop,
 		ENDPOINT_TYPE_USP, ENDPOINT_PHY_DEV_A7CA, 3 },
 	{ "usp2", hw_usp_config, hw_usp_start, hw_usp_stop,
@@ -167,7 +188,6 @@ static struct hw_name_ops {
 		ENDPOINT_TYPE_USP, ENDPOINT_PHY_DEV_PCM0, 0 },
 	{ "i2s", hw_i2s_config, hw_i2s_start, hw_i2s_stop,
 		ENDPOINT_TYPE_I2S, ENDPOINT_PHY_DEV_I2S1, 0 },
-#endif
 };
 
 static struct hw_name_ops *hw_find_ops(const char *name)
@@ -251,6 +271,18 @@ static int hw_get(struct kasobj *obj, const struct kasobj_param *param)
 	if (hw->rate == 0)
 		hw->rate = param->rate;
 
+
+
+	/* Allocate audio buffer */
+	hw->buff_bytes = db->bytes_per_ch * hw->channels;
+
+	hw->ep_handle = get_ep_handler();
+	if (hw->ep_handle == NULL) {
+		obj->life_cnt--;
+		kcm_debug("KASHW: no memory for ep_handle!\r\n");
+		return -ENOMEM;
+	}
+
 	/* Configure audio controller */
 	ret = ops->config(hw);
 	if (ret) {
@@ -258,33 +290,17 @@ static int hw_get(struct kasobj *obj, const struct kasobj_param *param)
 		return -EINVAL;
 	}
 
-	/* Allocate audio buffer */
-	hw->buff_bytes = db->bytes_per_ch * hw->channels;
-
-	hw->ep_handle = get_ep_handler();
-	if (hw->ep_handle == NULL) {
-		put_ep_handler(hw->ep_handle);
-		obj->life_cnt--;
-		kcm_debug("KASHW: no memory for ep_handle!\r\n");
-		return -ENOMEM;
-	}
-	hw->ep_handle->buff_length = hw->buff_bytes / sizeof(u32);
-	hw->ep_handle->buff_addr =  (u32) KAS_IACC_HW_EP_BUFF_START_ADDR;
-	hw->ep_handle->read_pointer = 0;
-	hw->ep_handle->write_pointer = 0;
-	vDcacheFlush();
-
 	kcm_debug("%s hw buff_addr = %x, buff_length = %d \r\n",__func__, hw->ep_handle->buff_addr, hw->ep_handle->buff_length);
 	//kcm_debug("%s, ep_handle_pa = 0x%x\r\n",__func__,hw->ep_handle_pa);
 
 	/* Create Endpoints */
 	if (db->is_sink)
 		kalimba_get_sink(ops->ep_type, ops->ep_phy_dev,
-				hw->channels, (u32)hw->ep_handle+SOC_SYSTEM_MAP,
+				hw->channels, SYSAHB_TO_SYSTEM_MAP((u32)hw->ep_handle),
 				hw->ep_id, __kcm_resp);
 	else
 		kalimba_get_source(ops->ep_type, ops->ep_phy_dev,
-				hw->channels, (u32)hw->ep_handle+SOC_SYSTEM_MAP,
+				hw->channels, SYSAHB_TO_SYSTEM_MAP((u32)hw->ep_handle),
 				hw->ep_id, __kcm_resp);
 	for (i = 0; i < hw->channels; i++) {
 		kalimba_config_endpoint(hw->ep_id[i],
@@ -347,7 +363,7 @@ static int hw_put(struct kasobj *obj)
 	hw->ep_handle = NULL;
 	hw->ep_handle_pa = 0;
 
-	kcm_debug("HW '%s' destroyed\n", obj->name);
+	kcm_debug("HW '%s' destroyed\r\n", obj->name);
 	return 0;
 }
 

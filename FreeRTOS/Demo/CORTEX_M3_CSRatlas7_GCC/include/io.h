@@ -61,6 +61,9 @@
 /* Convert DRAM in MCU(M3) address space */
 #define TO_MCU_DRAM(addr) (addr - SOC_SYSTEM_MAP)
 
+/* Convert no cacheable MCU(M3) address to SoC address space */
+#define SYSAHB_TO_SYSTEM_MAP(addr) (addr - SOC_SYSAHB_DDRAM + SOC_SYSTEM_MAP)
+
 /* Convert DRAM in SYSTEM IO address space */
 #ifdef __ATLAS7_STEP_B__
 #define TO_MCU_IO_DRAM(addr)	(TO_MCU_DRAM(addr) + SOC_SYSAHB_DDRAM)

@@ -34,11 +34,69 @@
 #define __ATLAS7_PINCTRL_H__
 
 #include <io.h>
+
+#define USP2_SHARE_PINS_WITH_SDIO5
+
 #define ARRAY_SIZE(arr) (sizeof(arr) / sizeof((arr)[0]))
+
+#define I2C0_SDA_PIN					127
+#define I2C0_SCL_PIN					128
+
+#define I2S_MCLK_PIN					112
+#define I2S_BCLK_PIN					113
+#define I2S_WS_PIN					114
+#define I2S_DOUT0_PIN					115
+#define I2S_DOUT1_PIN					116
+#define I2S_DOUT2_PIN					117
+#define I2S_DIN_PIN					118
+
+#define USP0_CLK_PIN					141
+#define USP0_TX_PIN					142
+#define USP0_RX_PIN					143
+#define USP0_FS_PIN					144
+
+#define USP1_CLK_PIN					145
+#define USP1_TX_PIN					146
+#define USP1_RX_PIN					147
+#define USP1_FS_PIN					148
+
+#ifdef USP2_SHARE_PINS_WITH_SDIO5
+/*
+ * share the pins with sdio5
+ * sdio5_clk --> usp2_clk
+ * sdio5_dat1 --> usp2_fs
+ * sdio5_cmd --> usp2_tx
+ * sdio5_dat0 --> usp2_rx
+ */
+#define USP2_CLK_PIN					91
+#define USP2_TX_PIN					92
+#define USP2_RX_PIN					93
+#define USP2_FS_PIN					94
+#define FUNC_USP2		3
+#endif
+
+#ifdef USP2_SHARE_PINS_WITH_SPI1
+/*
+ * share the pins with spi1
+ * spi1_clk --> usp2_clk
+ * spi1_en --> usp2_fs
+ * spi1_dout --> usp2_tx
+ * spi_din --> usp2_rx
+ */
+#define USP2_CLK_PIN					18
+#define USP2_TX_PIN					19
+#define USP2_RX_PIN					20
+#define USP2_FS_PIN					21
+#define FUNC_USP2		2
+#endif
 
 /* Definition of multiple function select register */
 #define FUNC_CLEAR_MASK         0x7
 #define FUNC_GPIO               0
+#define FUNC_I2C		1
+#define FUNC_I2S		1
+#define FUNC_USP0		1
+#define FUNC_USP1		1
 #define FUNC_ANALOGUE           0x8
 #define ANA_CLEAR_MASK          0x1
 

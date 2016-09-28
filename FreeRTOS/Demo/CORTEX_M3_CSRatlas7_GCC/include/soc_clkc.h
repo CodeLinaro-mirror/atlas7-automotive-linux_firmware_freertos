@@ -608,11 +608,68 @@
 
 #endif
 
+static inline void clkc_enable_usp0(void)
+{
+	SOC_REG(A7DA_CLKC_AUDIO_DMAC2_LEAF_CLK_EN_SET) = BIT1;
+}
+
+static inline void clkc_enable_usp1(void)
+{
+	SOC_REG(A7DA_CLKC_AUDIO_DMAC2_LEAF_CLK_EN_SET) = BIT2;
+}
+
+static inline void clkc_enable_usp2(void)
+{
+	SOC_REG(A7DA_CLKC_AUDIO_DMAC2_LEAF_CLK_EN_SET) = BIT3;
+}
+
+static inline void clkc_enable_usp3(void)
+{
+	SOC_REG(A7DA_CLKC_BT_LEAF_CLK_EN_SET) = BIT1 | BIT4 | BIT5;
+}
+
+/* I2S Clock enable */
+static inline void clkc_enable_i2s(void)
+{
+	/* Set the clk's source as DTO */
+
+	REG_UPDATE_BITS(A7DA_CLKC_AUDIO_DTO_ENA, BIT0, BIT0);
+	SOC_REG(A7DA_CLKC_I2S_CLK_SEL) = 0x2;
+	SOC_REG(A7DA_CLKC_ROOT_CLK_EN0_SET) = BIT8;
+	SOC_REG(A7DA_CLKC_AUDIO_DMAC3_LEAF_CLK_EN_SET) = BIT3 | BIT4;
+}
+
+/* I2C0 Clock enable */
+static inline void clkc_enable_i2c0(void)
+{
+	SOC_REG(A7DA_CLKC_ROOT_CLK_EN0_SET) = BIT14;
+	SOC_REG(A7DA_CLKC_IO_CLK_SEL) = 0x3;
+	SOC_REG(A7DA_CLKC_MISC2_LEAF_CLK_EN_SET) = BIT0;
+}
+
+/* I2C0 Clock enable */
+static inline void clkc_enable_i2c1(void)
+{
+	SOC_REG(A7DA_CLKC_ROOT_CLK_EN0_SET) = BIT14;
+	SOC_REG(A7DA_CLKC_IO_CLK_SEL) = 0x3;
+	SOC_REG(A7DA_CLKC_MISC2_LEAF_CLK_EN_SET) = BIT1;
+}
+
+static inline void clkc_disable_i2c0(void)
+{
+	SOC_REG(A7DA_CLKC_MISC2_LEAF_CLK_EN_CLR) = BIT0;
+}
+
+static inline void clkc_disable_i2c1(void)
+{
+	SOC_REG(A7DA_CLKC_MISC2_LEAF_CLK_EN_CLR) = BIT1;
+}
+
 /* IACC clock enable */
 static inline void clkc_enable_iacc(void)
 {
-		SOC_REG(A7DA_CLKC_ROOT_CLK_EN0_SET) |= BIT0;
-		SOC_REG(A7DA_CLKC_AUDIO_DMAC3_LEAF_CLK_EN_SET) |= BIT3;
+	SOC_REG(A7DA_CLKC_ROOT_CLK_EN0_SET) = BIT0;
+	SOC_REG(A7DA_CLKC_AUDIO_DMAC3_LEAF_CLK_EN_SET) = BIT3;
 }
 
 /* enable Kalimba clock */

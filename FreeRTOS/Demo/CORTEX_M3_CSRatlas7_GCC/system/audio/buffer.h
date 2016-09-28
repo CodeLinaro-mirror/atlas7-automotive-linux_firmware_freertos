@@ -33,6 +33,9 @@
 #ifndef BUFFER_H_
 #define BUFFER_H_
 
+#include "ctypes.h"
+#include "soc_mem.h"
+
 void buffer_init(void);
 struct ep_handler *get_ep_handler(void);
 void put_ep_handler(struct ep_handler *handler);

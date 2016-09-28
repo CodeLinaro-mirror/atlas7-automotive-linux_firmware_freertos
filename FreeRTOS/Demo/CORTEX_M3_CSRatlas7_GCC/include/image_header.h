@@ -42,6 +42,7 @@
 #define IMAGE_ID_WAKEUP       3
 #define IMAGE_ID_UBOOT        4
 #define IMAGE_ID_KALIMBA_FW	5
+#define IMAGE_ID_AUDIO_FILE	6
 
 #ifndef __M3_BACKUP__
 #define IMAGE_HEADER(base)  ((image_header_t *)((base)+28*1024))

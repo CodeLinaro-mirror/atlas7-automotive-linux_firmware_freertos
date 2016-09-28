@@ -101,7 +101,9 @@ extern CLI_Command_Definition_t *P_KALIMBA_PS_UPDATE_CLI_Parameter;
 extern CLI_Command_Definition_t *P_KALIMBA_LIC_CTRL_TEST_CLI_Parameter;
 extern CLI_Command_Definition_t *P_KALIMBA_DRAM_FREE_TEST_CLI_Parameter;
 extern CLI_Command_Definition_t *P_KALIMBA_DRAM_ALLOCATION_TEST_CLI_Parameter;
-
+extern CLI_Command_Definition_t *P_KALIMBA_KAS_CRASH_TEST_CLI_Parameter;
+extern CLI_Command_Definition_t *P_KALIMBA_I2C_TEST_CLI_Parameter;
+extern CLI_Command_Definition_t *P_M3_CHIME_TEST_CLI_Parameter;
 /*
  * Registers the CLI commands defined within this file with the FreeRTOS+CLI
  * command line interface.
@@ -245,4 +247,7 @@ void vRegisterSampleCLICommands( void )
 	FreeRTOS_CLIRegisterCommand(P_KALIMBA_LIC_CTRL_TEST_CLI_Parameter);
 	FreeRTOS_CLIRegisterCommand(P_KALIMBA_DRAM_FREE_TEST_CLI_Parameter);
 	FreeRTOS_CLIRegisterCommand(P_KALIMBA_DRAM_ALLOCATION_TEST_CLI_Parameter);
+	FreeRTOS_CLIRegisterCommand(P_KALIMBA_KAS_CRASH_TEST_CLI_Parameter);
+	FreeRTOS_CLIRegisterCommand(P_KALIMBA_I2C_TEST_CLI_Parameter);
+	FreeRTOS_CLIRegisterCommand(P_M3_CHIME_TEST_CLI_Parameter);
 }

@@ -42,6 +42,7 @@
 #include "queue.h"
 #include "../audio_protocol.h"
 #include "../iacc.h"
+#include "../i2s.h"
 #include "../kalimba.h"
 #include "../buffer.h"
 

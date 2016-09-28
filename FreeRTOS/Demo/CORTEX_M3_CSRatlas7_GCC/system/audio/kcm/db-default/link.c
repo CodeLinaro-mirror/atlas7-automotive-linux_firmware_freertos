@@ -217,6 +217,26 @@ struct kasdb_link __on_dram link[] = {
 		.channels = 4,
 	},
 
+	/* Chime, 4ch */
+	{
+		/* Chime -> Resampler, 4ch */
+		.name = __S("lk_chime_src"),
+		.source_name = __S("Chime"),
+		.sink_name = __S("op_src_chime"),
+		.source_pins = { 1, 2, 3, 4 },
+		.sink_pins = { 1, 2, 3, 4 },
+		.channels = 4,
+	},
+	{
+		/* Resampler -> Mixer1, 4ch (9-12) */
+		.name = __S("lk_chime_mixer"),
+		.source_name = __S("op_src_chime"),
+		.sink_name = __S("op_mixer"),
+		.source_pins = { 1, 2, 3, 4 },
+		.sink_pins = { 3, 4, 5, 6 },
+		.channels = 4,
+	},
+
 	/* Mixer -> IACC, 4ch */
 	{
 		/* Mixer1 -> Mixer2, 4ch */
@@ -300,7 +320,6 @@ struct kasdb_link __on_dram link[] = {
 		.sink_pins = { 1 },
 		.channels = 1,
 	},
-#if 0
 	{
 		/* CVC send -> USP3  */
 		.name = __S("lk_cvc_send_usp3"),
@@ -364,7 +383,6 @@ struct kasdb_link __on_dram link[] = {
 		.sink_pins = { 1 },
 		.channels = 1,
 	},
-#endif
 	/* Microphone: Analog Capture, Mono */
 	{
 		/* IACC -> Resampler, 1ch */
@@ -441,7 +459,6 @@ struct kasdb_link __on_dram link[] = {
 		.sink_pins = { 3, 4 },
 		.channels = 2,
 	},
-#if 0
 	/* USP */
 	{
 		/* usp3 -> Mixer3, 2ch */
@@ -519,5 +536,4 @@ struct kasdb_link __on_dram link[] = {
 		.sink_pins = { 1, 2 },
 		.channels = 2,
 	},
-#endif
 };

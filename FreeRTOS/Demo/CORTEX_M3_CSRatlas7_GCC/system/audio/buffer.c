@@ -39,8 +39,8 @@
 #include "ctypes.h"
 #include "audio_protocol.h"
 
-static SemaphoreHandle_t ep_handler_buffer_mutex;
-static u32 ep_handler_buffer_use_mask[BIT_WORD(EP_HANDLER_TOTAL_CELL)];
+SemaphoreHandle_t ep_handler_buffer_mutex;
+u32 ep_handler_buffer_use_mask[BIT_WORD(EP_HANDLER_TOTAL_CELL)];
 
 void buffer_init(void)
 {
@@ -54,21 +54,21 @@ void buffer_init(void)
 struct ep_handler *get_ep_handler(void)
 {
 	int i;
-	struct ep_handler *handler = NULL;
+	u32 handler = NULL;
 
 	xSemaphoreTake(ep_handler_buffer_mutex, portMAX_DELAY);
 	for (i = 0; i < EP_HANDLER_TOTAL_CELL; i++) {
 		if (!__test_bit(i, (volatile unsigned long *)ep_handler_buffer_use_mask)) {
 			__set_bit(i, (volatile unsigned long *)ep_handler_buffer_use_mask);
-			handler = (struct ep_handler *)(KAS_EP_HANDLER_BUFF_MEM_START_ADDR +
-					i * sizeof(struct ep_handler) - SOC_SYSTEM_MAP);
+			handler = (u32)(KAS_EP_HANDLER_BUFF_MEM_START_ADDR +
+					i * EP_SIZE - SOC_SYSTEM_MAP + SOC_SYSAHB_DDRAM);
 			break;
 		}
 	}
 	xSemaphoreGive(ep_handler_buffer_mutex);
 	if (handler == NULL)
 		LOG("Kas Endpoint handler pool is full.\n");
-	return handler;
+	return (struct ep_handler *)handler;
 }
 
 void put_ep_handler(struct ep_handler *handler)
@@ -76,13 +76,13 @@ void put_ep_handler(struct ep_handler *handler)
 	int index;
 	u32 offset;
 
-	offset = (u32)handler + SOC_SYSTEM_MAP - KAS_EP_HANDLER_BUFF_MEM_START_ADDR;
+	offset = (u32)handler -SOC_SYSAHB_DDRAM + SOC_SYSTEM_MAP - KAS_EP_HANDLER_BUFF_MEM_START_ADDR;
 	if (offset % sizeof(struct ep_handler)) {
 		LOG("Error handler address: %x\n", handler);
 		return;
 	}
 
-	index = offset / sizeof(struct ep_handler);
+	index = offset / EP_SIZE;
 	xSemaphoreTake(ep_handler_buffer_mutex, portMAX_DELAY);
 	__clear_bit(index, (volatile unsigned long *)ep_handler_buffer_use_mask);
 	xSemaphoreGive(ep_handler_buffer_mutex);

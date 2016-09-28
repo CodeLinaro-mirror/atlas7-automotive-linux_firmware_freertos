@@ -42,6 +42,7 @@
 #include "image_header.h"
 #include "io.h"
 #include "misclib.h"
+#include "task.h"
 #include "kalimba.h"
 #include "kalimba_ipc.h"
 
@@ -486,19 +487,23 @@ static void firmware_download(u32 *fw_data)
 #endif
 }
 
-void kalimba_init(void)
+void kalimba_load_firmware(u32 *kalimba_fw_addr)
 {
-	u32 *kalimba_fw_addr;
 	u32 kalimba_fw_size;
 
-	kalimba_fw_addr = (u32 *) uxGetImageAddressAndSize(IMAGE_ID_KALIMBA_FW,
+	if (kalimba_fw_addr == NULL)
+		kalimba_fw_addr = (u32 *) uxGetImageAddressAndSize(IMAGE_ID_KALIMBA_FW,
 			&kalimba_fw_size);
-
-	/* Enable kalimba clock */
-	clkc_enable_kalimba();
 
 	firmware_download(kalimba_fw_addr);
 	firmware_run_pm(0);
+}
+
+void kalimba_init(void)
+{
+	/* Enable kalimba clock */
+	clkc_enable_kalimba();
+	kalimba_load_firmware(NULL);
 }
 
 /* Kalimba messages send functions*/
@@ -519,6 +524,39 @@ int kalimba_get_version_id(u32 *version_id, u16 *resp)
 
 	return ret;
 }
+
+TaskHandle_t  crash_polling_task;
+
+static void vCrash_polling_task(void *pvParameters)
+{
+	while (1) {
+		SOC_REG(A7DA_KAS_CPU_KEYHOLE_ADDR) = (KAS_DEBUG << 2)
+			| (0x2 << 30);
+		SOC_REG(A7DA_KAS_CPU_KEYHOLE_DATA) = KAS_DEBUG_STOP;
+		vTaskDelay(5 * 100); /* Test interval is 5 seconds */
+	}
+}
+
+static portBASE_TYPE kas_crash_test(char *pcWriteBuffer,
+		size_t xWriteBufferLen,
+		const char *pcCommandString)
+{
+	xTaskCreate(vCrash_polling_task,
+			"crash_polling_task", configMINIMAL_STACK_SIZE,
+			NULL, tskIDLE_PRIORITY + 1, &crash_polling_task);
+       return 0;
+}
+
+const CLI_Command_Definition_t kas_crash_testParameter =
+{
+	"kas_crash_test",
+	"\r\nkas_crash_test\r\n",
+	kas_crash_test,
+	0
+};
+
+const CLI_Command_Definition_t *P_KALIMBA_KAS_CRASH_TEST_CLI_Parameter =
+	&kas_crash_testParameter;
 
 static portBASE_TYPE get_fw_id( char *pcWriteBuffer,
 			size_t xWriteBufferLen,

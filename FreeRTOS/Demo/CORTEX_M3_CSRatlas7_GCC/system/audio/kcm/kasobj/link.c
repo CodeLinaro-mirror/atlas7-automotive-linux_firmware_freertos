@@ -57,7 +57,6 @@ static int link_init(struct kasobj *obj)
 
 static int link_get(struct kasobj *obj, const struct kasobj_param *param)
 {
-	DebugMsg("%s enter \r\n",__func__);
 	int i;
 	struct kasobj_link *link = kasobj_to_link(obj);
 	const struct kasdb_link *db = link->db;
@@ -87,7 +86,6 @@ static int link_get(struct kasobj *obj, const struct kasobj_param *param)
 
 	kcm_debug("LK '%s' connected: '%s'-->'%s', %d channels\r\n",
 			obj->name, source->name, sink->name, db->channels);
-	DebugMsg("%s exit \r\n",__func__);
 	return 0;
 }
 

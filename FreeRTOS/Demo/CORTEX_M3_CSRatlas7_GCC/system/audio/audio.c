@@ -30,13 +30,25 @@
  * IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
 
-#include "audio.h"
+#include "kalimba.h"
+#include "iacc.h"
+#include "atlas7-codec.h"
+#include "i2s.h"
+#include "usp.h"
+#include "buffer.h"
+#include "chime.h"
 
 void audio_init(void)
 {
 	kalimba_init();
+	buffer_init();
+	chime_cp_audio_data();
 
 	atlas7_codec_setup();
 	atlas7_codec_start(1, 4, 0, 48000);
+	atlas7_codec_start(0, 1, 0x1080, 48000); /* Mono capture */
+	/* atlas7_codec_start(0, 2, 0x1850, 48000);  Stereo LineIn input */
 	iacc_setup();
+	i2s_setup(2, 48000, 0, 1);
+	usp_setup(0, 2, 48000, 0, 1);
 }

@@ -31,7 +31,6 @@
  */
 
 struct kasdb_hw __on_dram hw[] = {
-#if 0
 	{
 		.name = __S("so_i2s"),
 		.is_sink = 0,
@@ -194,7 +193,6 @@ struct kasdb_hw __on_dram hw[] = {
 		.def_rate = 0,
 		.bytes_per_ch = 192,
 	},
-#endif
 	{
 		.name = __S("si_iacc"),
 		.is_sink = 1,
