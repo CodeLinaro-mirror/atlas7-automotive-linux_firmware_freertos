@@ -48,6 +48,13 @@
 /* Access SoC Registers, must use the SOC_SYSTEM_MAP offset */
 #define SOC_REG(addr) (*((volatile unsigned long *)(TO_MCU_REG(addr))))
 
+#define REG_UPDATE_BITS(reg, mask, val)  do { \
+	volatile unsigned long _val = SOC_REG(reg); \
+	_val &= (~(mask)); \
+	_val |= (val); \
+	SOC_REG(reg) = _val; \
+} while(0)
+
 /* Convert DRAM in SoC address space */
 #define TO_SOC_DRAM(addr) (addr + SOC_SYSTEM_MAP)
 

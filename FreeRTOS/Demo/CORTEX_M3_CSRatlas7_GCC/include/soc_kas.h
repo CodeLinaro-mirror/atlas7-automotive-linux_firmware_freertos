@@ -81,7 +81,15 @@
 #define A7DA_KAS_CPU_KEYHOLE_DATA		(_KAS_REG_BASE + 0x508)
 #define A7DA_KAS_CPU_KEYHOLE_MODE		(_KAS_REG_BASE + 0x50C)
 
+#define A7DA_KAS_PM_SRAM_BYTES			(256 * 1024)
+#define A7DA_KAS_DM1_SRAM_BYTES			(96 * 1024)
+#define A7DA_KAS_DM2_SRAM_BYTES			(96 * 1024)
+
+#define A7DA_KAS_PM_SRAM_SIZE			(A7DA_KAS_PM_SRAM_BYTES / 4)
+#define A7DA_KAS_DM1_SRAM_SIZE			(A7DA_KAS_DM1_SRAM_BYTES / 4)
+#define A7DA_KAS_DM2_SRAM_SIZE			(A7DA_KAS_DM2_SRAM_BYTES / 4)
+
 /* Setup Kalimba DSP */
-void prvSetupKas( void );
+void prvSetupKas(void);
 
 #endif /* __ATLAS7_KAS_H__ */

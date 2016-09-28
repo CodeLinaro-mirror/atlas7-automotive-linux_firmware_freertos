@@ -55,6 +55,9 @@ include build/canbus.mk
 # config file for rpmsg
 include build/rpmsg.mk
 
+#config file for audio
+include build/audio.mk
+
 # config file for utils
 include build/utils.mk
 

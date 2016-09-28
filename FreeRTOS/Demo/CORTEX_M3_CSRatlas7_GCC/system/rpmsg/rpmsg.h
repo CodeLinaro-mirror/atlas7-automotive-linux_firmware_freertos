@@ -86,4 +86,6 @@ int rpmsg_trysend_offchannel(struct rpmsg_device *rpdev, u32 local, u32 remote,
 			local, remote, data, len, false);
 }
 
+struct rpmsg_device * rpmsg_create_device(const char *name, rpmsg_rx_cb_t cb,
+			u32 local, u32 remote);
 #endif /* __RPMSG_H__ */

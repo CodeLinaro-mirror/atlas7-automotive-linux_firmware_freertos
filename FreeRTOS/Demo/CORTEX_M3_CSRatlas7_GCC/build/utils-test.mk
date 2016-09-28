@@ -44,8 +44,8 @@ CFLAGS+=-D CONFIG_ENABLE_SYSRTC_TEST
 OBJS += ${OBJDIR}/rtc_test.o
 
 # Objects for ipc test
-CFLAGS+=-D CONFIG_ENABLE_IPC_TEST
-OBJS += ${OBJDIR}/ipc_test.o
+# CFLAGS+=-D CONFIG_ENABLE_IPC_TEST
+# OBJS += ${OBJDIR}/ipc_test.o
 
 # Objects for virtio CAN test
 CFLAGS+=-D CONFIG_ENABLE_VCAN_TEST

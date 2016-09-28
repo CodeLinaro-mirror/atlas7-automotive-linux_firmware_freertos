@@ -34,6 +34,8 @@
 #include "rproc.h"
 #include "rpmsg.h"
 
+#include "system/audio/audio_protocol.h"
+
  /* virtio remote processor messaging */
 #define VIRTIO_ID_RPMSG	7
 
@@ -45,7 +47,7 @@
 /* This MMIO space store the rpmsg memory pool's physical address */
 #define RPMSG_MMIO_MEMPOOL	MMIO_CONFIG_BASE
 
-#define RPMSG_MAX_ENDPOINTS	1
+#define RPMSG_MAX_ENDPOINTS	2
 
 struct virtio_rpmsg_bus {
 	int status;
@@ -115,7 +117,7 @@ failed:
 	return ept;
 }
 
-int rpmsg_create_device(const char *name, rpmsg_rx_cb_t cb,
+struct rpmsg_device *rpmsg_create_device(const char *name, rpmsg_rx_cb_t cb,
 			u32 local, u32 remote)
 {
 	int err;
@@ -125,17 +127,19 @@ int rpmsg_create_device(const char *name, rpmsg_rx_cb_t cb,
 	ept = __rpmsg_create_device(&rpmsg_bus, name, cb,
 					local, remote);
 	if (!ept)
-		return -ENOSPC;
+		return NULL;
 
 	strncpy(nsm.name, name, RPMSG_NAME_SIZE);
 	nsm.addr = ept->local;
 	nsm.flags = RPMSG_NS_CREATE;
 
 	err = rpmsg_sendto(ept, &nsm, sizeof(nsm), RPMSG_NS_ADDR);
-	if (err)
+	if (err) {
 		LOG("failed to announce service %d\r\n", err);
+		return NULL;
+	}
 
-	return err;
+	return ept;
 }
 
 /* super simple buffer "allocator" that is just enough for now */
@@ -356,7 +360,7 @@ static int __rpmsg_turn_online(struct virtio_device *vdev,
 	}
 
 	DebugMsg("rpmsg host is online\r\n");
-
+	audio_protocol_init();
 	return 0;
 }
 

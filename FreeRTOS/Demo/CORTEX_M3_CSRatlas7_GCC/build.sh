@@ -45,6 +45,11 @@ SIGN=$poky/poky/sources/linux-x86/devtools/sign/sign
 M3KEY=$poky/poky/sources/linux-x86/devtools/sign/M3_key.bin
 UBOOT=$poky/poky/build/burn-image-here/u-boot.csr
 SOCTEST=~/workspace/soctest
+poky=/home/zhxue/yocto
+SIGN=$poky/poky/sources/linux-x86/devtools/sign/sign
+M3KEY=$poky/poky/sources/linux-x86/devtools/sign/M3_key.bin
+UBOOT=$poky/poky/build/burn-image-here/u-boot.csr
+SOCTEST=/media/zhxue/work/soctest-early-audio
 CC=${CROSS_COMPILE}gcc
 BIN=${CROSS_COMPILE}objcopy
 FREERTOS_RECOVER_CANTP_ARCCORE_TRAIL_VERSION="no"
@@ -54,7 +59,16 @@ l_isIndependentMode=1
 l_isM3BackupImage=0
 l_isTestMode=0
 
-if [ $# -eq 1 ] ; then
+check_build_result()
+{
+	if [ $? -ne 0 ]; then
+		exit;
+	fi
+}
+
+
+
+if [ $# -eq 2 ] ; then
 	if [ $1 = 'i' ]; then
 		l_isIndependentMode=1
 	elif [ $1 = 'd' ]; then	# switch to dependent mode
@@ -66,6 +80,15 @@ if [ $# -eq 1 ] ; then
 		l_isIndependentMode=1
 		l_isTestMode=1
 	fi
+
+	readonly removable=$(cat /sys/block/$2/removable)
+	if [ ! "$removable" = "1" ]; then
+		echo -e "'$2' is not your SDCARD or NAND disk! Please be careful!\a"
+		exit 1
+	fi
+else
+	echo "need 2 params, example ./build.sh mode sd_name"
+	exit 1
 fi
 
 echo
@@ -166,21 +189,27 @@ else
 fi
 
 cd bootloader
-make all BOARD_VER=atlas7b ROMAPI_VER=atlas7b3 DEBUG=no
+make all BOARD_VER=atlas7b ROMAPI_VER=atlas7b2 DEBUG=no
+check_build_result
 
 cd ../recover
 make all BOARD_VER=atlas7b DEBUG=yes
+check_build_result
 
 cd tool-util
 make all
+check_build_result
+
 cd ../..
 ln -fs recover/tool-util/loaderserver.exe loaderserver.exe
 
 cd wakeup
 make all BOARD_VER=atlas7b DEBUG=no
+check_build_result
 
 cd ..
 make all M3_TEST_ENABLE=yes BOARD_VER=atlas7b TINY_LOADER_USED=yes M3_LOADER_ENABLE=no STRIP_UNUSED=no FREERTOS_DEBUG=yes
+check_build_result
 
 if [ $l_isIndependentMode -eq 1 ] ; then
 if [ $l_isTestMode -eq 1 ] ; then
@@ -277,12 +306,20 @@ else
 	cp recover/out/recover.bin release
 	cp wakeup/out/wakeup.bin release
 	cp gcc/RTOSDemo.bin release/freertos.bin
+
+	if [ ! -f release/kalimba.fw ] ; then
+		echo "need to copy kalimba.fw"
+		cp $poky/poky/sources/freertos/FreeRTOS/Demo/CORTEX_M3_CSRatlas7_GCC/release/kalimba.fw release/kalimba.fw
+	fi
+	
 	cd release
 	echo "unsigned long image_header[][3] = {" > image_header.c
 	echo "    { 0 /* bootlader.bin */, $M3_BASE+0 , `wc -c bootloader.bin | cut -d \" \" -f 1` }," >> image_header.c
 	echo "    { 0xFFFFFFFF /* recover.bin   */, $M3_BASE+32*1024 , `wc -c recover.bin    | cut -d \" \" -f 1` }," >> image_header.c
 	echo "    { 2 /* freertos.bin  */, $M3_BASE+64*1024 , `wc -c freertos.bin   | cut -d \" \" -f 1` }," >> image_header.c
 	echo "    { 3 /* wakeup.bin    */, $M3_BASE+32*1024, `wc -c wakeup.bin     | cut -d \" \" -f 1` }," >> image_header.c
+	echo "    { 0xFFFFFFFF /* uboot.bin   */, 0xFFFFFFFF , `wc -c recover.bin    | cut -d \" \" -f 1` }," >> image_header.c
+	echo "    { 5 /* kalimba.fw    */, $M3_BASE+320*1024, `wc -c kalimba.fw     | cut -d \" \" -f 1` }," >> image_header.c
 	echo "};" >> image_header.c
 	$CC -mthumb -mcpu=cortex-m3 -O3 -c image_header.c -o image_header.o
 	$BIN -O binary image_header.o image_header.bin
@@ -290,7 +327,8 @@ else
 	truncate -s  4k image_header.bin
 	truncate -s 32k recover.bin
 	truncate -s 32k wakeup.bin
-	cat bootloader.bin image_header.bin wakeup.bin freertos.bin > freertos-dep.bin
+	truncate -s 256k freertos.bin
+	cat bootloader.bin image_header.bin wakeup.bin freertos.bin kalimba.fw > freertos-dep.bin
 
 	cat image_header.c
 	
@@ -301,22 +339,24 @@ chmod +x *.bin
 ls -l
 if [ $l_isIndependentMode -eq 1 ] ; then
 
-sudo cp -v freertos-ind*.bin /media/pw25/root/home/root/
+	sudo cp -v freertos-ind*.bin /media/${USER}/root/home/root/
 
-echo "the last step when start the EVB with the SD card:"
-echo "    switch BOOT_SEL 4th pin to pin4, change to dependent mode;"
-echo "    qspi_loop.sh -f freertos.bin freertos.txt;"
-echo "    switch BOOT_SEL 4th pin to pin5, change to independent mode and then reboot."
+	echo "the last step when start the EVB with the SD card:"
+	echo "    switch BOOT_SEL 4th pin to pin4, change to dependent mode;"
+	echo "    qspi_loop.sh -f freertos.bin freertos.txt;"
+	echo "    switch BOOT_SEL 4th pin to pin5, change to independent mode and then reboot."
 
-sudo umount -fl /media/pw25/boot
-sudo umount -fl /media/pw25/data
-sudo umount -fl /media/pw25/user
-sudo umount -fl /media/pw25/root
+	sudo umount -fl /media/${USER}/boot
+	sudo umount -fl /media/${USER}/data
+	sudo umount -fl /media/${USER}/user
+	sudo umount -fl /media/${USER}/root
 else
-cp -v freertos-dep.bin $SOCTEST/out/atlas7cb/RTOSDemo.bin
-cd $SOCTEST
-make uboot
-cd $SOCTEST/out/atlas7cb
-sudo cp -v ../../scripts/flash.sh .
-sudo ./flash.sh sdc uboot
+	cp -v freertos-dep.bin $SOCTEST/out/atlas7cb/RTOSDemo.bin
+	cd $SOCTEST
+	make uboot
+	check_build_result
+	cd $SOCTEST/out/atlas7cb
+	sudo cp -v ../../scripts/flash.sh .
+	sudo ./flash.sh $2 uboot
 fi
+
