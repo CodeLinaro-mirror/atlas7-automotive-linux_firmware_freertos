@@ -112,6 +112,7 @@ void vLoaderStartup(void)
 	PWRC_CLEAR_DDR_INITIALIZED_FLAG();
 	ddr_init();
 	PWRC_CLEAR_CLOCK_INITIALIZED_FLAG();
+	PWRC_CLEAR_CLOCK_LATE_INITIALIZED_FLAG();
 	PWRC_CLEAR_DDR_INITIALIZED_FLAG();
 	__asm__ __volatile__ ("dsb" : : : "memory");
 

@@ -230,6 +230,7 @@ void __stack_chk_fail(void)
 /*-----------------------------------------------------------*/
 extern unsigned int Vectors;
 /*-----------------------------------------------------------*/
+#if 0
 static void vClkcCheckCa7ReadyFlags(void)
 {
 	while(SOC_REG(A7DA_CLKC_CLKC_SW_REG5) != BOOT_TEST_A7_READY)
@@ -250,7 +251,7 @@ static void vHandshakeWithCa7( void )
 	clkc_clr_m3_ready_flags();
 	clkc_clr_a7_ready_flags();
 }
-
+#endif
 static void prvWdgHandler( eGptChipId eChipId,uint8_t ucGptIdx,void *pxData)
 {
 	vGotoPowerResetA7();
@@ -358,6 +359,7 @@ static void prvStartupTask(void *pvParameters)
 	if( (0xFFFFFFFF != uxGetImageAddress(IMAGE_ID_KALIMBA_FW)) &&
 	    (0xFFFFFFFF != uxGetImageAddress(IMAGE_ID_AUDIO_FILE)) )
 	{
+		DebugMsg("Start early audio\r\n");
 		audio_init();
 	}
 

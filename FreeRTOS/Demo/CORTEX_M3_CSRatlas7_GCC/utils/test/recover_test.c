@@ -36,6 +36,7 @@
 /* FreeRTOS+CLI includes. */
 #include "FreeRTOS_CLI.h"
 #include "soc_pwrc.h"
+#include "soc_pwrc_retain.h"
 #include "io.h"
 #include "pm.h"
 #include "soc_timer.h"
@@ -75,6 +76,9 @@ static void __on_retain EcuReset(void)
 
 void __on_retain vEnterRecoverMode(void)
 {
+	PWRC_CLEAR_CLOCK_INITIALIZED_FLAG();
+	PWRC_CLEAR_CLOCK_LATE_INITIALIZED_FLAG();
+	PWRC_CLEAR_DDR_INITIALIZED_FLAG();
 	RECOVER_FLAG_MEM  = RECOVER_FLAG_MAGIC;
 	vDcacheFlush();	/* make sure write to retain */
     vPmResetNorFlash();
@@ -83,6 +87,9 @@ void __on_retain vEnterRecoverMode(void)
 
 void __on_retain vEnterDependentMode(void)
 {
+    PWRC_CLEAR_CLOCK_INITIALIZED_FLAG();
+    PWRC_CLEAR_CLOCK_LATE_INITIALIZED_FLAG();
+    PWRC_CLEAR_DDR_INITIALIZED_FLAG();
     RECOVER_FLAG_MEM = DEPENDEDNT_FLAG_MAGIC;
     vDcacheFlush();	/* make sure write to retain */
     vPmResetNorFlash();

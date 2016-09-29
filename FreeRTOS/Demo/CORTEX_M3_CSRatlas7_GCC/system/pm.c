@@ -435,7 +435,9 @@ void __on_retain vGotoPowerSavingMode( uint32_t uxPmLevel )
 	}
 
 	PWRC_CLEAR_CLOCK_INITIALIZED_FLAG();
+	PWRC_CLEAR_CLOCK_LATE_INITIALIZED_FLAG();
 	PWRC_CLEAR_DDR_INITIALIZED_FLAG();
+	vDcacheFlush();
 
 	SirfDrive3_DeInit();
 
@@ -568,7 +570,9 @@ void __on_retain vGotoPowerResetA7( void )
 #endif
 
 	PWRC_CLEAR_CLOCK_INITIALIZED_FLAG();
+	PWRC_CLEAR_CLOCK_LATE_INITIALIZED_FLAG();
 	PWRC_CLEAR_DDR_INITIALIZED_FLAG();
+	vDcacheFlush();
 
 	SirfDrive3_DeInit();
 
