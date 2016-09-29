@@ -107,4 +107,5 @@ void vNocClkReconnectAndNoWait( void );
 void vNocClkDisconnect( void );
 void vM3WakeupA7( void );
 void vGotoPowerResetA7( void );
+void vPmResetNorFlash(void);
 #endif /* __PM_H__ */

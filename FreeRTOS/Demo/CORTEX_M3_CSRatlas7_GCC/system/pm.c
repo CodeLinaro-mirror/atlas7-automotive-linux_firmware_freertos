@@ -159,9 +159,11 @@ void __on_retain vChangeCpuClock( uint32_t uxClk )
 #define RESET_LATCH_STANDALONE	0x00BA
 uint32_t __on_retain uxPmCheckBootMode( void )
 {
+#ifdef __M3_INDEPENDENT__
 	/* The Reset Latch is invalid, treat as dependent mode */
 	if( SOC_REG( PWRC_RESET_LATCH_REG ) & BIT4 )
 		return PM_BOOT_INDEPENDENT;
+#endif
 	return PM_BOOT_DEPENDENT;
 }
 
@@ -627,6 +629,11 @@ static void __on_retain prvResetNorFlash( void )
 
 	SOC_REG(A7DA_GPIO_RTCM_CFG_4) = gpio4_save;
 	SOC_REG(A7DA_GPIO_RTCM_CFG_8) = gpio8_save;
+}
+
+void __on_retain vPmResetNorFlash(void)
+{
+    prvResetNorFlash();
 }
 
 static void __on_retain prvPowerManagementHandler( void )

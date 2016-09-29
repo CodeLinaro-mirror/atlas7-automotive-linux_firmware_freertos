@@ -208,6 +208,9 @@ cd ..
 make all M3_TEST_ENABLE=yes BOARD_VER=atlas7b TINY_LOADER_USED=yes M3_LOADER_ENABLE=no STRIP_UNUSED=no FREERTOS_DEBUG=yes
 check_build_result
 
+make all TARGET=freertos-dep M3_MODE=dependent M3_BASE=0x05400000 M3_TEST_ENABLE=yes BOARD_VER=atlas7b TINY_LOADER_USED=no M3_LOADER_ENABLE=no STRIP_UNUSED=no FREERTOS_DEBUG=yes
+check_build_result
+
 if [ $l_isIndependentMode -eq 1 ] ; then
 if [ $l_isTestMode -eq 1 ] ; then
 	make all TARGET=freertos-nt M3_TEST_ENABLE=yes BOARD_VER=atlas7b TINY_LOADER_USED=no M3_LOADER_ENABLE=no STRIP_UNUSED=no FREERTOS_DEBUG=yes
@@ -226,6 +229,7 @@ if [ $l_isIndependentMode -eq 1 ] ; then
 	$SIGN -r recover/out/recover.bin $M3KEY release/recover0.bin 0 0
 	$SIGN -r wakeup/out/wakeup.bin $M3KEY release/wakeup0.bin 0 0
 	$SIGN -r gcc/RTOSDemo.bin $M3KEY release/freertos0.bin 0 0
+	cp gcc/freertos-dep.bin release/freertos-dep.bin
 
 	cd release
 
@@ -246,6 +250,7 @@ if [ $l_isIndependentMode -eq 1 ] ; then
 		echo "    { 0xFFFFFFFF, 0xFFFFFFFF , 0xFFFFFFFF }," >> image_header.c
 		echo "    { 5 /* kalimba.fw    */, $M3_BASE+1024*1024-0x240, `wc -c kalimba.fw	   | cut -d \" \" -f 1` }," >> image_header.c
 		echo "    { 6 /* audio.raw     */, $M3_BASE+(1024+512)*1024-0x240, `wc -c audio.raw	| cut -d \" \" -f 1` }," >> image_header.c
+		echo "    { 7 /* freertos-dep     */, $M3_BASE+(64+672)*1024-0x240, `wc -c freertos-dep.bin    | cut -d \" \" -f 1` }," >> image_header.c
 	fi
 
 
@@ -258,11 +263,12 @@ if [ $l_isIndependentMode -eq 1 ] ; then
 	if [ $l_isTestMode -eq 1 ] ; then
 		truncate -s 1952k freertos.bin
 	else
-		truncate -s 928k freertos.bin
+		truncate -s 672k freertos.bin
 	fi
+	truncate -s 256k freertos-dep.bin
 	truncate -s 32k wakeup.bin
-	cat bootloader.bin image_header.bin recover.bin freertos.bin wakeup.bin kalimba.fw audio.raw > freertos-ind.bin
-	cat bootloader.bin image_header.bin recover.bin freertos.bin wakeup.bin $UBOOT > freertos-ind-with-boot.bin
+	cat bootloader.bin image_header.bin recover.bin freertos.bin freertos-dep.bin wakeup.bin kalimba.fw audio.raw > freertos-ind.bin
+	#cat bootloader.bin image_header.bin recover.bin freertos.bin freertos-dep.bin wakeup.bin $UBOOT > freertos-ind-with-boot.bin
   	if [ $l_isTestMode -eq 1 ] ; then
 		# for test of the boot time saving
 		truncate -s 250k ../gcc/RTOSDemo.bin

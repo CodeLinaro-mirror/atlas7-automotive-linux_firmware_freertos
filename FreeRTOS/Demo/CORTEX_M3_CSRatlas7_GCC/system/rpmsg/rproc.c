@@ -392,6 +392,8 @@ void INT_IPC_TRGT2_INIT1_INTR1_Handler(void)
 	portBASE_TYPE xHigherPriorityTaskWoken = pdFALSE;
 	struct rproc *rproc = ipc_rprocs[RPROC_A7NS_M3_1];
 
+    if(NULL==rproc) return;
+
 	NVIC_DisableIRQ(INT_IPC_TRGT2_INIT1_INTR1_IRQn);
 
 	LOG("INT_IPC_TRGT2_INIT1_INTR1_Handler!!!!\r\n");

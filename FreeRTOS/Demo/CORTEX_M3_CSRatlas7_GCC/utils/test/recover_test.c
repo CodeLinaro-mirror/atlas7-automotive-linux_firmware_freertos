@@ -43,14 +43,14 @@
 
 #include "debug.h"
 #include "soc_iobridge.h"
+#include "misclib.h"
 
 #define RECOVER_FLAG_MAGIC    0x98921320
+#define DEPENDEDNT_FLAG_MAGIC 0x334478AB
 
 #define RECOVER_FLAG_MEM  MEM(PM_RECOVER_FLAG_MEM)
 
-
-
-static void EcuReset(void)
+static void __on_retain EcuReset(void)
 {
 #if 0
 	SOC_REG(A7DA_M3_TIMER_32COUNTER_WD_CTRL) = 0;	/* stop firstly */
@@ -73,32 +73,59 @@ static void EcuReset(void)
 #endif
 }
 
-void vEnterRecoverMode(void)
+void __on_retain vEnterRecoverMode(void)
 {
 	RECOVER_FLAG_MEM  = RECOVER_FLAG_MAGIC;
 	vDcacheFlush();	/* make sure write to retain */
+    vPmResetNorFlash();
 	EcuReset();
+}
+
+void __on_retain vEnterDependentMode(void)
+{
+    RECOVER_FLAG_MEM = DEPENDEDNT_FLAG_MAGIC;
+    vDcacheFlush();	/* make sure write to retain */
+    vPmResetNorFlash();
+    EcuReset();
 }
 
 static portBASE_TYPE prvRecoverCmd( char *pcWriteBuffer, size_t xWriteBufferLen, const char *pcCommandString )
 {
+	char *pcParameter1;
+	BaseType_t xParameter1StringLength;
+	uint32_t uxOption = 0;
 
-	uint32_t uxBootMode = uxPmCheckBootMode();
-	if( PM_BOOT_INDEPENDENT == uxBootMode )
+
+	pcParameter1 = ( char * )FreeRTOS_CLIGetParameter( pcCommandString, 1, &xParameter1StringLength );
+	if(NULL != pcParameter1)
 	{
-		vEnterRecoverMode();
+		pcParameter1[ xParameter1StringLength ] = 0x00;
+		uxOption = ( uint32_t )strtoul(pcParameter1, NULL, 0);
 	}
-	else
-	{
-		DebugMsg("This command is invalid for Dependent mode\r\n");
-	}
+    if(0 == uxOption)
+    {
+        uint32_t uxBootMode = uxPmCheckBootMode();
+        if( PM_BOOT_INDEPENDENT == uxBootMode )
+        {
+            vEnterRecoverMode();
+        }
+        else
+        {
+            DebugMsg("This command is invalid for Dependent mode\r\n");
+        }
+    }
+    else
+    {
+        vEnterDependentMode();
+    }
 	return 0;
 }
 
 const CLI_Command_Definition_t recoverParameter =
 {
     "recover",
-    "\rrecover:\r\n    request to enter recover firmware\r\n",
+    "\rrecover <option>:\r\n    request to enter recover firmware\r\n"
+    "\roptiron: 0 - CAN recover, 1 - dependent boot\r\n",
     prvRecoverCmd,
     -1
 };

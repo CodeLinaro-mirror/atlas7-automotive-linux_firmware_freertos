@@ -110,6 +110,14 @@ endif
 
 include build/makedefs
 
+ifeq (${M3_MODE}, independent)
+	CFLAGS+=-D __M3_INDEPENDENT__
+endif
+
+ifeq ($(M3_BACKUP),yes)
+CFLAGS += -D__M3_BACKUP__
+endif
+
 #
 # strip the un-used function and data
 #
