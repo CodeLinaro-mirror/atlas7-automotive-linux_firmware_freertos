@@ -71,9 +71,19 @@
 #include "utils/test/canbus_demo_lib.h"
 #endif
 
+#include "image_header.h"
+
 extern int _dram;
 extern int _dram_load_offset;
 extern int _dram_size;
+
+extern void clock_init(void);
+extern void clk_src_late_init(void);
+extern int ddr_init(void);
+
+DECLARE_API_GET_IMAGE_ADDRESS()
+DECLARE_API_GET_IMAGE_SIZE()
+DECLARE_API_GET_IMAGE_ADDRESS_AND_SIZE()
 
 #ifdef __PIC_ENABLE__
 #define RELOCATE_FLAG	( 0xFC << 24 )
@@ -246,12 +256,19 @@ static void prvWdgHandler( eGptChipId eChipId,uint8_t ucGptIdx,void *pxData)
 	vGotoPowerResetA7();
 }
 
-extern void clock_init(void);
-extern int ddr_init(void);
 void prvSetupHardware( void )
 {
 	/* boost QSPI in independent mode */
 	prvCheckAndBoostIndepMode();
+
+	/* try to initialize clock, ignore the failed condition */
+	clock_init();
+
+	/* try to initialize ddr, ignore the failed condition */
+	ddr_init();
+
+	/* try to initialize clock late source, ignore the failed condition */
+	clk_src_late_init();
 
 	/* IPC need this clk */
 	clkc_enable_vdifm_nocr();
@@ -310,8 +327,9 @@ static uint32_t uxStartupTime;
 extern unsigned int debugRecorderDataPtr;
 static void prvStartupTask(void *pvParameters)
 {
-
-	vHandshakeWithCa7();
+	/* M3 will initialize the clock and ddr if not initialized by A7 uboot
+	 * so no need to handshake */
+	/* vHandshakeWithCa7(); */
 
 	/* here DRAM is ready, init its section */
 	memcpy(&_dram,(void*)(MEM(PM_ARG_BOOT_ENTRY)+(uint32_t)&_dram_load_offset),(size_t)&_dram_size);
@@ -337,6 +355,14 @@ static void prvStartupTask(void *pvParameters)
 
 	vTaskRemoteprocCreate();
 
+    if( (0xFFFFFFFF != uxGetImageAddress(IMAGE_ID_KALIMBA_FW)) &&
+        (0xFFFFFFFF != uxGetImageAddress(IMAGE_ID_AUDIO_FILE)) )
+    {
+        audio_init();
+        kalimba_ipc_init();
+        kcm_init();
+    }
+
 	vUARTCommandConsoleStart( mainUART_COMMAND_CONSOLE_STACK_SIZE + 8,
 				mainUART_COMMAND_CONSOLE_TASK_PRIORITY );
 	vRegisterSampleCLICommands();
@@ -355,10 +381,6 @@ static void prvStartupTask(void *pvParameters)
 	DebugMsg(" STEP-A, PON status = %X\r\n",uxIoBridgeRead( A7DA_PWRC_PON_STATUS ));
 #endif
 	DebugMsg(" BUILD @ %s %s, start cost %dus(%dus)\r\n",__DATE__,__TIME__,uxStartupTime,MEM(PM_BOOT_TIME_MEM));
-
-	audio_init();
-	kalimba_ipc_init();
-	kcm_init();
 
 	vTaskDelete(NULL); /* end of startup, job is done */
 }

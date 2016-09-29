@@ -43,13 +43,10 @@ export CROSS_COMPILE=arm-linux-gnueabihf-
 poky=~/workspace/stepb
 SIGN=$poky/poky/sources/linux-x86/devtools/sign/sign
 M3KEY=$poky/poky/sources/linux-x86/devtools/sign/M3_key.bin
-UBOOT=$poky/poky/build/burn-image-here/u-boot.csr
 SOCTEST=~/workspace/soctest
-poky=/home/zhxue/yocto
-SIGN=$poky/poky/sources/linux-x86/devtools/sign/sign
-M3KEY=$poky/poky/sources/linux-x86/devtools/sign/M3_key.bin
-UBOOT=$poky/poky/build/burn-image-here/u-boot.csr
-SOCTEST=/home/zhxue/soctest
+
+UBOOT=$SOCTEST/out/atlas7cb/u-boot.csr
+
 CC=${CROSS_COMPILE}gcc
 BIN=${CROSS_COMPILE}objcopy
 FREERTOS_RECOVER_CANTP_ARCCORE_TRAIL_VERSION="no"
@@ -232,6 +229,9 @@ if [ $l_isIndependentMode -eq 1 ] ; then
 
 	cd release
 
+	cp -v $poky/poky/build/tmp/work/atlas7_arm-poky-linux-gnueabi/kalimba/1.0-r0/prebuilts/atlas7/kalimba/m3/kalimba.fw ./kalimba.fw
+	cp -v $poky/poky/build/tmp/work/atlas7_arm-poky-linux-gnueabi/kalimba/1.0-r0/prebuilts/atlas7/kalimba/m3/audio.raw ./audio.raw
+
 	echo "unsigned long image_header[][3] = {" > image_header.c
 	echo "    { 0 /* bootlader.bin */, $M3_BASE+0 , `wc -c ../bootloader/out/bootloader.bin | cut -d \" \" -f 1` }," >> image_header.c
 	echo "    { 1 /* recover.bin   */, $M3_BASE+32*1024 , `wc -c ../recover/out/recover.bin    | cut -d \" \" -f 1` }," >> image_header.c
@@ -241,7 +241,11 @@ if [ $l_isIndependentMode -eq 1 ] ; then
 		echo "    { 4 /* uboot.csr     */, $M3_BASE+2048*1024-0x240, `wc -c $UBOOT     | cut -d \" \" -f 1` }," >> image_header.c
 	else
 		echo "    { 3 /* wakeup.bin    */, $M3_BASE+(1024-32)*1024, `wc -c ../wakeup/out/wakeup.bin     | cut -d \" \" -f 1` }," >> image_header.c
-		echo "    { 4 /* uboot.csr     */, $M3_BASE+1024*1024-0x240, `wc -c $UBOOT     | cut -d \" \" -f 1` }," >> image_header.c
+		# echo "    { 4 /* uboot.csr     */, $M3_BASE+1024*1024-0x240, `wc -c $UBOOT     | cut -d \" \" -f 1` }," >> image_header.c
+        # no uboot for early-audio version
+		echo "    { 0xFFFFFFFF, 0xFFFFFFFF , 0xFFFFFFFF }," >> image_header.c
+		echo "    { 5 /* kalimba.fw    */, $M3_BASE+1024*1024-0x240, `wc -c kalimba.fw	   | cut -d \" \" -f 1` }," >> image_header.c
+		echo "    { 6 /* audio.raw     */, $M3_BASE+(1024+512)*1024-0x240, `wc -c audio.raw	| cut -d \" \" -f 1` }," >> image_header.c
 	fi
 
 
@@ -257,7 +261,7 @@ if [ $l_isIndependentMode -eq 1 ] ; then
 		truncate -s 928k freertos.bin
 	fi
 	truncate -s 32k wakeup.bin
-	cat bootloader.bin image_header.bin recover.bin freertos.bin wakeup.bin > freertos-ind.bin
+	cat bootloader.bin image_header.bin recover.bin freertos.bin wakeup.bin kalimba.fw audio.raw > freertos-ind.bin
 	cat bootloader.bin image_header.bin recover.bin freertos.bin wakeup.bin $UBOOT > freertos-ind-with-boot.bin
   	if [ $l_isTestMode -eq 1 ] ; then
 		# for test of the boot time saving
@@ -306,16 +310,6 @@ else
 	cp recover/out/recover.bin release
 	cp wakeup/out/wakeup.bin release
 	cp gcc/RTOSDemo.bin release/freertos.bin
-
-	if [ ! -f release/kalimba.fw ] ; then
-		echo "need to copy kalimba.fw"
-		cp $poky/poky/sources/freertos/FreeRTOS/Demo/CORTEX_M3_CSRatlas7_GCC/release/kalimba.fw release/kalimba.fw
-	fi
-
-	if [ ! -f release/audio.raw ] ; then
-		echo "need to copy audio.raw"
-		cp audio.raw release/audio.raw
-	fi
 	
 	cd release
 	echo "unsigned long image_header[][3] = {" > image_header.c
@@ -323,9 +317,6 @@ else
 	echo "    { 0xFFFFFFFF /* recover.bin   */, $M3_BASE+32*1024 , `wc -c recover.bin    | cut -d \" \" -f 1` }," >> image_header.c
 	echo "    { 2 /* freertos.bin  */, $M3_BASE+64*1024 , `wc -c freertos.bin   | cut -d \" \" -f 1` }," >> image_header.c
 	echo "    { 3 /* wakeup.bin    */, $M3_BASE+32*1024, `wc -c wakeup.bin     | cut -d \" \" -f 1` }," >> image_header.c
-	echo "    { 0xFFFFFFFF /* uboot.bin   */, 0xFFFFFFFF , `wc -c recover.bin    | cut -d \" \" -f 1` }," >> image_header.c
-	echo "    { 5 /* kalimba.fw    */, $M3_BASE+320*1024, `wc -c kalimba.fw     | cut -d \" \" -f 1` }," >> image_header.c
-	echo "    { 6 /* audio.raw    */, $M3_BASE+832*1024, `wc -c audio.raw     | cut -d \" \" -f 1` }," >> image_header.c
 	echo "};" >> image_header.c
 	$CC -mthumb -mcpu=cortex-m3 -O3 -c image_header.c -o image_header.o
 	$BIN -O binary image_header.o image_header.bin
@@ -333,9 +324,7 @@ else
 	truncate -s  4k image_header.bin
 	truncate -s 32k recover.bin
 	truncate -s 32k wakeup.bin
-	truncate -s 256k freertos.bin
-	truncate -s 512k kalimba.fw
-	cat bootloader.bin image_header.bin wakeup.bin freertos.bin kalimba.fw audio.raw > freertos-dep.bin
+	cat bootloader.bin image_header.bin wakeup.bin freertos.bin > freertos-dep.bin
 
 	cat image_header.c
 	

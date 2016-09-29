@@ -48,6 +48,9 @@
 #include "soc_iobridge.h"
 #include "soc_pwrc_retain.h"
 
+#define sirfsoc_rtc_iobrg_readl 	uxIoBridgeReadUnsafe
+#define sirfsoc_rtc_iobrg_writel	vIoBridgeWriteUnsafe
+
 #define request_hwlock()        REQUEST_HWLOCK(0)
 #define release_hwlock()        RELEASE_HWLOCK(0)
 
@@ -125,6 +128,8 @@
 #define trtwn   (SPARE ? 1 : 0)
 
 #define PWRC_PDN_CTRL_CLR_OFF  A7DA_PWRC_PDN_CTRL_CLR
+#define PWRC_PDN_DRAM_HOLD_BIT	0x8
+#define PWRC_DDR_LDO_CONFIG    A7DA_PWRC_DDR_LDO_CONFIG
 
 /*
  * Generic virtual read/write.  Note that we don't support half-word
@@ -232,22 +237,6 @@ static int ddr_freq_set_26(void)
 
 	return final_ddr_freq_x16;
 }
-static uint32_t sirfsoc_rtc_iobrg_readl(uint32_t uxOffset)
-{
-	volatile uint32_t data;
-
-	SOC_REG( A7DA_CPURTCIOBG_ADDR ) = uxOffset;
-	SOC_REG( A7DA_CPURTCIOBG_WRBE ) = 0;
-	SOC_REG( A7DA_CPURTCIOBG_CTRL ) = 1;
-
-	while( SOC_REG(A7DA_CPURTCIOBG_CTRL ) );
-
-	/* Store Data */
-	data = SOC_REG( A7DA_CPURTCIOBG_DATA );
-
-
-	return data;
-}
 
 /*
  * TODO: figure out the ddr controller setting sequence
@@ -300,6 +289,7 @@ static int ddr_init_internal(void)
 	int ret;
 	unsigned int val;
 	int i;
+	/* unsigned int ddr_ldo_config; */
 
 	apb_freq = 200;
 	ddr_freq_x16 = ddr_freq_set_26();
@@ -390,6 +380,13 @@ static int ddr_init_internal(void)
 	writel(0xb, A7DA_CLKC_RSTC_MEM_SW_RST_SET);
 	__udelay(1);
 	writel(0xd, A7DA_CLKC_MEM_LEAF_CLK_EN_SET);
+
+	/* Take over the DDR LDO control and enable internal DDR LDO*/
+	/* TODO: if do this in M3, system hang
+	ddr_ldo_config = sirfsoc_rtc_iobrg_readl(PWRC_DDR_LDO_CONFIG);
+	sirfsoc_rtc_iobrg_writel(ddr_ldo_config | 0x1,
+					PWRC_DDR_LDO_CONFIG);
+	*/
 
 #ifdef DDR_8BITS
 	writel(0x0, A7DA_MEMC_PHY_DX1GCR);
@@ -522,12 +519,8 @@ static int ddr_init_internal(void)
 			 10000, 0xee520000);
 		poll_reg(A7DA_MEMC_STAT, 0x70, 0x40, 1, -1);
 
-
-		writel(PWRC_PDN_CTRL_CLR_OFF, A7DA_CPURTCIOBG_ADDR);
-		writel(0x8, A7DA_CPURTCIOBG_DATA);
-		writel((0xF << 4) | 1, A7DA_CPURTCIOBG_WRBE);
-		writel(1, A7DA_CPURTCIOBG_CTRL);
-		poll_reg(A7DA_CPURTCIOBG_CTRL, 1, 0, 1000, -1);
+		sirfsoc_rtc_iobrg_writel(PWRC_PDN_DRAM_HOLD_BIT,
+						PWRC_PDN_CTRL_CLR_OFF);
 
 		modify_reg(A7DA_MEMC_PHY_PIR, ~(1 << 27), (1 << 27));
 		writel(0x40001, A7DA_MEMC_PHY_PIR);

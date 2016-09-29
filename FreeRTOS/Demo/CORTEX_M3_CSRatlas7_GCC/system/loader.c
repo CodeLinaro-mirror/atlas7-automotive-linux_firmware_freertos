@@ -56,7 +56,6 @@ extern int ddr_init(void);
 static uint32_t mark1,mark2,mark3,mark4,mark5,mark6;
 #endif
 
-DECLARE_API_GET_IMAGE_ADDRESS_AND_SIZE()
 /*
  *   loader will do load the u-boot.csr which was stored in the address of 0x80000(512K) of QSPI to
  * DDRAM address 0x100000(1M), and then notify A7 ROM code to start the DDRAM. That is the ROM code

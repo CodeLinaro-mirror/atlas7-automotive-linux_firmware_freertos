@@ -303,28 +303,37 @@ static void clk_src_init(void)
 /* clk_src_late_init() will be called in 2nd stage */
 void clk_src_late_init(void)
 {
-	/* ioclk */
-	writel(3, A7DA_CLKC_IO_CLK_SEL);
+	request_hwlock();
 
-	/* sdphy01 clock sel */
-	writel(9 << SYS0_SFT, A7DA_CLKC_SDPHY01_CLK_CFG);
-	writel(SYS0_EN, A7DA_CLKC_SDPHY01_CLK_DIVENA);
-	writel(SEL_SYS0, A7DA_CLKC_SDPHY01_CLK_SEL);
+	if(FALSE == PWRC_IS_CLOCK_LATE_INITIALIZED())
+	{
+		/* ioclk */
+		writel(3, A7DA_CLKC_IO_CLK_SEL);
 
-	/* sdphy23 clock sel */
-	writel(11 << SYS1_SFT, A7DA_CLKC_SDPHY23_CLK_CFG);
-	writel(SYS1_EN, A7DA_CLKC_SDPHY23_CLK_DIVENA);
-	writel(SEL_SYS1, A7DA_CLKC_SDPHY23_CLK_SEL);
+		/* sdphy01 clock sel */
+		writel(9 << SYS0_SFT, A7DA_CLKC_SDPHY01_CLK_CFG);
+		writel(SYS0_EN, A7DA_CLKC_SDPHY01_CLK_DIVENA);
+		writel(SEL_SYS0, A7DA_CLKC_SDPHY01_CLK_SEL);
 
-	/* sdphy45 clock sel */
-	writel(15 << SYS1_SFT, A7DA_CLKC_SDPHY45_CLK_CFG);
-	writel(SYS1_EN, A7DA_CLKC_SDPHY45_CLK_DIVENA);
-	writel(SEL_SYS1, A7DA_CLKC_SDPHY45_CLK_SEL);
+		/* sdphy23 clock sel */
+		writel(11 << SYS1_SFT, A7DA_CLKC_SDPHY23_CLK_CFG);
+		writel(SYS1_EN, A7DA_CLKC_SDPHY23_CLK_DIVENA);
+		writel(SEL_SYS1, A7DA_CLKC_SDPHY23_CLK_SEL);
 
-	/* sdphy67 clock sel */
-	writel(9 << SYS0_SFT, A7DA_CLKC_SDPHY67_CLK_CFG);
-	writel(SYS0_EN, A7DA_CLKC_SDPHY67_CLK_DIVENA);
-	writel(SEL_SYS0, A7DA_CLKC_SDPHY67_CLK_SEL);
+		/* sdphy45 clock sel */
+		writel(15 << SYS1_SFT, A7DA_CLKC_SDPHY45_CLK_CFG);
+		writel(SYS1_EN, A7DA_CLKC_SDPHY45_CLK_DIVENA);
+		writel(SEL_SYS1, A7DA_CLKC_SDPHY45_CLK_SEL);
+
+		/* sdphy67 clock sel */
+		writel(9 << SYS0_SFT, A7DA_CLKC_SDPHY67_CLK_CFG);
+		writel(SYS0_EN, A7DA_CLKC_SDPHY67_CLK_DIVENA);
+		writel(SEL_SYS0, A7DA_CLKC_SDPHY67_CLK_SEL);
+
+		PWRC_SET_CLOCK_LATE_INITIALIZED();
+	}
+
+	release_hwlock();
 }
 /* fields for register CLKC_ROOT_CLK_EN0_SET */
 #define A7DA_CLKC_ROOT_CLK_EN0_SET_AUDMSCM_KAS	BIT(0)
@@ -359,8 +368,11 @@ void clk_src_late_init(void)
 #define A7DA_CLKC_SDIO_LEAF_SDPHY_CLKEN			BIT(1)
 #define A7DA_CLKC_DMAC0_LEAF_UART0_IO_CLKEN		BIT(1)
 
-void clock_init(void)
+void  clock_init(void)
 {
+	/* wait for sure the A7 ROMcode ends the clock setting */
+	while(SOC_REG(A7DA_CLKC_SYS_CLK_SEL) != 7);
+
 	request_hwlock();
 
 	if(FALSE == PWRC_IS_CLOCK_INITIALIZED())
@@ -382,8 +394,6 @@ void clock_init(void)
 		writel(A7DA_CLKC_SDIO_LEAF_IO_CLKEN |
 			   A7DA_CLKC_SDIO_LEAF_SDPHY_CLKEN,
 			   A7DA_CLKC_SDIO23_LEAF_CLK_EN_SET);
-
-		clk_src_late_init();
 
 		PWRC_SET_CLOCK_INITIALIZED();
 	}
