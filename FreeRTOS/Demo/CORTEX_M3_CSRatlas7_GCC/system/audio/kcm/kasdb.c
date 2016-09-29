@@ -52,6 +52,7 @@
 #define SI_CODEC ("si_i2s")
 #define SO_CODEC ("so_i2s")
 #define SO_CODEC_2MIC ("so_i2s_2mic")
+#define SO_CODEC_LINEIN ("so_i2s_linein")
 #define SO_CODEC_CH_MIN 2
 #define SO_CODEC_CH_MAX 2
 #else
@@ -61,6 +62,7 @@
 #define SI_CODEC ("si_iacc")
 #define SO_CODEC ("so_iacc")
 #define SO_CODEC_2MIC ("so_iacc_2mic")
+#define SO_CODEC_LINEIN ("so_iacc_linein")
 #define SO_CODEC_CH_MIN 1
 #define SO_CODEC_CH_MAX 2
 #endif

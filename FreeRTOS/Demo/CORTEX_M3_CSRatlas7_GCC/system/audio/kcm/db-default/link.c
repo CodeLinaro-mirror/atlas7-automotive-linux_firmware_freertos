@@ -444,7 +444,7 @@ struct kasdb_link __on_dram link[] = {
 	{
 		/* CODEC -> Resampler, 2ch */
 		.name = __S("lk_codec_src"),
-		.source_name = __S(SO_CODEC),
+		.source_name = __S(SO_CODEC_LINEIN),
 		.sink_name = __S("op_src_cap"),
 		.source_pins = { 1, 2 },
 		.sink_pins = { 1, 2 },

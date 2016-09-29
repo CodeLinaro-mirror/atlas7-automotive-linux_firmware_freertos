@@ -355,13 +355,11 @@ static void prvStartupTask(void *pvParameters)
 
 	vTaskRemoteprocCreate();
 
-    if( (0xFFFFFFFF != uxGetImageAddress(IMAGE_ID_KALIMBA_FW)) &&
-        (0xFFFFFFFF != uxGetImageAddress(IMAGE_ID_AUDIO_FILE)) )
-    {
-        audio_init();
-        kalimba_ipc_init();
-        kcm_init();
-    }
+	if( (0xFFFFFFFF != uxGetImageAddress(IMAGE_ID_KALIMBA_FW)) &&
+	    (0xFFFFFFFF != uxGetImageAddress(IMAGE_ID_AUDIO_FILE)) )
+	{
+		audio_init();
+	}
 
 	vUARTCommandConsoleStart( mainUART_COMMAND_CONSOLE_STACK_SIZE + 8,
 				mainUART_COMMAND_CONSOLE_TASK_PRIORITY );

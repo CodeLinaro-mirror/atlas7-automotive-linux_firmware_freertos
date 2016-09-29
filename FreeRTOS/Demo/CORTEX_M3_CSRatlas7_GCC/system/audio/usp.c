@@ -39,7 +39,7 @@
 #include "debug.h"
 #include "usp.h"
 
-/*#define USP_TEST*/
+/* #define USP_TEST */
 
 #define _A7DA_USP0_BASE		0x10D20000
 #define _A7DA_USP1_BASE		0x10D30000
@@ -428,14 +428,12 @@ struct sirf_usp __on_dram usp[MAX_USP_PORT] = {
 
 void usp_tx_enable(int port)
 {
-#ifdef USP_TEST
 	REG_UPDATE_BITS(usp[port].reg_base + USP_TX_FIFO_OP,
 		USP_TX_FIFO_RESET, USP_TX_FIFO_RESET);
 	REG_UPDATE_BITS(usp[port].reg_base + USP_TX_FIFO_OP,
 		USP_TX_FIFO_RESET, 0);
 	REG_UPDATE_BITS(usp[port].reg_base + USP_TX_FIFO_OP,
 		USP_TX_FIFO_START, USP_TX_FIFO_START);
-#endif
 	REG_UPDATE_BITS(usp[port].reg_base + USP_TX_RX_ENABLE,
 		USP_TX_ENA, USP_TX_ENA);
 }
@@ -443,22 +441,18 @@ void usp_tx_enable(int port)
 void usp_tx_disable(int port)
 {
 	REG_UPDATE_BITS(usp[port].reg_base + USP_TX_RX_ENABLE,
-		USP_TX_ENA, ~USP_TX_ENA);
-#ifdef USP_TEST
+		USP_TX_ENA, 0);
 	SOC_REG(usp[port].reg_base + USP_TX_FIFO_OP) = 0;
-#endif
 }
 
 void usp_rx_enable(int port)
 {
-#ifdef USP_TEST
 	REG_UPDATE_BITS(usp[port].reg_base + USP_RX_FIFO_OP,
 		USP_RX_FIFO_RESET, USP_TX_FIFO_RESET);
 	REG_UPDATE_BITS(usp[port].reg_base + USP_RX_FIFO_OP,
 		USP_RX_FIFO_RESET, 0);
 	REG_UPDATE_BITS(usp[port].reg_base + USP_RX_FIFO_OP,
 		USP_RX_FIFO_START, USP_RX_FIFO_START);
-#endif
 	REG_UPDATE_BITS(usp[port].reg_base + USP_TX_RX_ENABLE,
 		USP_RX_ENA, USP_RX_ENA);
 }
@@ -466,10 +460,8 @@ void usp_rx_enable(int port)
 void usp_rx_disable(int port)
 {
 	REG_UPDATE_BITS(usp[port].reg_base + USP_TX_RX_ENABLE,
-		USP_RX_ENA, ~USP_RX_ENA);
-#ifdef USP_TEST
+		USP_RX_ENA, 0);
 	SOC_REG(usp[port].reg_base + USP_TX_FIFO_OP) = 0;
-#endif
 }
 
 void usp_start(int port, int playback)

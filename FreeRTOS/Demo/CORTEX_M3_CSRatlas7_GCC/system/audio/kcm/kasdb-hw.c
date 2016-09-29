@@ -87,6 +87,17 @@ struct kasdb_hw __on_dram hw[] = {
 		.bytes_per_ch = 192,
 	},
 	{
+		.name = __S("so_i2s_linein"),
+		.is_sink = 0,
+		.is_slave = 1,
+		.max_channels = 8,
+		.def_channels = 8,		/* For stereo linein */
+		.audio_format = 0,
+		.pack_format = kasdb_pack_16,
+		.def_rate = 48000,
+		.bytes_per_ch = 192,
+	},
+	{
 		.name = __S("so_i2s_radio"),
 		.is_sink = 0,
 		.is_slave = 1,
@@ -203,6 +214,7 @@ struct kasdb_hw __on_dram hw[] = {
 		.pack_format = kasdb_pack_16,
 		.def_rate = 48000,
 		.bytes_per_ch = 192,
+		.param = 0,			/* Input path: playback */
 	},
 	{
 		.name = __S("so_iacc"),
@@ -214,6 +226,7 @@ struct kasdb_hw __on_dram hw[] = {
 		.pack_format = kasdb_pack_16,
 		.def_rate = 48000,
 		.bytes_per_ch = 192,
+		.param = 0x1080,		/* Mic capture */
 	},
 	{
 		.name = __S("so_iacc_2mic"),
@@ -225,6 +238,7 @@ struct kasdb_hw __on_dram hw[] = {
 		.pack_format = kasdb_pack_16,
 		.def_rate = 48000,
 		.bytes_per_ch = 192,
+		.param = 0x1080,		/* Mic capture */
 	},
 	{
 		.name = __S("so_iacc_linein"),
@@ -236,5 +250,6 @@ struct kasdb_hw __on_dram hw[] = {
 		.pack_format = kasdb_pack_16,
 		.def_rate = 48000,
 		.bytes_per_ch = 192,
+		.param = 0x1850,		/* LineIn capture */
 	},
 };

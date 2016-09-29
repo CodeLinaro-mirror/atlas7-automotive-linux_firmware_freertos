@@ -30,10 +30,31 @@
  * IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
 
+struct hw_name_ops {
+	const char *name;
+	int (*config)(struct kasobj_hw *hw);
+	int (*start)(struct kasobj *obj);
+	int (*stop)(struct kasobj *obj);
+	int ep_type;
+	int ep_phy_dev;
+	int port;	/* Only for USP: 0~3 */
+	u32 buff_start_addr;
+};
+
+static struct hw_name_ops *hw_find_ops(const char *name);
+
+/* IACC implementation */
 static int hw_iacc_config(struct kasobj_hw *hw)
 {
+	int channels = hw->channels;
+	int rate = hw->rate;
+	int slave = hw->db->is_slave;
+	int playback = hw->db->is_sink;
+	int path = hw->db->param;
 	u32 addr;
 
+	atlas7_codec_start(playback, channels, path, rate);
+	iacc_setup();
 	if (hw->db->is_sink)
 		addr = hw->buff;
 	else
@@ -93,6 +114,7 @@ static int hw_i2s_config(struct kasobj_hw *hw)
 	int playback = hw->db->is_sink;
 	u32 addr;
 
+	i2s_setup(channels, rate, slave, playback);
 	if (hw->db->is_sink)
 		addr = hw->buff;
 	else
@@ -140,8 +162,16 @@ static int hw_i2s_stop(struct kasobj *obj)
 /* USP implementation */
 static int hw_usp_config(struct kasobj_hw *hw)
 {
+	struct hw_name_ops *ops = hw_find_ops(hw->db->name);
+	int channels = hw->channels;
+	int rate = hw->rate;
+	int slave = hw->db->is_slave;
+	int playback = hw->db->is_sink;
 	u32 addr;
 
+	kcm_debug("HW usp port: %d, channels: %d, rate: %d, slave: %d, playback: %d\r\n",
+		ops->port, channels, rate, slave, playback);
+	usp_setup(ops->port, channels, rate, slave, playback);
 	if (hw->db->is_sink)
 		addr = hw->buff;
 	else
@@ -184,16 +214,7 @@ static int hw_usp_stop(struct kasobj *obj)
 	return 0;
 }
 
-static struct hw_name_ops {
-	const char *name;
-	int (*config)(struct kasobj_hw *hw);
-	int (*start)(struct kasobj *obj);
-	int (*stop)(struct kasobj *obj);
-	int ep_type;
-	int ep_phy_dev;
-	int port;	/* Only for USP: 0~3 */
-	u32 buff_start_addr;
-} _hw_name_ops[] = {
+static struct hw_name_ops _hw_name_ops[] = {
 	{ "iacc", hw_iacc_config, hw_iacc_start, hw_iacc_stop,
 		ENDPOINT_TYPE_IACC, ENDPOINT_PHY_DEV_IACC, 0,
 		KAS_IACC_HW_EP_BUFF_START_ADDR },
@@ -316,7 +337,6 @@ static int hw_get(struct kasobj *obj, const struct kasobj_param *param)
 	}
 
 	kcm_debug("%s hw buff_addr = %x, buff_length = %d \r\n",__func__, hw->ep_handle->buff_addr, hw->ep_handle->buff_length);
-	//kcm_debug("%s, ep_handle_pa = 0x%x\r\n",__func__,hw->ep_handle_pa);
 
 	/* Create Endpoints */
 	if (db->is_sink)

@@ -146,6 +146,7 @@ struct kasdb_hw {
 	char pack_format;	/* kasdb_pack_24r, ..., kasdb_pack_16, ... */
 	int def_rate;		/* 48000, 96000, ..., 0 - stream dependent */
 	int bytes_per_ch;	/* Bytes per channel */
+	int param;
 };
 
 /* Only supports one stream */

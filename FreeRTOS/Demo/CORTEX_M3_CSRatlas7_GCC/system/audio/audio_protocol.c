@@ -219,7 +219,6 @@ void start_stream(u32 stream, u32 rate, u32 channels, u32 buff_addr,
 
 	kcm_start_chain(chain);
 
-	//DebugMsg("%s ep_id = %x \r\n",__func__, obj_fe[0].ep_id[0]);
 	if (obj_fe->db->playback && !obj_fe->db->internal)
 		kalimba_data_produced(obj_fe->ep_id[0]);
 	stream_context->is_running = true;

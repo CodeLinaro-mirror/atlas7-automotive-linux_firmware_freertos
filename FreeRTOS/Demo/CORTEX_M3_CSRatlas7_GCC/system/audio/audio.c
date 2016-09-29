@@ -31,28 +31,18 @@
  */
 
 #include "kalimba.h"
-#include "iacc.h"
+#include "kalimba_ipc.h"
 #include "atlas7-codec.h"
-#include "i2s.h"
-#include "usp.h"
 #include "buffer.h"
 #include "chime.h"
+#include "kcm/kcm.h"
 
 void audio_init(void)
 {
 	kalimba_init();
+	kalimba_ipc_init();
 	buffer_init();
 	chime_cp_audio_data();
-
 	atlas7_codec_setup();
-	atlas7_codec_start(1, 4, 0, 48000);
-	atlas7_codec_start(0, 1, 0x1080, 48000); /* Mono capture */
-	/* atlas7_codec_start(0, 2, 0x1850, 48000);  Stereo LineIn input */
-	iacc_setup();
-	/* i2s_setup(2, 48000, 0, 1); */
-	usp_setup(0, 2, 48000, 0, 1);
-	usp_setup(1, 2, 48000, 0, 1);
-	usp_setup(2, 2, 48000, 0, 1);
-	usp_setup(3, 1, 48000, 0, 1);
-	usp_setup(3, 1, 48000, 0, 0);
+	kcm_init();
 }
