@@ -1043,6 +1043,7 @@ int kalimba_operator_message(u16 operator_id, u16 msg_id, int message_data_len,
 				return -ENOMEM;
 		for (i = 0; i < *rsp_msg_len; i++)
 			*res_msg_data[i] = resp[5 + i];
+		vPortFree(*res_msg_data);
 	}
 
 	return ret;

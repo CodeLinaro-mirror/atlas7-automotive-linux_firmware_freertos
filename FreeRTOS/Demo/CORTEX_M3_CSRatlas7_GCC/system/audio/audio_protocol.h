@@ -42,7 +42,7 @@ struct ep_handler {
 	u32 write_pointer;
 };
 
-#define CHIME_DEV_ID                    3
+#define CHIME_DEV_ID                    14
 
 #define MAX_STREAMS						15
 #define EP_SIZE							128
