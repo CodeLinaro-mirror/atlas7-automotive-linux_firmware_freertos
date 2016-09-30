@@ -742,7 +742,7 @@ void vQspiXipTestStart( void *pvParameters )
 	/* RETAIN_SRAM */
 	DebugMsg( "begin Retain mem test!\r\n" );
 	DebugMsg( "24 bit address test\r\n" );
-	if( QSPI_EXIT_FAIL == prvQspiXipTest(L2_MEMORY_QSPI, QSPI_TEST_SIZE, 0, 0, clk_div, read_op ) )
+	if( QSPI_EXIT_FAIL == prvQspiXipTest(L2_MEMORY_QSPI+SZ_1M*2, QSPI_TEST_SIZE, 0, 0, clk_div, read_op ) )
 	{
 		result |= QSPI_EXIT_FAIL;
 		DebugMsg( "24 bit address test failed.\r\n" );
@@ -759,7 +759,7 @@ void vQspiXipTestStart( void *pvParameters )
 	if( pxInfo->uNorSize > NOR_24BIT_ADDRESS_SIZE )
 	{
 		DebugMsg( "32 bit address test\r\n" );
-		if( QSPI_EXIT_FAIL == prvQspiXipTest(L2_MEMORY_QSPI, QSPI_TEST_SIZE, 0, 1, clk_div, read_op ) )
+		if( QSPI_EXIT_FAIL == prvQspiXipTest(L2_MEMORY_QSPI+SZ_1M*2, QSPI_TEST_SIZE, 0, 1, clk_div, read_op ) )
 		{
 			result |= QSPI_EXIT_FAIL;
 			DebugMsg( "32 bit address test failed.\r\n" );
