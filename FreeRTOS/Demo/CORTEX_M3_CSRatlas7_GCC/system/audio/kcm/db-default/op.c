@@ -267,4 +267,22 @@ struct kasdb_op __on_dram op[] = {
 		.rate = 48000,
 		.param.resampler_custom_output = 0,
 	},
+	{
+		/* CVC recv passthrough */
+		.name = __S("op_pass_cvc_r"),
+		.ctrl_base = __S(NULL),
+		.ctrl_names = __S(NULL),
+		.cap_id = CAPABILITY_ID_BASIC_PASSTHROUGH,
+		.rate = 0,
+		.param.dummy = 0,
+	},
+	{
+		/* CVC send passthrough */
+		.name = __S("op_pass_cvc_s"),
+		.ctrl_base = __S(NULL),
+		.ctrl_names = __S(NULL),
+		.cap_id = CAPABILITY_ID_BASIC_PASSTHROUGH,
+		.rate = 0,
+		.param.dummy = 0,
+	},
 };
