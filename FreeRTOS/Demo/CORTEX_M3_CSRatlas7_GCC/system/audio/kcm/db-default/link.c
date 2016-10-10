@@ -306,9 +306,9 @@ struct kasdb_link __on_dram link[] = {
 		/* AEC-Ref 1 Mic -> CVC send */
 		.name = __S("lk_aecref_cvc_send_1mic"),
 		.source_name = __S("op_aecref"),
-		.sink_name = __S("op_pass_cvc_s"),
+		.sink_name = __S("op_send_cvc"),
 		.source_pins = { 4 },
-		.sink_pins = { 1 },
+		.sink_pins = { 2 },
 		.channels = 1,
 	},
 	{
@@ -323,7 +323,7 @@ struct kasdb_link __on_dram link[] = {
 	{
 		/* CVC send -> USP3  */
 		.name = __S("lk_cvc_send_usp3"),
-		.source_name = __S("op_pass_cvc_s"),
+		.source_name = __S("op_send_cvc"),
 		.sink_name = __S("si_usp3"),
 		.source_pins = { 1 },
 		.sink_pins = { 1 },
@@ -333,7 +333,7 @@ struct kasdb_link __on_dram link[] = {
 		/* USP3 -> CVC recv */
 		.name = __S("lk_usp3_cvc_recv"),
 		.source_name = __S("so_usp3"),
-		.sink_name = __S("op_pass_cvc_r"),
+		.sink_name = __S("op_recv_cvc"),
 		.source_pins = { 1 },
 		.sink_pins = { 1 },
 		.channels = 1,
@@ -341,7 +341,7 @@ struct kasdb_link __on_dram link[] = {
 	{
 		/* CVC recv -> SRC */
 		.name = __S("lk_cvc_recv_src"),
-		.source_name = __S("op_pass_cvc_r"),
+		.source_name = __S("op_recv_cvc"),
 		.sink_name = __S("op_src_cvc"),
 		.source_pins = { 1 },
 		.sink_pins = { 1 },
@@ -510,7 +510,7 @@ struct kasdb_link __on_dram link[] = {
 	{
 		/* CVC send -> Voicecall capture, 1ch */
 		.name = __S("lk_cvc_send_vocall_cap"),
-		.source_name = __S("op_pass_cvc_s"),
+		.source_name = __S("op_send_cvc"),
 		.sink_name = __S("Voicecall-capture"),
 		.source_pins = { 1 },
 		.sink_pins = { 1 },
@@ -520,7 +520,7 @@ struct kasdb_link __on_dram link[] = {
 		/* Voicecall playback -> CVC recv */
 		.name = __S("lk_vocall_play_cvc_recv"),
 		.source_name = __S("Voicecall-playback"),
-		.sink_name = __S("op_pass_cvc_r"),
+		.sink_name = __S("op_recv_cvc"),
 		.source_pins = { 1 },
 		.sink_pins = { 1 },
 		.channels = 1,

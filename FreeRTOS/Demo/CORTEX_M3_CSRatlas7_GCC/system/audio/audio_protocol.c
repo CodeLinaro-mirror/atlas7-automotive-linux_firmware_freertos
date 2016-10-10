@@ -374,7 +374,7 @@ void kalimba_msg_to_m3_handler(u16 *msg)
 	case KASCMD_SIGNAL_ID_LICENCE_CHECK_REQ:
 		to_linux_msg[0] = MSG_LICENSE_REQ;
 		to_linux_msg[1] = DSP_REQ_DATA_BYTES;
-		memcpy(&to_linux_msg[2], &msg[1], DSP_REQ_DATA_BYTES);
+		memcpy(&to_linux_msg[2], &msg[2], DSP_REQ_DATA_BYTES);
 		msg_len = 2 * sizeof(u32) + DSP_REQ_DATA_BYTES;
 		break;
 	case DRAM_ALLOCATION_REQ:

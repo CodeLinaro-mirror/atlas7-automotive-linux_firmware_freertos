@@ -90,7 +90,7 @@ struct kasdb_chain __on_dram chain[] = {
 			"lk_split1x2_mixer2_cvc;lk_mixer2_volctrl;"
 			"lk_aecref_codec;lk_codec_aecref_1mic;"
 			"lk_volctrl_aecref;lk_aecref_cvc_send_1mic;"
-			"lk_cvc_send_usp3"/*;lk_aecref_cvc_send_ref"*/),
+			"lk_cvc_send_usp3;lk_aecref_cvc_send_ref"),
 #if MUTEX_FLAG
 		.mutexs = __S("chain_lin_to_lout_2;chain_cap_mono;"
 			"chain_cap_stereo;chain_a2dp_2ch;"
@@ -267,7 +267,7 @@ struct kasdb_chain __on_dram chain[] = {
 		.trg_channels = 1,
 		.cvc_mic = single,
 		.links = __S("lk_codec_aecref_1mic;lk_aecref_cvc_send_1mic;"
-			/*"lk_aecref_cvc_send_ref;*/"lk_cvc_send_vocall_cap"),
+			"lk_aecref_cvc_send_ref;lk_cvc_send_vocall_cap"),
 #if MUTEX_FLAG
 		.mutexs = __S("chain_lin_to_lout_2;chain_cap_mono;"
 			"chain_cap_stereo;chain_cvc_send_1mic;"
