@@ -371,7 +371,7 @@ static void prvStartupTask(void *pvParameters)
 	DebugMsg("FreeRTOS-PIE main entry:0x%08x, %s boot, %s mode\r\n",
 			  MEM(PM_ARG_BOOT_ENTRY), pcWakeSrcString[uxWakeSrc], ( PM_BOOT_INDEPENDENT == uxBootMode ) ? "Independent" : "Dependent");
 #else
-	DebugMsg("FreeRTOS main entry:0x%08x, %s boot, %s mode\r\n",
+	DebugMsg("FreeRTOS(%x) main entry:0x%08x, %s boot, %s mode\r\n",PWRC_GET_FREERTOS_VERSION(),
 			  MEM(PM_ARG_BOOT_ENTRY), pcWakeSrcString[uxWakeSrc], ( PM_BOOT_INDEPENDENT == uxBootMode ) ? "Independent" : "Dependent");
 #endif
 
@@ -392,6 +392,12 @@ void Main( void )
 #if configINCLUDE_TRACE_RELATED_CLI_COMMANDS == 1
 	vTraceInitTraceData();
 #endif
+
+	REQUEST_HWLOCK( 0 );
+	PWRC_CLEAR_FREERTOS_VERSION();
+	PWRC_SET_FREERTOS_VERSION(0x10);
+	RELEASE_HWLOCK( 0 );
+
 	/* Setup the ports used by the demo and the clock. */
 	prvSetupHardware();
 
