@@ -262,15 +262,6 @@ void prvSetupHardware( void )
 	/* boost QSPI in independent mode */
 	prvCheckAndBoostIndepMode();
 
-	/* try to initialize clock, ignore the failed condition */
-	clock_init();
-
-	/* try to initialize ddr, ignore the failed condition */
-	ddr_init();
-
-	/* try to initialize clock late source, ignore the failed condition */
-	clk_src_late_init();
-
 	/* IPC need this clk */
 	clkc_enable_vdifm_nocr();
 
@@ -331,6 +322,16 @@ static void prvStartupTask(void *pvParameters)
 	/* M3 will initialize the clock and ddr if not initialized by A7 uboot
 	 * so no need to handshake */
 	/* vHandshakeWithCa7(); */
+
+	/* try to initialize clock, ignore the failed condition */
+	clock_init();
+
+	/* try to initialize ddr, ignore the failed condition */
+	ddr_init();
+
+	/* try to initialize clock late source, ignore the failed condition */
+	clk_src_late_init();
+
 
 	/* here DRAM is ready, init its section */
 	memcpy(&_dram,(void*)(MEM(PM_ARG_BOOT_ENTRY)+(uint32_t)&_dram_load_offset),(size_t)&_dram_size);

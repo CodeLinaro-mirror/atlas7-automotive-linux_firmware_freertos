@@ -46,6 +46,8 @@
 #include "soc_uart.h"
 #include "soc_pwrc_retain.h"
 
+#define A7DA_UART1_CLK_DIV 0x18020050
+
 #define request_hwlock()        REQUEST_HWLOCK(0)
 #define release_hwlock()        RELEASE_HWLOCK(0)
 
@@ -273,16 +275,6 @@ static void clk_src_init(void)
 	writel((1 << 0) | (1 << 4) | (1 << 8) | (1 << 12) |
 		(1 << 16) | (1 << 20), A7DA_CLKC_SHARED_DIVIDERS_ENA);
 
-	/* sdphy01 clock sel */
-	writel(19 << SYS0_SFT, A7DA_CLKC_SDPHY01_CLK_CFG);
-	writel(SYS0_EN, A7DA_CLKC_SDPHY01_CLK_DIVENA);
-	writel(SEL_SYS0, A7DA_CLKC_SDPHY01_CLK_SEL);
-
-	/* sdphy23 clock sel */
-	writel(23 << SYS1_SFT, A7DA_CLKC_SDPHY23_CLK_CFG);
-	writel(SYS1_EN, A7DA_CLKC_SDPHY23_CLK_DIVENA);
-	writel(SEL_SYS1, A7DA_CLKC_SDPHY23_CLK_SEL);
-
 	/* below modules use pre-sel clock */
 	writel(4, A7DA_CLKC_VDEC_CLK_SEL);
 	writel(4, A7DA_CLKC_KAS_CLK_SEL);
@@ -310,15 +302,7 @@ void clk_src_late_init(void)
 		/* ioclk */
 		writel(3, A7DA_CLKC_IO_CLK_SEL);
 
-		/* sdphy01 clock sel */
-		writel(9 << SYS0_SFT, A7DA_CLKC_SDPHY01_CLK_CFG);
-		writel(SYS0_EN, A7DA_CLKC_SDPHY01_CLK_DIVENA);
-		writel(SEL_SYS0, A7DA_CLKC_SDPHY01_CLK_SEL);
-
-		/* sdphy23 clock sel */
-		writel(11 << SYS1_SFT, A7DA_CLKC_SDPHY23_CLK_CFG);
-		writel(SYS1_EN, A7DA_CLKC_SDPHY23_CLK_DIVENA);
-		writel(SEL_SYS1, A7DA_CLKC_SDPHY23_CLK_SEL);
+		SOC_REG(A7DA_UART1_CLK_DIV) = 0x000e0056;
 
 		/* sdphy45 clock sel */
 		writel(15 << SYS1_SFT, A7DA_CLKC_SDPHY45_CLK_CFG);
@@ -378,7 +362,12 @@ void  clock_init(void)
 	if(FALSE == PWRC_IS_CLOCK_INITIALIZED())
 	{
 		pll_init();
+
+		SOC_REG(A7DA_UART1_CLK_DIV) = 0x000e0056;
+
 		clk_src_init();
+
+		SOC_REG(A7DA_UART1_CLK_DIV) = 0x000e0056;
 
 		/* init the necesary clocks used in uboot stg1 */
 		writel(A7DA_CLKC_ROOT_CLK_EN0_SET_SDPHY01 |
