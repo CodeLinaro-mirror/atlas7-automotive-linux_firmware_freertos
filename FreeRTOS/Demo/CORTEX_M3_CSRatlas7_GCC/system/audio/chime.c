@@ -115,6 +115,9 @@ static void chime_init_buffer(int level_fl, int level_fr, int level_rl, int leve
 
 	int level[CHAN_NUM] = {level_fl, level_fr, level_rl, level_rr};
 
+	INT16 *buf_to_dma = AUDIO_BUFF_TO_DMA_ADDR;
+	memset(buf_to_dma,0,AUDIO_SAMPLE_NUM_PER_CH*4*BYTES_OF_SHORT);
+
 	for(i = 0; i < CHAN_NUM; i++)
 		if (level[i] <=0 || level[i] > WARNNING_LEVEL_NUM) {
 			DebugMsg(" err: level[%d] is %d, should be in 1~5 \r\n", i, level[i]);
@@ -131,8 +134,6 @@ static void chime_init_buffer(int level_fl, int level_fr, int level_rl, int leve
 	u32 raw_audio_size = AUDIO_SAMPLE_NUM*BYTES_OF_SHORT;
 
 	INT16 *buf_ary[CHAN_NUM] = {FL_BUF_ADDR, FR_BUF_ADDR, RL_BUF_ADDR, RR_BUF_ADDR};
-
-	INT16 *buf_to_dma = AUDIO_BUFF_TO_DMA_ADDR;
 
 	for(i = 0; i < CHAN_NUM; i++) {
 		memset(buf_ary[i], 0, AUDIO_SAMPLE_NUM_PER_CH*BYTES_OF_SHORT);
@@ -199,14 +200,20 @@ struct test_chan_t __on_dram test_vector[]={
 		{1,1,1,1},
 };
 
+extern uint32_t uxChimePlayTime;
+
+void trigger_chime(int level_fl, int level_fr, int level_rl, int level_rr)
+{
+	chime_init_buffer(5, 5, 5, 5);
+	chime_start_stream();
+	uxChimePlayTime = uxOsGetCurrentTick();
+	vUsWait(300000);
+	chime_stop_stream();
+}
+
 void chime_test()
 {
 	int i;
-
-
-	INT16 *buf_to_dma = AUDIO_BUFF_TO_DMA_ADDR;
-	memset(buf_to_dma,0,AUDIO_SAMPLE_NUM_PER_CH*4*BYTES_OF_SHORT);
-
 
 	chime_init_buffer(1,2,3,5);
 	chime_start_stream();

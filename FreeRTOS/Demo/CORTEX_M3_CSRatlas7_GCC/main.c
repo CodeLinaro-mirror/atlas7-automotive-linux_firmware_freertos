@@ -317,6 +317,7 @@ void vPortException(int intno)
 }
 static uint32_t uxStartupTime;
 extern unsigned int debugRecorderDataPtr;
+uint32_t uxChimePlayTime;
 static void prvStartupTask(void *pvParameters)
 {
 	/* M3 will initialize the clock and ddr if not initialized by A7 uboot
@@ -336,6 +337,8 @@ static void prvStartupTask(void *pvParameters)
 	/* here DRAM is ready, init its section */
 	memcpy(&_dram,(void*)(MEM(PM_ARG_BOOT_ENTRY)+(uint32_t)&_dram_load_offset),(size_t)&_dram_size);
 
+	audio_init();
+
 	/* Enable IPC interrupt for PM */
 	NVIC_SetPriority( INT_IPC_TRGT2_INIT1_INTR2_IRQn, API_SAFE_INTR_PRIO_0 );
 	NVIC_EnableIRQ( INT_IPC_TRGT2_INIT1_INTR2_IRQn );
@@ -352,17 +355,10 @@ static void prvStartupTask(void *pvParameters)
 	vCanbusDemoStart(CAN_PORT1);
 #endif
 #endif
-
 	SirfDrive3_Init();
 
 	vTaskRemoteprocCreate();
 
-	if( (0xFFFFFFFF != uxGetImageAddress(IMAGE_ID_KALIMBA_FW)) &&
-	    (0xFFFFFFFF != uxGetImageAddress(IMAGE_ID_AUDIO_FILE)) )
-	{
-		DebugMsg("Start early audio\r\n");
-		audio_init();
-	}
 
 	vUARTCommandConsoleStart( mainUART_COMMAND_CONSOLE_STACK_SIZE + 8,
 				mainUART_COMMAND_CONSOLE_TASK_PRIORITY );
@@ -382,6 +378,7 @@ static void prvStartupTask(void *pvParameters)
 	DebugMsg(" STEP-A, PON status = %X\r\n",uxIoBridgeRead( A7DA_PWRC_PON_STATUS ));
 #endif
 	DebugMsg(" BUILD @ %s %s, start cost %dus(%dus)\r\n",__DATE__,__TIME__,uxStartupTime,MEM(PM_BOOT_TIME_MEM));
+	DebugMsg(" uxChimePlayTime = %dus\n", uxChimePlayTime);
 
 	vTaskDelete(NULL); /* end of startup, job is done */
 }

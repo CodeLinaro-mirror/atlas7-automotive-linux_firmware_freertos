@@ -45,4 +45,5 @@ void audio_init(void)
 	chime_cp_audio_data();
 	atlas7_codec_setup();
 	kcm_init();
+	trigger_chime(5, 5, 5, 5);
 }

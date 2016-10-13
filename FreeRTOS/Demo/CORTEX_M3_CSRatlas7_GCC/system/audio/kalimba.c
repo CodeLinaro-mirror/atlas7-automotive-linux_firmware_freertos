@@ -496,7 +496,6 @@ void kalimba_load_firmware(u32 *kalimba_fw_addr)
 	if (kalimba_fw_addr == NULL)
 		kalimba_fw_addr = (u32 *) uxGetImageAddressAndSize(IMAGE_ID_KALIMBA_FW,
 			&kalimba_fw_size);
-	vUsWait(1000000);
 	memcpy((void *)kalimba_indep_addr,(void *)kalimba_fw_addr,kalimba_fw_size);
 	firmware_download(kalimba_indep_addr);
 	firmware_run_pm(0);
