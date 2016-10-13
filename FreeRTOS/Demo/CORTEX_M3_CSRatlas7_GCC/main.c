@@ -337,7 +337,11 @@ static void prvStartupTask(void *pvParameters)
 	/* here DRAM is ready, init its section */
 	memcpy(&_dram,(void*)(MEM(PM_ARG_BOOT_ENTRY)+(uint32_t)&_dram_load_offset),(size_t)&_dram_size);
 
-	audio_init();
+	if( (0xFFFFFFFF != uxGetImageAddress(IMAGE_ID_KALIMBA_FW)) &&
+	    (0xFFFFFFFF != uxGetImageAddress(IMAGE_ID_AUDIO_FILE)) )
+	{
+		audio_init();
+	}
 
 	/* Enable IPC interrupt for PM */
 	NVIC_SetPriority( INT_IPC_TRGT2_INIT1_INTR2_IRQn, API_SAFE_INTR_PRIO_0 );

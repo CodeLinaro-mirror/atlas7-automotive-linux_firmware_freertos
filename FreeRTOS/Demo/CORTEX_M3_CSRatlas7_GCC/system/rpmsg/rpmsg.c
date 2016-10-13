@@ -33,6 +33,7 @@
 #include "vring.h"
 #include "rproc.h"
 #include "rpmsg.h"
+#include "image_header.h"
 
 #include "system/audio/audio_protocol.h"
 
@@ -360,7 +361,14 @@ static int __rpmsg_turn_online(struct virtio_device *vdev,
 	}
 
 	DebugMsg("rpmsg host is online\r\n");
-	audio_protocol_init();
+
+	if( (0xFFFFFFFF != uxGetImageAddress(IMAGE_ID_KALIMBA_FW)) &&
+		(0xFFFFFFFF != uxGetImageAddress(IMAGE_ID_AUDIO_FILE)) )
+	{
+		audio_protocol_init();
+		DebugMsg("audio protocal is online\r\n");
+	}
+
 	return 0;
 }
 
