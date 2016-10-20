@@ -75,43 +75,45 @@ struct volctrl_msg {
 	u16 value_l;
 };
 
+static struct volctrl_msg __on_dram _volctrl_msg;
+
 static int set_volctrl_params(struct kasobj_op *op, int ctl_idx)
 {
 	struct volctrl_ctx *ctx = op->context;
 	int ret;
 	u32 volume;
-	struct volctrl_msg msg = {
-		.block = 1,
-	};
+	struct volctrl_msg *msg = &_volctrl_msg;
 
 	/* IPC only if operator is instantiated */
 	if (!op->obj.life_cnt)
 		return 0;
 
+	msg->block = 1;
+
 	switch (ctl_idx) {
 	case VOLCTRL_CTRL_FRONT_LEFT:
-		msg.ctrl_id = VOLCTRL_FRONT_LEFT_ID;
+		msg->ctrl_id = VOLCTRL_FRONT_LEFT_ID;
 		/* 1/60th of one dB resolution,( <dB gain> * 60) */
 		volume = ctx->front_left * 60;
 		break;
 	case VOLCTRL_CTRL_FRONT_RIGHT:
-		msg.ctrl_id = VOLCTRL_FRONT_RIGHT_ID;
+		msg->ctrl_id = VOLCTRL_FRONT_RIGHT_ID;
 		volume = ctx->front_right * 60;
 		break;
 	case VOLCTRL_CTRL_REAR_LEFT:
-		msg.ctrl_id = VOLCTRL_REAR_LEFT_ID;
+		msg->ctrl_id = VOLCTRL_REAR_LEFT_ID;
 		volume = ctx->rear_left * 60;
 		break;
 	case VOLCTRL_CTRL_REAR_RIGHT:
-		msg.ctrl_id = VOLCTRL_REAR_RIGHT_ID;
+		msg->ctrl_id = VOLCTRL_REAR_RIGHT_ID;
 		volume = ctx->rear_right * 60;
 		break;
 	case VOLCTRL_CTRL_MASTER_GAIN:
-		msg.ctrl_id = VOLCTRL_MASTER_GAIN_ID;
+		msg->ctrl_id = VOLCTRL_MASTER_GAIN_ID;
 		volume = ctx->master_gain * 60;
 		break;
 	case VOLCTRL_CTRL_MASTER_MUTE:
-		msg.ctrl_id = VOLCTRL_MASTER_GAIN_ID;
+		msg->ctrl_id = VOLCTRL_MASTER_GAIN_ID;
 		/* mute equals minamal master gain */
 		if (ctx->master_mute)
 			volume = VOLCTRL_MIN_DB * 60;
@@ -123,11 +125,11 @@ static int set_volctrl_params(struct kasobj_op *op, int ctl_idx)
 			 op->obj.name);
 		return -EINVAL;
 	}
-	msg.value_h = (u16)(volume >> 16);
-	msg.value_l = (u16)(volume & 0xffff);
+	msg->value_h = (u16)(volume >> 16);
+	msg->value_l = (u16)(volume & 0xffff);
 	ret = kalimba_operator_message(op->op_id,
 		OPERATOR_MSG_VOLUME_CTRL_SET_CONTROL,
-		4, (u16 *)&msg, NULL, NULL, __kcm_resp);
+		4, (u16 *)msg, NULL, NULL, __kcm_resp);
 	if (ret) {
 		kcm_debug("KASOBJ(%s): set parametor failed(%d)!\r\n",
 			op->obj.name, ret);

@@ -97,8 +97,8 @@ static void kcm_print_chains(void)
 #endif
 
 #define CHAIN1_OBJ_MAX 800
-struct kcm_chain_obj __on_dram chain1_obj_buf[CHAIN1_OBJ_MAX];
-int __chain1_obj_cnt;
+static struct kcm_chain_obj __on_dram chain1_obj_buf[CHAIN1_OBJ_MAX];
+static int __chain1_obj_cnt;
 
 static struct kcm_chain_obj * get_chain1_obj()
 {
@@ -118,8 +118,8 @@ static struct kcm_chain_obj * get_chain1_obj()
 }
 
 #define CHAIN1_EX_MAX 400
-struct kcm_chain_ex __on_dram chain1_ex_buf[CHAIN1_EX_MAX];
-int __chain1_ex_cnt;
+static struct kcm_chain_ex __on_dram chain1_ex_buf[CHAIN1_EX_MAX];
+static int __chain1_ex_cnt;
 
 static struct kcm_chain_ex * get_chain1_ex()
 {
@@ -127,7 +127,7 @@ static struct kcm_chain_ex * get_chain1_ex()
 
 	if (__chain1_ex_cnt < CHAIN1_EX_MAX)
 	{
-		ptr = &chain1_obj_buf[__chain1_ex_cnt];
+		ptr = &chain1_ex_buf[__chain1_ex_cnt];
 		__chain1_ex_cnt++;
 	}
 	else

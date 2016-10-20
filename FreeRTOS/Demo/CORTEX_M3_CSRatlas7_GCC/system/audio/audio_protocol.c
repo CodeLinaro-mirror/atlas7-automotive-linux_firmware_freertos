@@ -102,8 +102,7 @@ struct stream_context_t {
 	u32 period_bytes;
 };
 
-struct stream_context_t __on_dram stream_contexts[MAX_STREAMS];
-
+static struct stream_context_t __on_dram stream_contexts[MAX_STREAMS];
 static void set_dmac_owner(int ch)
 {
 	if (ch > 15)
@@ -161,6 +160,7 @@ void stop_stream(u32 stream, u32 channels)
 	stream_context->is_running = false;
 }
 
+static struct kasobj_param __on_dram _start_stream_kasparam;
 void start_stream(u32 stream, u32 rate, u32 channels, u32 buff_addr,
 		u32 buff_bytes, u32 period_bytes)
 {
@@ -182,7 +182,7 @@ void start_stream(u32 stream, u32 rate, u32 channels, u32 buff_addr,
 		return;
 	}
 
-	struct kasobj_param kasparam;
+	struct kasobj_param *kasparam = &_start_stream_kasparam;
 
 	stream_context->rate = rate;
 	stream_context->channels = channels;
@@ -190,14 +190,14 @@ void start_stream(u32 stream, u32 rate, u32 channels, u32 buff_addr,
 	stream_context->buff_bytes = buff_bytes;
 	stream_context->period_bytes = period_bytes;
 
-	kasparam.rate = rate;
-	kasparam.channels = channels;
-	kasparam.period_size = period_bytes / 4;
-	kasparam.format = KCM_FORMAT_S16_LE;
-	kasparam.ep_handle_pa = buff_addr;
-	kasparam.buffer_bytes = buff_bytes;
+	kasparam->rate = rate;
+	kasparam->channels = channels;
+	kasparam->period_size = period_bytes / 4;
+	kasparam->format = KCM_FORMAT_S16_LE;
+	kasparam->ep_handle_pa = buff_addr;
+	kasparam->buffer_bytes = buff_bytes;
 
-	int ret = kcm_get_chain(chain, &kasparam);
+	int ret = kcm_get_chain(chain, kasparam);
 	if (ret)
 		DebugMsg("%s kcm_get_chain error \r\n",__func__);
 

@@ -38,10 +38,11 @@
 #include "../kcm.h"
 #include "../../kalimba.h"
 
+static int __on_dram rates[] = { 8000, 11025, 12000, 16000, 22050, 24000,
+		32000, 44100, 48000 };
+
 static int resampler_rate_index(int rate)
 {
-	static const int rates[] = { 8000, 11025, 12000, 16000, 22050, 24000,
-		32000, 44100, 48000 };
 	int si = 0, ei = ARRAY_SIZE(rates) - 1;
 
 	/* Yes, I'm sick enough to adopt binary search here. */

@@ -105,19 +105,22 @@ struct peq_param_msg {
 	u16 pad;
 };
 
+static struct peq_mode_msg __on_dram _peq_mode_msg;
+static struct peq_param_msg __on_dram _peq_param_msg;
+
 static int set_peq_params(struct kasobj_op *op, int ctl_idx)
 {
 	struct peq_ctx *ctx = op->context;
 	int ret, offset, value;
-	struct peq_param_msg msg = {
-		.block = 1,
-		.param_num = 1,
-		.pad = 0,
-	};
+	struct peq_param_msg *msg = &_peq_param_msg;
 
 	/* IPC only if operator is instantiated */
 	if (!op->obj.life_cnt)
 		return 0;
+
+	msg->block = 1;
+	msg->param_num = 1;
+	msg->pad = 0;
 
 	switch (ctl_idx) {
 	case PEQ_CNTL_BANDS_NUM:
@@ -147,12 +150,12 @@ static int set_peq_params(struct kasobj_op *op, int ctl_idx)
 			return -EINVAL;
 		}
 	}
-	msg.offset = (u16)(offset & 0x0000ffff);
-	msg.value_h = (u16)((value >> 8) & 0x0000ffff);
-	msg.value_l = (u16)((value & 0x000000ff) << 8);
+	msg->offset = (u16)(offset & 0x0000ffff);
+	msg->value_h = (u16)((value >> 8) & 0x0000ffff);
+	msg->value_l = (u16)((value & 0x000000ff) << 8);
 
 	ret = kalimba_operator_message(op->op_id, OPMSG_COMMON_SET_PARAMS,
-		6, (u16 *)&msg, NULL, NULL, __kcm_resp);
+		6, (u16 *)msg, NULL, NULL, __kcm_resp);
 	if (ret) {
 		kcm_debug("KASOBJ(%s): set parametor failed(%d)!\r\n",
 			op->obj.name, ret);
@@ -166,18 +169,17 @@ static int set_peq_mode(struct kasobj_op *op)
 {
 	struct peq_ctx *ctx = op->context;
 	int ret;
-	struct peq_mode_msg msg = {
-		.block = 1,
-		.ctrl_id = 1,
-		.value_h = 0,
-	};
+	struct peq_mode_msg *msg = &_peq_mode_msg;
 
 	if (!op->obj.life_cnt)
 		return 0;
 
-	msg.value_l = ctx->switch_mode + 1;	/* 0~2 -> 1~3 */
+	msg->block = 1;
+	msg->ctrl_id = 1;
+	msg->value_h = 0;
+	msg->value_l = ctx->switch_mode + 1;	/* 0~2 -> 1~3 */
 	ret = kalimba_operator_message(op->op_id, OPMSG_COMMON_SET_CONTROL,
-		4, (u16 *)&msg, NULL, NULL, __kcm_resp);
+		4, (u16 *)msg, NULL, NULL, __kcm_resp);
 	if (ret)
 		kcm_debug("KASOBJ(%s): set PEQ mode failed(%d)!\r\n",
 			op->obj.name, ret);

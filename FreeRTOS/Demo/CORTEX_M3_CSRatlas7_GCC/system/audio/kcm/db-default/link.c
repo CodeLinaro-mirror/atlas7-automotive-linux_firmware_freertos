@@ -42,18 +42,18 @@ struct kasdb_link __on_dram link[] = {
 		.channels = 2,
 	},
 	{
-		/* Resampler -> Mixer3, 2ch */
-		.name = __S("lk_src_mixer3"),
+		/* Resampler -> Source sync, 2ch */
+		.name = __S("lk_src_srcsync"),
 		.source_name = __S("op_src_music"),
-		.sink_name = __S("op_mixer3"),
+		.sink_name = __S("op_srcsync"),
 		.source_pins = { 1, 2 },
 		.sink_pins = { 1, 2 },
 		.channels = 2,
 	},
 	{
-		/* Mixer3 -> Passthrough, 2ch */
-		.name = __S("lk_mixer3_pass"),
-		.source_name = __S("op_mixer3"),
+		/* Source sync -> Passthrough, 2ch */
+		.name = __S("lk_srcsync_pass"),
+		.source_name = __S("op_srcsync"),
 		.sink_name = __S("op_pass_music"),
 		.source_pins = { 1, 2 },
 		.sink_pins = { 1, 2 },
@@ -170,11 +170,20 @@ struct kasdb_link __on_dram link[] = {
 
 	/* Navigation, 4ch */
 	{
-		/* Navigation -> Mixer1, 4ch (5-8) */
-		.name = __S("lk_navi_mixer"),
+		/* Navigation -> Source-sync, 2ch */
+		.name = __S("lk_navi_srcsync"),
 		.source_name = __S("Navigation"),
-		.sink_name = __S("op_mixer"),
+		.sink_name = __S("op_srcsync"),
 		.source_pins = { 1, 2 },
+		.sink_pins = { 9, 10 },
+		.channels = 2,
+	},
+	{
+		/* Source-sync -> Mixer1, 2ch */
+		.name = __S("lk_srcsync_mixer"),
+		.source_name = __S("op_srcsync"),
+		.sink_name = __S("op_mixer"),
+		.source_pins = { 3, 4 },
 		.sink_pins = { 1, 2 },
 		.channels = 2,
 	},
@@ -190,11 +199,20 @@ struct kasdb_link __on_dram link[] = {
 		.channels = 1,
 	},
 	{
-		/* Resampler -> Splitter_1x2, 1ch */
-		.name = __S("lk_alarm_split_1x2"),
+		/* Resampler -> Source-sync, 1ch */
+		.name = __S("lk_src_srcsync_alarm"),
 		.source_name = __S("op_src_alarm"),
-		.sink_name = __S("op_split_alarm_1x2"),
+		.sink_name = __S("op_srcsync"),
 		.source_pins = { 1 },
+		.sink_pins = { 11 },
+		.channels = 1,
+	},
+	{
+		/* Source-sync -> Splitter_1x2, 1ch */
+		.name = __S("lk_srcsync_split_1x2"),
+		.source_name = __S("op_srcsync"),
+		.sink_name = __S("op_split_alarm_1x2"),
+		.source_pins = { 5 },
 		.sink_pins = { 1 },
 		.channels = 1,
 	},
@@ -348,11 +366,20 @@ struct kasdb_link __on_dram link[] = {
 		.channels = 1,
 	},
 	{
-		/* CVC: SRC -> spliter1x2, 1 ch */
-		.name = __S("lk_src_split1x2_cvc"),
+		/* CVC: SRC -> Source-sync, 1 ch */
+		.name = __S("lk_src_srcsync_cvc"),
 		.source_name = __S("op_src_cvc"),
-		.sink_name = __S("op_split1x2_cvc"),
+		.sink_name = __S("op_srcsync"),
 		.source_pins = { 1 },
+		.sink_pins = { 12 },
+		.channels = 1,
+	},
+	{
+		/* CVC: Source-sync -> spliter1x2, 1 ch */
+		.name = __S("lk_srcsync_split1x2_cvc"),
+		.source_name = __S("op_srcsync"),
+		.sink_name = __S("op_split1x2_cvc"),
+		.source_pins = { 6 },
 		.sink_pins = { 1 },
 		.channels = 1,
 	},
@@ -383,6 +410,7 @@ struct kasdb_link __on_dram link[] = {
 		.sink_pins = { 1 },
 		.channels = 1,
 	},
+
 	/* Microphone: Analog Capture, Mono */
 	{
 		/* IACC -> Resampler, 1ch */
@@ -444,27 +472,28 @@ struct kasdb_link __on_dram link[] = {
 	{
 		/* CODEC -> Resampler, 2ch */
 		.name = __S("lk_codec_src"),
-		.source_name = __S(SO_CODEC_LINEIN),
+		.source_name = __S(SO_CODEC),
 		.sink_name = __S("op_src_cap"),
 		.source_pins = { 1, 2 },
 		.sink_pins = { 1, 2 },
 		.channels = 2,
 	},
 	{
-		/* Resampler -> Mixer3, 2ch */
-		.name = __S("lk_src_mixer3_lin"),
+		/* Resampler -> Source sync, 2ch */
+		.name = __S("lk_src_srcsync_lin"),
 		.source_name = __S("op_src_cap"),
-		.sink_name = __S("op_mixer3"),
+		.sink_name = __S("op_srcsync"),
 		.source_pins = { 1, 2 },
 		.sink_pins = { 3, 4 },
 		.channels = 2,
 	},
+
 	/* USP */
 	{
-		/* usp3 -> Mixer3, 2ch */
-		.name = __S("lk_usp3_mixer3"),
+		/* usp3 -> Source sync, 2ch */
+		.name = __S("lk_usp3_srcsync"),
 		.source_name = __S("so_usp3"),
-		.sink_name = __S("op_mixer3"),
+		.sink_name = __S("op_srcsync"),
 		.source_pins = { 1, 2 },
 		.sink_pins = { 5, 6 },
 		.channels = 2,
@@ -479,15 +508,6 @@ struct kasdb_link __on_dram link[] = {
 		.channels = 2,
 	},
 	{
-		/* usp1 -> Mixer3, 2ch */
-		.name = __S("lk_usp1_mixer3"),
-		.source_name = __S("so_usp1"),
-		.sink_name = __S("op_mixer3"),
-		.source_pins = { 1, 2 },
-		.sink_pins = { 5, 6 },
-		.channels = 2,
-	},
-	{
 		/* usp0 -> Resampler, 2ch */
 		.name = __S("lk_usp0_src"),
 		.source_name = __S("so_usp0"),
@@ -497,12 +517,12 @@ struct kasdb_link __on_dram link[] = {
 		.channels = 2,
 	},
 	{
-		/* Radio resampler -> Mixer3, 2ch */
-		.name = __S("lk_src_mixer3_radio"),
+		/* Radio resampler -> , 2ch */
+		.name = __S("lk_src_srcsync_radio"),
 		.source_name = __S("op_src_radio"),
-		.sink_name = __S("op_mixer3"),
+		.sink_name = __S("op_srcsync"),
 		.source_pins = { 1, 2 },
-		.sink_pins = { 3, 4 },
+		.sink_pins = { 7, 8 },
 		.channels = 2,
 	},
 

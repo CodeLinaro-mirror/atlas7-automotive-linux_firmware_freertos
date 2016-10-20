@@ -98,8 +98,11 @@ struct bass_mode_msg {
 	u16 value_l;
 };
 
+static struct bass_param_msg __on_dram _bass_param_msg;
+static struct bass_mode_msg __on_dram _bass_mode_msg;
+
 /* the context of operator without controls */
-static u16 no_cntl_op_id[MAX_BASS_OP_PAIR];
+static u16 __on_dram no_cntl_op_id[MAX_BASS_OP_PAIR];
 
 static void set_bass_default_value(struct bass_ctx *ctx)
 {
@@ -152,29 +155,29 @@ static int set_bass_params(struct kasobj_op *op, int create_op)
 {
 	int *ctx, ret, idx, m_idx;
 	struct bass_ctx *ctx_op = op->context;
-	struct bass_param_msg msg;
+	struct bass_param_msg *msg = &_bass_param_msg;
 	int tmp;
 
 	/* IPC only if operator is instantiated */
 	if (!op->obj.life_cnt)
 		return 0;
 
-	msg.block = 1;
-	msg.offset = 1;
-	msg.param_num = PARAM_NUM;
+	msg->block = 1;
+	msg->offset = 1;
+	msg->param_num = PARAM_NUM;
 
 	/* Every time, send all the parameters to DSP */
 	ctx = (int *)(op->context);
 	for (idx = 0, m_idx = 0; (idx < CONTROL_NUM) && m_idx < PARAM_LEN;) {
-		msg.params[m_idx++] = (u16)((ctx[idx] >> 8) & 0x0000ffff);
+		msg->params[m_idx++] = (u16)((ctx[idx] >> 8) & 0x0000ffff);
 		tmp = (ctx[idx++] & 0x000000ff) << 8;
-		msg.params[m_idx++] = (u16)(tmp |
+		msg->params[m_idx++] = (u16)(tmp |
 			((ctx[idx] & 0x00ff0000) >> 16));
-		msg.params[m_idx++] = (u16)(ctx[idx++] & 0x0000ffff);
+		msg->params[m_idx++] = (u16)(ctx[idx++] & 0x0000ffff);
 	}
 
 	ret = kalimba_operator_message(op->op_id, OPMSG_COMMON_SET_PARAMS,
-		MSG_LEN, (u16 *)&msg, NULL, NULL, __kcm_resp);
+		MSG_LEN, (u16 *)msg, NULL, NULL, __kcm_resp);
 	if (ret) {
 		kcm_debug("KASOBJ(%s): set parametor failed(%d)!\r\n",
 			op->obj.name, ret);
@@ -183,7 +186,7 @@ static int set_bass_params(struct kasobj_op *op, int create_op)
 
 	if (!create_op && no_cntl_op_id[ctx_op->pair_idx]) {
 		ret = kalimba_operator_message(no_cntl_op_id[ctx_op->pair_idx],
-			OPMSG_COMMON_SET_PARAMS, MSG_LEN, (u16 *)&msg, NULL,
+			OPMSG_COMMON_SET_PARAMS, MSG_LEN, (u16 *)msg, NULL,
 			NULL, __kcm_resp);
 		if (ret) {
 			kcm_debug("KASOBJ(%s): set parametor failed(%d)!\r\n",
@@ -198,21 +201,20 @@ static int set_bass_params(struct kasobj_op *op, int create_op)
 static int set_bass_mode(struct kasobj_op *op, int create_op)
 {
 	struct bass_ctx *ctx;
-	struct bass_mode_msg msg = {
-		.block = 1,
-		.ctrl_id = 1,
-		.value_h = 0,
-		.value_l = 0,
-	};
+	struct bass_mode_msg *msg = &_bass_mode_msg;
 	int ret;
 
 	if (!op->obj.life_cnt)
 		return 0;
 
 	ctx = op->context;
-	msg.value_l = ctx->switch_mode + 1;	/* 0~2 -> 1~3 */
+	msg->block = 1;
+	msg->ctrl_id = 1;
+	msg->value_h = 0;
+	msg->value_l = 0;
+	msg->value_l = ctx->switch_mode + 1;	/* 0~2 -> 1~3 */
 	ret = kalimba_operator_message(op->op_id, OPMSG_COMMON_SET_CONTROL,
-		4, (u16 *)&msg, NULL, NULL, __kcm_resp);
+		4, (u16 *)msg, NULL, NULL, __kcm_resp);
 	if (ret) {
 		kcm_debug("KASOBJ(%s): set bass mode failed(%d)!\r\n",
 			op->obj.name, ret);
@@ -221,7 +223,7 @@ static int set_bass_mode(struct kasobj_op *op, int create_op)
 
 	if (!create_op && no_cntl_op_id[ctx->pair_idx]) {
 		ret = kalimba_operator_message(no_cntl_op_id[ctx->pair_idx],
-			OPMSG_COMMON_SET_CONTROL, 4, (u16 *)&msg, NULL, NULL,
+			OPMSG_COMMON_SET_CONTROL, 4, (u16 *)msg, NULL, NULL,
 			__kcm_resp);
 		if (ret) {
 			kcm_debug("KASOBJ(%s): set bass mode failed(%d)!\r\n",

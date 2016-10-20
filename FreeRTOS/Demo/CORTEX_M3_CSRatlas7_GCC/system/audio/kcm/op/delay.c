@@ -62,15 +62,13 @@ struct delay_msg {
 	u16 params[PARAM_LEN];
 };
 
+static struct delay_msg __on_dram _delay_msg;
+
 static int set_delay_samples(struct kasobj_op *op)
 {
 	struct delay_ctx *ctx;
 	int ret, idx, m_idx, *sp, tmp;
-	struct delay_msg msg = {
-		.block = 1,
-		.offset = 0,
-		.channels = MAX_CHANNELS,
-	};
+	struct delay_msg *msg = &_delay_msg;
 
 	/* IPC only if operator is instantiated */
 	if (!op->obj.life_cnt)
@@ -78,18 +76,21 @@ static int set_delay_samples(struct kasobj_op *op)
 
 	ctx = op->context;
 	sp = ctx->samples;
+	msg->block = 1;
+	msg->offset = 0;
+	msg->channels = MAX_CHANNELS;
 
 	/* Every time, set the parameters of all channels */
 	for (idx = 0, m_idx = 0; (idx < MAX_CHANNELS) && m_idx < PARAM_LEN;) {
-		msg.params[m_idx++] = (u16)((sp[idx] >> 8) & 0x0000ffff);
+		msg->params[m_idx++] = (u16)((sp[idx] >> 8) & 0x0000ffff);
 		tmp = (sp[idx++] & 0x000000ff) << 8;
-		msg.params[m_idx++] = (u16)(tmp |
+		msg->params[m_idx++] = (u16)(tmp |
 			((sp[idx] & 0x00ff0000) >> 16));
-		msg.params[m_idx++] = (u16)(sp[idx++] & 0x0000ffff);
+		msg->params[m_idx++] = (u16)(sp[idx++] & 0x0000ffff);
 	}
 
 	ret = kalimba_operator_message(op->op_id, OPMSG_COMMON_SET_PARAMS,
-		 MSG_LEN, (u16 *)&msg, NULL, NULL, __kcm_resp);
+		 MSG_LEN, (u16 *)msg, NULL, NULL, __kcm_resp);
 	if (ret) {
 		kcm_debug("KASOBJ(%s): set parametor failed(%d)!\n",
 			op->obj.name, ret);
