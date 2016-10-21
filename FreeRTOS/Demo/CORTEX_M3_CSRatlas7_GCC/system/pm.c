@@ -64,6 +64,7 @@
 #include "canbus.h"
 #include "loader.h"
 #include "sirfdrive3.h"
+#include "gpt.h"
 
 #define configSYSTICK_CLOCK_HZ			configCPU_CLOCK_HZ
 #define portNVIC_SYSTICK_CTRL_REG		( * ( ( volatile uint32_t * ) 0xe000e010 ) )
@@ -74,6 +75,7 @@
 #define portNVIC_SYSTICK_CLK_BIT		( 1UL << 2UL )
 
 static uint32_t g_uxPmLevel = PM_NORMAL;
+static SemaphoreHandle_t xPmManagerSemaphore;
 
 void __on_retain vNoOsDelayTicks( uint32_t uxTicks )
 {
@@ -392,7 +394,7 @@ static void __on_retain prvStartPsavingAndDeepSleep(void)
 	vIoBridgeUnlock(imask);
 }
 
-uint32_t uxGetPmLevel(void)
+uint32_t __on_retain uxGetPmLevel(void)
 {
 	return g_uxPmLevel;
 }
@@ -576,6 +578,8 @@ void __on_retain vGotoPowerResetA7( void )
 
 	SirfDrive3_DeInit();
 
+	vTaskRemoteprocDelete();
+
 	/* enter iobridge protect section */
 	imask = uxIoBridgeLock();
 	vIoBridgeWriteUnsafe(0x3038, 0x49);
@@ -604,6 +608,8 @@ void __on_retain vGotoPowerResetA7( void )
 	vUartDeviceReHwInitialize( UART0 );
 
 	SirfDrive3_Init();
+
+	vTaskRemoteprocCreate();
 }
 #endif /* #if defined(__ATLAS7_STEP_B__) && defined(__M3_LOADER_ENABLE__) */
 
@@ -651,12 +657,6 @@ static void __on_retain prvPowerManagementHandler( void )
 	 */
 	portDISABLE_INTERRUPTS();
 
-	/* read register to clear the interrupt */
-#ifdef __ATLAS7_STEP_B__
-	uxReg = SOC_REG( A7DA_IPC_TRGT2_INIT1_2 );
-#else
-	uxReg = SOC_REG( A7DA_IPC_TRGT2_INIT0_2 );
-#endif
 	/* read power management operation code */
 	uxReg = SOC_REG( PWRC_PM_IPC_OPCODE );
 	uxEvent = uxReg & PM_IPC_CODE_MASK;
@@ -694,7 +694,9 @@ static void __on_retain prvPowerManagementHandler( void )
 		DebugMsg("Going to reset m3...\r\n");
 		vNocClkDisconnect();
 		vNocClkReconnectAndNoWait();
+		prvResetNorFlash();
 		vIoBridgeWrite(A7DA_PWRC_RTC_SW_RSTC_CLR, PWRC_RESET_M3 );
+		while(1);
 		break;
 	case PM_M3_RCV_HOLD:
 		DebugMsg("Going to recover, m3 hold...\r\n");
@@ -727,14 +729,85 @@ static void __on_retain prvPowerManagementHandler( void )
 
 	portENABLE_INTERRUPTS();
 }
-
-void __on_retain INT_IPC_TRGT2_INIT1_INTR2_Handler( void )
+void INT_IPC_TRGT2_INIT1_INTR2_Handler( void )
 {
-	prvPowerManagementHandler();
+	volatile uint32_t uxReg;
+	uint32_t uxEvent;
+	portBASE_TYPE xHigherPriorityTaskWoken = pdFALSE;
+
+	NVIC_DisableIRQ(INT_IPC_TRGT2_INIT1_INTR2_IRQn);
+
+	/* read register to clear the interrupt */
+	uxReg = SOC_REG( A7DA_IPC_TRGT2_INIT1_2 );
+
+	/* read power management operation code */
+	uxReg = SOC_REG( PWRC_PM_IPC_OPCODE );
+	uxEvent = uxReg & PM_IPC_CODE_MASK;
+
+	if(PM_RESET == uxEvent)
+	{	/* reset of A7 should be handled in Task level */
+		xSemaphoreGiveFromISR(xPmManagerSemaphore,&xHigherPriorityTaskWoken);
+		portYIELD_FROM_ISR( xHigherPriorityTaskWoken );
+	}
+	else
+	{
+		prvPowerManagementHandler();
+		NVIC_EnableIRQ(INT_IPC_TRGT2_INIT1_INTR2_IRQn);
+	}
 }
 
 /* IPC_TRGT2_INIT0_INTR2 from U-Boot "reset" command */
-void __on_retain INT_IPC_TRGT2_INIT0_INTR2_Handler( void )
+void INT_IPC_TRGT2_INIT0_INTR2_Handler( void )
 {
-	prvPowerManagementHandler();
+	volatile uint32_t uxReg;
+	uint32_t uxEvent;
+	portBASE_TYPE xHigherPriorityTaskWoken = pdFALSE;
+
+	NVIC_DisableIRQ(INT_IPC_TRGT2_INIT0_INTR2_IRQn);
+
+	/* read register to clear the interrupt */
+	uxReg = SOC_REG( A7DA_IPC_TRGT2_INIT1_2 );
+
+	/* read power management operation code */
+	uxReg = SOC_REG( PWRC_PM_IPC_OPCODE );
+	uxEvent = uxReg & PM_IPC_CODE_MASK;
+
+	if(PM_RESET == uxEvent)
+	{	/* reset of A7 should be handled in Task level */
+		xSemaphoreGiveFromISR(xPmManagerSemaphore,&xHigherPriorityTaskWoken);
+		portYIELD_FROM_ISR( xHigherPriorityTaskWoken );
+	}
+	else
+	{
+		prvPowerManagementHandler();
+		NVIC_EnableIRQ(INT_IPC_TRGT2_INIT0_INTR2_IRQn);
+	}
+}
+
+void vPmWdgHandler( eGptChipId eChipId,uint8_t ucGptIdx,void *pxData)
+{
+	portBASE_TYPE xHigherPriorityTaskWoken = pdFALSE;
+
+	SOC_REG( PWRC_PM_IPC_OPCODE ) = PM_RESET;
+
+	xSemaphoreGiveFromISR(xPmManagerSemaphore,&xHigherPriorityTaskWoken);
+
+	portYIELD_FROM_ISR( xHigherPriorityTaskWoken );
+}
+
+void vPmPowerModeManager(void)
+{	/* This should be called by startup task only for the manage of power mode
+ 	 * in task level. */
+	xPmManagerSemaphore = xSemaphoreCreateBinary();
+	for ( ; ; )
+	{
+		/* wait isr to release semaphore */
+		if (xSemaphoreTake(xPmManagerSemaphore, portMAX_DELAY) == pdTRUE)
+		{
+			prvPowerManagementHandler();
+
+			NVIC_EnableIRQ( INT_IPC_TRGT2_INIT1_INTR2_IRQn );
+			NVIC_EnableIRQ( INT_IPC_TRGT2_INIT0_INTR2_IRQn );
+		}
+	}
 }

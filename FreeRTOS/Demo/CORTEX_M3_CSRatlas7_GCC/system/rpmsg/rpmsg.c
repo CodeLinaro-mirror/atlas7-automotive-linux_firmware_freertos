@@ -419,7 +419,7 @@ int virtio_rpmsg_bus_init(struct rproc *rproc)
 	vdev = rproc_add_virtio_device(rproc, VIRTIO_ID_RPMSG, 2, 256,
 				1 << VIRTIO_RPMSG_F_NS);
 	if (!vdev) {
-		LOG("vdev#%d initialized failed!\r\n");
+		LOG("vdev#rpmsg initialized failed!\r\n");
 		return -EINVAL;
 	}
 
@@ -451,6 +451,32 @@ int virtio_rpmsg_bus_init(struct rproc *rproc)
 	rproc_set_online_handler(vdev, (rproc_dev_online *)rpmsg_online);
 
 	return 0;
+}
+extern void* virtqueue_get_vvq(struct virtqueue *_vq);
+extern void audio_protocol_deinit(void);
+void virtio_rpmsg_bus_deinit(struct rproc *rproc)
+{
+	struct virtio_device *vdev;
+	struct rproc_vdev *rvdev;
+
+	vdev = rpmsg_bus.vdev;
+	rvdev = vdev_to_rvdev(vdev);
+
+	vSemaphoreDelete(rpmsg_bus.sendq);
+	vSemaphoreDelete(rpmsg_bus.tx_lock);
+	vSemaphoreDelete(rpmsg_bus.endpoints_lock);
+
+	if( RPROC_DEV_STATE_RUNNING == rvdev->status )
+	{	/* free the 2 vrings */
+		vPortFree(virtqueue_get_vvq(rvdev->vring[0].vq));
+		vPortFree(virtqueue_get_vvq(rvdev->vring[1].vq));
+
+		if( (0xFFFFFFFF != uxGetImageAddress(IMAGE_ID_KALIMBA_FW)) &&
+			(0xFFFFFFFF != uxGetImageAddress(IMAGE_ID_AUDIO_FILE)) )
+		{
+			audio_protocol_deinit();
+		}
+	}
 }
 
 

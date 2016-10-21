@@ -34,6 +34,7 @@
 #define __UTILS_H__
 
 int vTaskRemoteprocCreate(void);
+void vTaskRemoteprocDelete(void);
 
 void vRegisterSampleCLICommands(void);
 

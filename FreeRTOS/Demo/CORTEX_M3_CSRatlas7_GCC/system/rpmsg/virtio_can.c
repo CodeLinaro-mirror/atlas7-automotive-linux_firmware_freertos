@@ -349,7 +349,7 @@ int virtio_can_init(struct rproc *rproc)
 	vdev = rproc_add_virtio_device(rproc, VIRTIO_ID_CAN,
 				2, 256, 0);
 	if (!vdev) {
-		LOG("vdev#%d initialized failed!\r\n");
+		LOG("vdev#can initialized failed!\r\n");
 		return -EINVAL;
 	}
 
@@ -393,4 +393,23 @@ int virtio_can_init(struct rproc *rproc)
 	rproc_set_online_handler(vdev, (rproc_dev_online *)virtio_can_online);
 
 	return 0;
+}
+extern void* virtqueue_get_vvq(struct virtqueue *_vq);
+void virtio_can_deinit(struct rproc *rproc)
+{
+	struct virtio_device *vdev;
+	struct rproc_vdev *rvdev;
+
+	vdev = s_vcan.vdev;
+	rvdev = vdev_to_rvdev(vdev);
+
+	vSemaphoreDelete(s_vcan.sendq);
+	vSemaphoreDelete(s_vcan.rvq_lock);
+	vSemaphoreDelete(s_vcan.tvq_lock);
+
+	if( RPROC_DEV_STATE_RUNNING == rvdev->status )
+	{	/* free the 2 vrings */
+		vPortFree(virtqueue_get_vvq(rvdev->vring[0].vq));
+		vPortFree(virtqueue_get_vvq(rvdev->vring[1].vq));
+	}
 }

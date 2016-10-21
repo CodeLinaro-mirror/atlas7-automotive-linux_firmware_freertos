@@ -389,17 +389,29 @@ static int rproc_vq_interrupt(struct rproc *rproc, int notifyid)
 /* A7_NS to M3 Interrupt#1 Handler */
 void INT_IPC_TRGT2_INIT1_INTR1_Handler(void)
 {
+	volatile u32 uxReg;
 	portBASE_TYPE xHigherPriorityTaskWoken = pdFALSE;
 	struct rproc *rproc = ipc_rprocs[RPROC_A7NS_M3_1];
-
-    if(NULL==rproc) return;
 
 	NVIC_DisableIRQ(INT_IPC_TRGT2_INIT1_INTR1_IRQn);
 
 	LOG("INT_IPC_TRGT2_INIT1_INTR1_Handler!!!!\r\n");
 
-	/* Unblock the task by releasing the semaphore. */
-	xSemaphoreGiveFromISR(rproc->xSemaphore, &xHigherPriorityTaskWoken);
+	/* read register to clear the interrupt */
+	uxReg = SOC_REG( A7DA_IPC_TRGT2_INIT1_1 );
+
+	if(NULL==rproc)
+	{	/* Safety consideration what if rproc is not ready but A7 gives a probe
+	 	 * request */
+		NVIC_EnableIRQ(INT_IPC_TRGT2_INIT1_INTR1_IRQn);
+		return;
+	}
+
+	if(uxReg)
+	{
+		/* Unblock the task by releasing the semaphore. */
+		xSemaphoreGiveFromISR(rproc->xSemaphore,&xHigherPriorityTaskWoken);
+	}
 }
 
 static int rproc_init_rsc(struct rproc *rproc)
@@ -633,7 +645,6 @@ static void __rproc_init_virtio_devices(struct rproc *rproc)
 
 static void prvRemoteprocTask( void *pvParameters )
 {
-	volatile u32 reg;
 	struct rproc *rproc = pvParameters;
 	struct fifo_buffer *fifo;
 	u32 notifyid;
@@ -647,8 +658,6 @@ static void prvRemoteprocTask( void *pvParameters )
 		if (xSemaphoreTake(rproc->xSemaphore, portMAX_DELAY) == pdFALSE)
 			continue;
 
-		/* clear interrupt */
-		reg = SOC_REG(A7DA_IPC_TRGT2_INIT1_1);
 		do {
 			err = fifo_read(fifo, &notifyid, sizeof(notifyid));
 			if (err)
@@ -660,7 +669,26 @@ static void prvRemoteprocTask( void *pvParameters )
 
 		NVIC_EnableIRQ(INT_IPC_TRGT2_INIT1_INTR1_IRQn);
 	}
-	reg = reg; /* remove complier warning */
+}
+
+extern void virtio_rpmsg_bus_deinit(struct rproc *rproc);
+extern void virtio_can_deinit(struct rproc *rproc);
+void vTaskRemoteprocDelete(void)
+{
+	struct rproc *rproc = ipc_rprocs[RPROC_A7NS_M3_1];
+
+	NVIC_DisableIRQ(INT_IPC_TRGT2_INIT1_INTR1_IRQn);
+
+	vTaskDelete(rproc->xTask);
+
+	vSemaphoreDelete(rproc->xSemaphore);
+
+	vSemaphoreDelete(rproc->xMutex);
+
+	virtio_rpmsg_bus_deinit(rproc);
+	virtio_can_deinit(rproc);
+
+	vPortFree(rproc);
 }
 
 int vTaskRemoteprocCreate(void)

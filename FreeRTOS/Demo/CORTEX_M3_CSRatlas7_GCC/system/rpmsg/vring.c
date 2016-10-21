@@ -73,6 +73,11 @@ struct vring_virtqueue
 
 #define to_vvq(_vq) container_of(_vq, struct vring_virtqueue, vq)
 
+void* virtqueue_get_vvq(struct virtqueue *_vq)
+{
+	return (void*)to_vvq(_vq);
+}
+
 bool virtqueue_kick(struct virtqueue *_vq)
 {
 	struct vring_virtqueue *vq = to_vvq(_vq);

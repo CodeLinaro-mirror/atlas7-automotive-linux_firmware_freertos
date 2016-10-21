@@ -164,6 +164,10 @@ static void prvCheckAndBoostIndepMode( void )
 		#endif
 
 	}
+	else
+	{
+		vQspiSwitchHost();
+	}
 }
 
 /*-----------------------------------------------------------*/
@@ -219,7 +223,7 @@ void vApplicationMallocFailedHook( void )
 	for( ;; );
 }
 
-const unsigned long __stack_chk_guard = 0x000a0dff;
+unsigned long __stack_chk_guard = 0x000a0dff;
 
 void __stack_chk_fail(void)
 {
@@ -252,11 +256,8 @@ static void vHandshakeWithCa7( void )
 	clkc_clr_a7_ready_flags();
 }
 #endif
-static void prvWdgHandler( eGptChipId eChipId,uint8_t ucGptIdx,void *pxData)
-{
-	vGotoPowerResetA7();
-}
 
+extern void vPmWdgHandler( eGptChipId eChipId,uint8_t ucGptIdx,void *pxData);
 void prvSetupHardware( void )
 {
 	/* boost QSPI in independent mode */
@@ -284,7 +285,7 @@ void prvSetupHardware( void )
 	NVIC_SetPriorityGrouping(0x0);
 
 	xGptInitialize(eGptOsTimerA);
-	xGptRegisterWdgInterrupt(prvWdgHandler,eGptOsTimerA,NULL);
+	xGptRegisterWdgInterrupt(vPmWdgHandler,eGptOsTimerA,NULL);
 
 	xGptInitialize(eGptOsTimerM3);
 
@@ -384,11 +385,14 @@ static void prvStartupTask(void *pvParameters)
 	DebugMsg(" BUILD @ %s %s, start cost %dus(%dus)\r\n",__DATE__,__TIME__,uxStartupTime,MEM(PM_BOOT_TIME_MEM));
 	DebugMsg(" uxChimePlayTime = %dus\n", uxChimePlayTime);
 
+	vPmPowerModeManager();
+
 	vTaskDelete(NULL); /* end of startup, job is done */
 }
 
 void Main( void )
 {
+	__stack_chk_guard = my_rand();
 	uxStartupTime = uxOsGetCurrentTick();
 
 #if configINCLUDE_TRACE_RELATED_CLI_COMMANDS == 1

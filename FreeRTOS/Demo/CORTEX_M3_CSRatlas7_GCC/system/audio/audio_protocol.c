@@ -491,6 +491,11 @@ void audio_protocol_init(void)
 #endif
 }
 
+void audio_protocol_deinit(void)
+{
+	vSemaphoreDelete(crash_mutex);
+}
+
 static portBASE_TYPE audio_pipe_test( char *pcWriteBuffer,
 			size_t xWriteBufferLen,
 			const char *pcCommandString )
