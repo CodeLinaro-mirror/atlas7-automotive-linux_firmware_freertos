@@ -65,17 +65,16 @@ static void __on_retain EcuReset(void)
 	SOC_REG(A7DA_M3_TIMER_32COUNTER_WD_CTRL) = 1;
 	SOC_REG(A7DA_M3_TIMER_32COUNTER_2_CTRL) = 3;
 #else
-	portDISABLE_INTERRUPTS();
 	vPmClearWakeupSource(0xFFFFFFFF);
 	vNocClkDisconnect();
 	vNocClkReconnectAndNoWait();
 	vIoBridgeWrite(A7DA_PWRC_RTC_SW_RSTC_CLR, PWRC_RESET_M3 );
-	portENABLE_INTERRUPTS();
 #endif
 }
 
 void __on_retain vEnterRecoverMode(void)
 {
+	portDISABLE_INTERRUPTS();
 	PWRC_CLEAR_CLOCK_INITIALIZED_FLAG();
 	PWRC_CLEAR_CLOCK_LATE_INITIALIZED_FLAG();
 	PWRC_CLEAR_DDR_INITIALIZED_FLAG();
@@ -83,10 +82,13 @@ void __on_retain vEnterRecoverMode(void)
 	vDcacheFlush();	/* make sure write to retain */
     vPmResetNorFlash();
 	EcuReset();
+	while(1);
+	portENABLE_INTERRUPTS();
 }
 
 void __on_retain vEnterDependentMode(void)
 {
+	portDISABLE_INTERRUPTS();
     PWRC_CLEAR_CLOCK_INITIALIZED_FLAG();
     PWRC_CLEAR_CLOCK_LATE_INITIALIZED_FLAG();
     PWRC_CLEAR_DDR_INITIALIZED_FLAG();
@@ -94,6 +96,8 @@ void __on_retain vEnterDependentMode(void)
     vDcacheFlush();	/* make sure write to retain */
     vPmResetNorFlash();
     EcuReset();
+    while(1);
+    portENABLE_INTERRUPTS();
 }
 
 static portBASE_TYPE prvRecoverCmd( char *pcWriteBuffer, size_t xWriteBufferLen, const char *pcCommandString )

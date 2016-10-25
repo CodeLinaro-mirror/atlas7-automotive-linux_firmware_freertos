@@ -90,7 +90,7 @@ static portBASE_TYPE prvCanBusTranMesCommand( char *pcWriteBuffer, size_t xWrite
 	pcParameter11 = ( char * )FreeRTOS_CLIGetParameter( pcCommandString, 11, &xParameter11StringLength );
 	pcParameter12 = ( char * )FreeRTOS_CLIGetParameter( pcCommandString, 12, &xParameter12StringLength );
 
-	if( NULL == pcParameter1 && NULL == pcParameter2 )
+	if( NULL == pcParameter1 || NULL == pcParameter2 )
 		return 0;
 
 	pcParameter1[ xParameter1StringLength ] = 0x00;

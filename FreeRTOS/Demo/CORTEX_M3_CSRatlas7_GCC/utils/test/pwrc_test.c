@@ -140,7 +140,7 @@ static portBASE_TYPE prvPwrcCanWakeupCommand( char *pcWriteBuffer, size_t xWrite
 		type = (uint32_t)strtoul(pcParameter1, NULL, 0);
 	}
 
-	if( type < PM_CAN_PARTIAL || type > PM_CAN_WAKEUP_TRANSCEIVER1 )
+	if( /* type < PM_CAN_PARTIAL || */ type > PM_CAN_WAKEUP_TRANSCEIVER1 )
 	{
 		DebugMsg( "cannnot support this %d type!\r\n", type );
 		return 1;

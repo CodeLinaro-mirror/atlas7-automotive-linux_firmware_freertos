@@ -91,7 +91,7 @@ static void prvCanbusInterfaceArbTestFunction( void *pvParameters )
 		}
 		xQueueReceive( g_QueueArb, &uxRecData, portMAX_DELAY );
 
-		while( uxCan0Id >= 0 )
+		do
 		{
 #if 0
 			if(0 == uxExtId )
@@ -117,7 +117,7 @@ static void prvCanbusInterfaceArbTestFunction( void *pvParameters )
 				uxCan1Id--;
 			}
 			uxCan0Id--;
-		}
+		} while( uxCan0Id != 0 );
 		if(0 == uxExtId )
 		{
 			xPacket0.ide = 0;
@@ -132,7 +132,7 @@ static void prvCanbusInterfaceArbTestFunction( void *pvParameters )
 			uxCan0Id = CAN_EXT_LOW_ARB - 1;
 			uxCan1Id = CAN_EXT_LOW_ARB;
 		}
-		while( uxCan1Id >= 0 )
+		do
 		{
 			xPacket1.id = uxCan1Id;
 
@@ -161,7 +161,7 @@ static void prvCanbusInterfaceArbTestFunction( void *pvParameters )
 				uxCan0Id--;
 			}
 			uxCan1Id--;
-		}
+		}while( uxCan1Id != 0 );
 	}
 }
 

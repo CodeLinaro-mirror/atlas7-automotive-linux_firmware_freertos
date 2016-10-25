@@ -366,7 +366,9 @@ static int rproc_vq_interrupt(struct rproc *rproc, int notifyid)
 		return -EINVAL;
 
 	rvring = rproc->vrings[index];
+	configASSERT(rvring);
 	rvdev = rvring->rvdev;
+	configASSERT(rvdev);
 
 	if (rvdev->status == RPROC_DEV_STATE_RUNNING)
 		vring_interrupt(notifyid, rvring->vq);

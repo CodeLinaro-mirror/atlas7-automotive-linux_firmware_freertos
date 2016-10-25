@@ -139,7 +139,7 @@ bool virtqueue_set_used_buf(struct virtqueue *_vq,
 	struct vring_virtqueue *vq = to_vvq(_vq);
 	struct vring_used_elem *used;
 
-	if ((idx > vq->vring.num) || (idx < 0))
+	if ((idx > vq->vring.num) /* || (idx < 0) */)
 		return false;
 
 	/*
