@@ -83,11 +83,13 @@ struct ep_handler {
 #define KAS_EMERGENT_AUDIO_DATA_MEM_START_ADDR		(KAS_EP_HANDLER_BUFF_MEM_END_ADDR + 1)
 #define KAS_EMERGENT_AUDIO_DATA_MEM_END_ADDR			(KAS_DRAM_BASE + KAS_DRAM_RESERVED_SIZE - 1)
 
+void audio_protocol_pre_init(void);
 void audio_protocol_init(void);
 void kalimba_msg_to_m3_handler(u16 *msg);
 void start_stream(u32 stream, u32 rate, u32 channels, u32 buff_addr,
 		u32 buff_bytes, u32 period_bytes);
 void stop_stream(u32 stream, u32 channels);
-
-
+void start_chime_stream(u32 stream, u32 rate, u32 channels, u32 buff_addr,
+		u32 buff_bytes, u32 period_bytes);
+void stop_chime_stream(u32 stream, u32 channels);
 #endif /* AUDIO_PROTOCOL_H_ */

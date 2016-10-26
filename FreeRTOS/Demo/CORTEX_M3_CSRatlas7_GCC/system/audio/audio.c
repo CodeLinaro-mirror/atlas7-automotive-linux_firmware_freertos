@@ -36,13 +36,15 @@
 #include "buffer.h"
 #include "chime.h"
 #include "kcm/kcm.h"
+#include "audio_protocol.h"
 
 void audio_init(void)
 {
+	audio_protocol_pre_init();
 	kalimba_init();
 	kalimba_ipc_init();
 	buffer_init();
-	chime_cp_audio_data();
+	chime_init_audio_data();
 	atlas7_codec_setup();
 	kcm_init();
 	trigger_chime(5, 5, 5, 5);

@@ -224,6 +224,21 @@ void start_stream(u32 stream, u32 rate, u32 channels, u32 buff_addr,
 	stream_context->is_running = true;
 }
 
+void start_chime_stream(u32 stream, u32 rate, u32 channels, u32 buff_addr,
+		u32 buff_bytes, u32 period_bytes)
+{
+	xSemaphoreTake(crash_mutex, portMAX_DELAY);
+	start_stream(stream, rate, channels, buff_addr, buff_bytes, period_bytes);
+	xSemaphoreGive(crash_mutex);
+}
+
+void stop_chime_stream(u32 stream, u32 channels)
+{
+	xSemaphoreTake(crash_mutex, portMAX_DELAY);
+	stop_stream(stream, channels);
+	xSemaphoreGive(crash_mutex);
+}
+
 void data_produced(u32 stream, u32 pos)
 {
 
@@ -473,13 +488,17 @@ static void vkalimba_ipc_crash_check_task(void *pvParameters)
 	}
 }
 
-void audio_protocol_init(void)
+void audio_protocol_pre_init(void)
 {
 	crash_mutex = xSemaphoreCreateMutex();
 	if (crash_mutex == NULL) {
 		DebugMsg("create kas crash semaphore failed!\r\n");
 		return;
 	}
+}
+
+void audio_protocol_init(void)
+{
 	audio_rpdev = rpmsg_create_device("rpmsg-audio",
 			__rpmsg_audio_protocol_cb,
 					0x1234, RPMSG_ADDR_ANY);

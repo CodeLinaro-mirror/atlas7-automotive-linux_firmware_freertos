@@ -33,7 +33,7 @@
 #ifndef CHIME_H_
 #define CHIME_H_
 
-void chime_cp_audio_data();
+void chime_init_audio_data();
 void chime_start_stream();
 void chime_stop_stream();
 void trigger_chime(int level_fl, int level_fr, int level_rl, int level_rr);

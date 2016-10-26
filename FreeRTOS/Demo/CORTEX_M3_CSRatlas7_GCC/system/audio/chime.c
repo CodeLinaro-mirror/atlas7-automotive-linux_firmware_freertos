@@ -49,125 +49,59 @@
 #include <soc_clkc.h>
 #include <soc_timer.h>
 
-#define CHAN_NUM                (4)
-#define BYTES_OF_SHORT          (2)
-#define AUDIO_SAMPLE_NUM        (4800)
-#define AUDIO_SAMPLE_NUM_PER_CH (48000)
-#define AUDIO_INDEP_ADDR        ((u32 *)0x0ff00000)
-#define AUDIO_BUFF_TO_DMA_ADDR	((INT16 *)0x10010000)
-#define AUDIO_BASE_ADDR         ((INT16 *)0x10070000)
-#define AUDIO_SIZE_DMA          ((u32)AUDIO_BASE_ADDR - (u32)AUDIO_BUFF_TO_DMA_ADDR)
-#define AUDIO_SIZE_PER_CH       (48000*2)
-#define FL_BUF_ADDR 			((INT16 *)(AUDIO_BASE_ADDR))
-#define FR_BUF_ADDR 			((INT16 *)(AUDIO_BASE_ADDR+AUDIO_SIZE_PER_CH))
-#define RL_BUF_ADDR				((INT16 *)(AUDIO_BASE_ADDR+2*AUDIO_SIZE_PER_CH))
-#define RR_BUF_ADDR				((INT16 *)(AUDIO_BASE_ADDR+3*AUDIO_SIZE_PER_CH))
+const int chime_interval[6] = {-1, 48000, 24000, 16000, 9600, 0};
 
-struct audio_pattern{
-	int sine_num;
-	int mute_num;
-	int cp_time;
-};
+static u16 *audio_addr;
 
-#define WARNNING_LEVEL_NUM (5)
-struct audio_pattern chime_level[WARNNING_LEVEL_NUM] = {
-		{4800,43200,1}, // peroid 1000ms
-		{4800,19200,2}, // peroid 500ms
-		{4800,11200,3}, // peroid 333ms
-		{4800,4800,5},  // peroid 200ms
-		{4800,0,10}
-};
-
-INT16 __on_dram sine_level_5[AUDIO_SAMPLE_NUM];
-
-/* 
-	The audio data are consist of two sine blocks
-
-	The first block has 48000 samples, with fade in and fade out
-
-	The second blcok is standard sine, has 48000 samples
-	without fade in or fade out
-*/
-void chime_cp_audio_data()
+/*
+ * The audio data are consist of two sine blocks
+ * The first block has 48000 samples, with fade in and fade out
+ * The second blcok is standard sine, has 48000 samples
+ * without fade in or fade out
+ */
+void chime_init_audio_data()
 {
-	u32 *raw_audio_addr = AUDIO_INDEP_ADDR;
-	u32 raw_audio_size = AUDIO_SAMPLE_NUM*BYTES_OF_SHORT;
-
 	u32 audio_size;
-	u32 *audio_addr;
 
-	audio_addr = (u32 *) uxGetImageAddressAndSize(IMAGE_ID_AUDIO_FILE,
-						&audio_size);
-	LOG("Audio: chime, audio_size = %d, audio_addr = 0x%x\r\n", audio_size, audio_addr);
+	audio_addr = (u16 *) uxGetImageAddressAndSize(IMAGE_ID_AUDIO_FILE, &audio_size);
+}
 
-	/* copy first sine block, sine 100ms with fade in & fade out */
-	memcpy(raw_audio_addr,audio_addr,raw_audio_size);
+static u16 get_audio_sample(int sample_index, int chime_level)
+{
+	if (chime_level == 5)
+		return audio_addr[4800 + sample_index % 4800];
 
-	/* copy second sine block, standard sine 100ms */
-	memcpy((void *)sine_level_5,
-			(void *)((u32)audio_addr+raw_audio_size),
-			raw_audio_size);
+	if (sample_index - (sample_index / chime_interval[chime_level] * chime_interval[chime_level]) < 4800)
+		return audio_addr[sample_index % 4800];
+	else
+		return 0;
 }
 
 static void chime_init_buffer(int level_fl, int level_fr, int level_rl, int level_rr)
 {
-	u32 i, j;
+	u16 *buff = (u16 *)(TO_MCU_DRAM(KAS_EMERGENT_AUDIO_DATA_MEM_START_ADDR));
+	int i;
 
-	int level[CHAN_NUM] = {level_fl, level_fr, level_rl, level_rr};
-
-	INT16 *buf_to_dma = AUDIO_BUFF_TO_DMA_ADDR;
-	memset(buf_to_dma,0,AUDIO_SAMPLE_NUM_PER_CH*4*BYTES_OF_SHORT);
-
-	for(i = 0; i < CHAN_NUM; i++)
-		if (level[i] <=0 || level[i] > WARNNING_LEVEL_NUM) {
-			DebugMsg(" err: level[%d] is %d, should be in 1~5 \r\n", i, level[i]);
-			return;
-		}
-
-	if (AUDIO_SAMPLE_NUM_PER_CH*BYTES_OF_SHORT > AUDIO_SIZE_PER_CH ||
-			AUDIO_SAMPLE_NUM_PER_CH*BYTES_OF_SHORT*4 > AUDIO_SIZE_DMA) {
-		DebugMsg(" err:  audio size is larger than reserved size\r\n");
-		return;
+	for (i = 0; i < 48000; i++) {
+		buff[i * 4] = get_audio_sample(i, level_fl);
+		buff[i * 4 + 1] = get_audio_sample(i, level_fr);
+		buff[i * 4 + 2] = get_audio_sample(i, level_rl);
+		buff[i * 4 + 3] = get_audio_sample(i, level_rr);
 	}
-
-	u32 *raw_audio_addr = AUDIO_INDEP_ADDR;
-	u32 raw_audio_size = AUDIO_SAMPLE_NUM*BYTES_OF_SHORT;
-
-	INT16 *buf_ary[CHAN_NUM] = {FL_BUF_ADDR, FR_BUF_ADDR, RL_BUF_ADDR, RR_BUF_ADDR};
-
-	for(i = 0; i < CHAN_NUM; i++) {
-		memset(buf_ary[i], 0, AUDIO_SAMPLE_NUM_PER_CH*BYTES_OF_SHORT);
-		u32 lev_idx = level[i]-1;
-		for ( j = 0; j < chime_level[lev_idx].cp_time; j++) {
-			memcpy(buf_ary[i] + j*(chime_level[lev_idx].sine_num+chime_level[lev_idx].mute_num),
-					(level[i] == 5) ? (void *)sine_level_5:(void *)raw_audio_addr,
-					raw_audio_size);
-		}
-	}
-
-	j = 0;
-	for(i = 0; i < AUDIO_SAMPLE_NUM_PER_CH; i++) {
-		buf_to_dma[j++] = buf_ary[0][i];
-		buf_to_dma[j++] = buf_ary[1][i];
-		buf_to_dma[j++] = buf_ary[2][i];
-		buf_to_dma[j++] = buf_ary[3][i];
-	}
-
 	vDcacheFlush();
 }
 
 void chime_start_stream()
 {
-	u32 raw_audio_size = AUDIO_SAMPLE_NUM_PER_CH*4*BYTES_OF_SHORT;
-	INT16 *buf_to_dma = AUDIO_BUFF_TO_DMA_ADDR;
+	int buff_size = 48000 * 4 * sizeof(u16);
 
-	start_stream(CHIME_DEV_ID,48000,CHAN_NUM,
-			(u32)buf_to_dma+SOC_SYSTEM_MAP,raw_audio_size,raw_audio_size/2);
+	start_chime_stream(CHIME_DEV_ID, 48000, 4,
+			KAS_EMERGENT_AUDIO_DATA_MEM_START_ADDR, buff_size, buff_size / 2);
 }
 
 void chime_stop_stream()
 {
-	stop_stream(CHIME_DEV_ID,CHAN_NUM);
+	stop_chime_stream(CHIME_DEV_ID, 4);
 }
 
 struct test_chan_t
@@ -178,7 +112,7 @@ struct test_chan_t
 	int level_rr;
 };
 
-struct test_chan_t __on_dram test_vector[]={
+const struct test_chan_t test_vector[]={
 		{5,2,3,4},
 		{4,2,3,4},
 		{3,2,3,4},
@@ -207,7 +141,7 @@ void trigger_chime(int level_fl, int level_fr, int level_rl, int level_rr)
 	chime_init_buffer(5, 5, 5, 5);
 	chime_start_stream();
 	uxChimePlayTime = uxOsGetCurrentTick();
-	vUsWait(300000);
+	vUsWait(200000);
 	chime_stop_stream();
 }
 
@@ -217,9 +151,8 @@ void chime_test()
 
 	chime_init_buffer(1,2,3,5);
 	chime_start_stream();
-#if 1
 	vUsWait(5000000);
-
+#if 1
 	for (i = 0; i < sizeof(test_vector)/sizeof(test_vector[0]); i++){
 		DebugMsg("level %d, %d, %d, %d\r\n",
 						test_vector[i].level_fl,
@@ -232,10 +165,9 @@ void chime_test()
 						test_vector[i].level_rr);
 		vUsWait(5000000);
 	}
-
+#endif
 	chime_stop_stream();
 	DebugMsg("%s test done\r\n",__func__);
-#endif
 }
 
 

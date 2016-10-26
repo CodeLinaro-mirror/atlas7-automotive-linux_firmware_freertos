@@ -38,7 +38,7 @@ void vTaskRemoteprocDelete(void);
 
 void vRegisterSampleCLICommands(void);
 
-#define mainUART_COMMAND_CONSOLE_STACK_SIZE     ( configMINIMAL_STACK_SIZE * 2UL )
+#define mainUART_COMMAND_CONSOLE_STACK_SIZE     ( configMINIMAL_STACK_SIZE * 3UL )
 #define mainUART_COMMAND_CONSOLE_TASK_PRIORITY  ( tskIDLE_PRIORITY + 1 )
 
 void vUARTCommandConsoleStart(uint16_t usStackSize,

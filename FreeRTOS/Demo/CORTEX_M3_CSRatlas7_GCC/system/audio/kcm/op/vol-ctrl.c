@@ -241,6 +241,7 @@ static int volctrl_create(struct kasobj_op *op,
 {
 	u16 sample_rate;  /* sample rate / 25 */
 	int ret, idx;
+	u16 msg[5] = {1, 68, 1, 0x0015, 0x0};
 
 	/*
 	 * The db->rate has two function:
@@ -271,6 +272,16 @@ static int volctrl_create(struct kasobj_op *op,
 			op->obj.name, ret);
 		return ret;
 	}
+
+	/* Set the time of fade-in of volume-ctrl as 16ms */
+	ret = kalimba_operator_message(op->op_id, OPMSG_COMMON_SET_PARAMS,
+		5, msg, NULL, NULL, __kcm_resp);
+	if (ret) {
+		kcm_debug("KASOBJ(%s): set fade-in failed(%d)!\r\n",
+			op->obj.name, ret);
+		return ret;
+	}
+
 	for (idx = 0; idx < VOLCTRL_CONTROL_NUM; idx++) {
 		ret = set_volctrl_params(op, idx);
 		if (ret)
