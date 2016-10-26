@@ -164,10 +164,6 @@ static void prvCheckAndBoostIndepMode( void )
 		#endif
 
 	}
-	else
-	{
-		vQspiSwitchHost();
-	}
 }
 
 /*-----------------------------------------------------------*/

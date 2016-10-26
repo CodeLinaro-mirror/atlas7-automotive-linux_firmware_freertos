@@ -166,7 +166,7 @@ static void prvCanbusCoreTestErrorDetectArb( void *pvParameters )
 		DebugMsg( "extend id:\r\n" );
 		prvCanbus1ErrorDetectTestArb( 1 );
 		DebugMsg( "can arb error detect finish.\r\n" );
-		for( ; ; );
+		vTaskDelete(NULL);
 	}
 }
 
@@ -266,7 +266,7 @@ static void prvCanbusCoreTestErrorDetectSst( void *pvParameters )
 		DebugMsg( "extend id:\r\n" );
 		prvCanbus1ErrorDetectTestSst( 1 );
 		DebugMsg( "can sst error detect finish.\r\n" );
-		for( ; ; );
+		vTaskDelete(NULL);
 	}
 }
 
@@ -296,7 +296,7 @@ static void prvCanbusCoreTestOverloadDetectRx( void* pvPort )
 	if( xQueue == NULL )
 	{
 		DebugMsg( "receive function create queue failed.\r\n" );
-		while( 1 );
+		vTaskDelete(NULL);
 	}
 	for( ; ; )
 	{

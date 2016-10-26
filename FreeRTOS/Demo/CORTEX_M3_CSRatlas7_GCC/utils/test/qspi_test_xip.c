@@ -736,7 +736,7 @@ void vQspiXipTestStart( void *pvParameters )
 	if( NULL == pxInfo )
 	{
 		DebugMsg( "Find nor flash info failed.\r\n" );
-		while(1);
+		vTaskDelete(NULL);
 	}
 	DebugMsg( "nor size is 0x%x!\r\n", pxInfo->uNorSize );
 	/* RETAIN_SRAM */
@@ -782,7 +782,7 @@ void vQspiXipTestStart( void *pvParameters )
 	DebugMsg("GPIO_RTC_0 value:%d\r\n", uxGpioGetValue(eGpioRtcm, GPIO_RTC_0));
 	*/
 	vDcacheEnable();
-	while( 1 );
+	vTaskDelete(NULL);
 }
 
 UINT32 data;

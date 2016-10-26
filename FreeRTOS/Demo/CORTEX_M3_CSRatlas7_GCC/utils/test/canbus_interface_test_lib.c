@@ -205,7 +205,7 @@ static void prvCanbusInterfaceRetransReceiverFunction( void* pvPort )
 	if( queue == NULL )
 	{
 		DebugMsg( "uxRetrans test create queue failed.\r\n" );
-		while( 1 );
+		vTaskDelete(NULL);
 	}
 	xCanStopReceiveQueue( uxPort, CAN_RETRANS_TEST_RX_BUF_NUM );
 	for( ;; )

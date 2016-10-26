@@ -145,10 +145,10 @@ static void prvCanbusBasicTest(void * pvParameters)
 		if( false == prvCanbusBasicBufferTest( CAN_PORT1, CAN_PORT0 ) )
 			break;
 		DebugMsg( "can bus basic test success.\r\n" );
-		while( 1 );
+		vTaskDelete(NULL);
 	}
 	DebugMsg( "can bus basic test failed\r\n" );
-	while( 1 );
+	vTaskDelete(NULL);
 }
 
 

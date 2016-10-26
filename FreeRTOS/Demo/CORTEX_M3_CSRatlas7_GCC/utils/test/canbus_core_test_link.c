@@ -135,10 +135,10 @@ static void prvCanbusLinkTest( void *pvParameters )
 		if( false == prvCanbusLinkBufferTest( CAN_PORT1, CAN_PORT0 ) )
 			break;
 		DebugMsg( "can bus basic link test success.\r\n" );
-		while( 1 );
+		vTaskDelete(NULL);
 	}
 	DebugMsg( "can bus basic link test failed\r\n" );
-	while( 1 );
+	vTaskDelete(NULL);
 }
 
 void vCanbusCoreTestLinkStart( UINT32 uxBasicCanNum )

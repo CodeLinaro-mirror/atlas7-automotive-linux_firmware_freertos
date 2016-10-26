@@ -98,10 +98,10 @@ static void prvCanbusSstTest( void *pvParameters )
 		if( false == prvCanbusSstBufferTest( CAN_PORT1 ) )
 			break;
 		DebugMsg( "can bus single shot test success.\r\n" );
-		while( 1 );
+		vTaskDelete(NULL);
 	}
 	DebugMsg( "can bus single shot test failed\r\n" );
-	while( 1 );
+	vTaskDelete(NULL);
 }
 
 void vCanbusCoreTestSstStart( void )
