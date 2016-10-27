@@ -30,6 +30,8 @@
  * IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
 
+static int fe_dev_idx = 0;
+
 static void fe_parse_format(int format, int channels,
 		int *audio_format, int *pack_format)
 {
@@ -49,17 +51,17 @@ static void fe_parse_format(int format, int channels,
 	}
 }
 
+
 /* Create and register CPU DAI, DAPM graph, Card DAI to kcm driver */
 static int fe_init(struct kasobj *obj)
 {
 	int i;
-	static int dev_idx;	/* ALSA device count number */
 	struct kasobj_fe *fe = kasobj_to_fe(obj);
 
 	for (i = 0; i < fe->db->channels_max; i++)
 		fe->ep_id[i] = KCM_INVALID_EP_ID;
 	fe->ep_cnt = 0;
-	fe->dev_id = dev_idx++;
+	fe->dev_id = fe_dev_idx++;
 
 	return 0;
 }
@@ -185,6 +187,11 @@ static u16 fe_get_ep(struct kasobj *obj, unsigned pin, int is_sink)
 	}
 
 	return fe->ep_id[pin];
+}
+
+static void fe_reset(void)
+{
+	fe_dev_idx = 0;
 }
 
 static struct kasobj_ops fe_ops = {

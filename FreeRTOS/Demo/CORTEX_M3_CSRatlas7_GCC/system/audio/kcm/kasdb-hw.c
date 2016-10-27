@@ -30,7 +30,7 @@
  * IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
 
-struct kasdb_hw __on_dram hw[] = {
+const struct kasdb_hw hw[] = {
 	{
 		.name = __S("so_i2s"),
 		.is_sink = 0,

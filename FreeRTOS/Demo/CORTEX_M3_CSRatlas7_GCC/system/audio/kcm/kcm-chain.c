@@ -284,6 +284,9 @@ int kcm_reset_chain(void)
 		chain->prepared = 0;
 	}
 
+	CIRCLEQ_INIT(&chain_list);
+	__chain1_obj_cnt = 0;
+	__chain1_ex_cnt = 0;
 	return 0;
 }
 

@@ -83,6 +83,12 @@ void  kasdb_load_database(void)
 {
 	int i;
 
+	kasobj_clean_objlist();
+	memset(obj_hw, 0, sizeof(struct kasobj_hw) * ARRAY_SIZE(hw));
+	memset(obj_fe, 0, sizeof(struct kasobj_fe) * ARRAY_SIZE(fe));
+	memset(obj_op, 0, sizeof(struct kasobj_op) * ARRAY_SIZE(op));
+	memset(obj_link, 0, sizeof(struct kasobj_link) * ARRAY_SIZE(link));
+	memset(obj_chain, 0, sizeof(struct kcm_chain) * ARRAY_SIZE(chain));
 	for (i = 0; i < ARRAY_SIZE(hw); i++)
 		kasobj_add(&hw[i], &obj_hw[i], kasdb_elm_hw);
 	for (i = 0; i < ARRAY_SIZE(fe); i++)

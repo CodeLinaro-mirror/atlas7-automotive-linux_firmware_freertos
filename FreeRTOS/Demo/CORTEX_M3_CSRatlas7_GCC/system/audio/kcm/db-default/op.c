@@ -30,7 +30,7 @@
  * IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
 
-struct kasdb_op __on_dram op[] = {
+const struct kasdb_op op[] = {
 	{
 		/* Music passthrough */
 		.name = __S("op_pass_music"),

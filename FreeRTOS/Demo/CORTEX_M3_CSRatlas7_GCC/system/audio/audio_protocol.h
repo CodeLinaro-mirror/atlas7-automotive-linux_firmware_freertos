@@ -84,6 +84,7 @@ struct ep_handler {
 #define KAS_EMERGENT_AUDIO_DATA_MEM_END_ADDR			(KAS_DRAM_BASE + KAS_DRAM_RESERVED_SIZE - 1)
 
 void audio_protocol_pre_init(void);
+void stop_all_streams(void);
 void audio_protocol_init(void);
 void kalimba_msg_to_m3_handler(u16 *msg);
 void start_stream(u32 stream, u32 rate, u32 channels, u32 buff_addr,

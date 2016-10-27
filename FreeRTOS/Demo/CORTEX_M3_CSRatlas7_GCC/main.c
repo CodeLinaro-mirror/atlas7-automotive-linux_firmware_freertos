@@ -315,6 +315,7 @@ void vPortException(int intno)
 static uint32_t uxStartupTime;
 extern unsigned int debugRecorderDataPtr;
 uint32_t uxChimePlayTime;
+bool m3_audio_support = false;
 static void prvStartupTask(void *pvParameters)
 {
 	/* M3 will initialize the clock and ddr if not initialized by A7 uboot
@@ -336,9 +337,10 @@ static void prvStartupTask(void *pvParameters)
 
 	if( (0xFFFFFFFF != uxGetImageAddress(IMAGE_ID_KALIMBA_FW)) &&
 	    (0xFFFFFFFF != uxGetImageAddress(IMAGE_ID_AUDIO_FILE)) )
-	{
+		m3_audio_support = true;
+
+	if (m3_audio_support)
 		audio_init();
-	}
 
 	/* Enable IPC interrupt for PM */
 	NVIC_SetPriority( INT_IPC_TRGT2_INIT1_INTR2_IRQn, API_SAFE_INTR_PRIO_0 );

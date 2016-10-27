@@ -64,6 +64,14 @@ static struct list_head link_list = CIRCLEQ_HEAD_INITIALIZER(link_list);
 
 int __kasobj_fe_cnt;
 
+void kasobj_clean_objlist(void)
+{
+	CIRCLEQ_INIT(&hw_list);
+	CIRCLEQ_INIT(&fe_list);
+	CIRCLEQ_INIT(&op_list);
+	CIRCLEQ_INIT(&link_list);
+}
+
 static void kasobj_init_obj(struct kasobj *obj, const char *name,
 		struct list_head *obj_list, int type, struct kasobj_ops *ops)
 {
@@ -309,6 +317,7 @@ int kasobj_init(void)
 {
 	int ret;
 
+	fe_reset();
 	/* Initialize all objects (order matters) */
 	ret = kasobj_init_all(&fe_list);
 	if (ret)

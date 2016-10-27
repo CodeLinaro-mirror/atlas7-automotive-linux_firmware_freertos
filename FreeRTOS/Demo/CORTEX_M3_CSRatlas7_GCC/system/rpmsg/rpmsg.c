@@ -37,6 +37,7 @@
 
 #include "system/audio/audio_protocol.h"
 
+extern bool m3_audio_support;
  /* virtio remote processor messaging */
 #define VIRTIO_ID_RPMSG	7
 
@@ -362,9 +363,7 @@ static int __rpmsg_turn_online(struct virtio_device *vdev,
 
 	DebugMsg("rpmsg host is online\r\n");
 
-	if( (0xFFFFFFFF != uxGetImageAddress(IMAGE_ID_KALIMBA_FW)) &&
-		(0xFFFFFFFF != uxGetImageAddress(IMAGE_ID_AUDIO_FILE)) )
-	{
+	if (m3_audio_support){
 		audio_protocol_init();
 		DebugMsg("audio protocal is online\r\n");
 	}
@@ -470,12 +469,6 @@ void virtio_rpmsg_bus_deinit(struct rproc *rproc)
 	{	/* free the 2 vrings */
 		vPortFree(virtqueue_get_vvq(rvdev->vring[0].vq));
 		vPortFree(virtqueue_get_vvq(rvdev->vring[1].vq));
-
-		if( (0xFFFFFFFF != uxGetImageAddress(IMAGE_ID_KALIMBA_FW)) &&
-			(0xFFFFFFFF != uxGetImageAddress(IMAGE_ID_AUDIO_FILE)) )
-		{
-			audio_protocol_deinit();
-		}
 	}
 }
 

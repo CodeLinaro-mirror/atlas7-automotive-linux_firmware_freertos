@@ -196,6 +196,7 @@ void kcm_add_chain(const void *db, const void *db_obj);
 
 int kasobj_init(void);
 int kasobj_reset(void);
+void kasobj_clean_objlist(void);
 int kcm_init_chain(void);
 
 struct kasobj *kasobj_find_obj(const char *name, int types);

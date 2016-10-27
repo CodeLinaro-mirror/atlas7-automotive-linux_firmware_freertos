@@ -55,6 +55,7 @@
 #include "io.h"
 #include "task.h"
 
+extern bool m3_audio_reset;
 TaskHandle_t  crash_check_task;
 
 #define _A7DA_DMAC3_BASE					0x10D60000
@@ -437,6 +438,16 @@ static void __rpmsg_audio_protocol_cb(struct rpmsg_device *rpdev,
 	}
 }
 
+void stop_all_streams(void)
+{
+	int i;
+
+	for (i = 0; i < MAX_STREAMS; i++) {
+		if (stream_contexts[i].is_running)
+			stop_stream(i, stream_contexts[i].channels);
+	}
+}
+
 static void resume_stream(void)
 {
 	int i;
@@ -457,6 +468,10 @@ static u32 version;
 static void vkalimba_ipc_crash_check_task(void *pvParameters)
 {
 	while (1) {
+		if (m3_audio_reset) {
+			vTaskDelay(100);
+			continue;
+		}
 		if (kalimba_get_version_id(&version, resp) != 0) {
 			xSemaphoreTake(crash_mutex, portMAX_DELAY);
 			DebugMsg("Kalimba crash, resuming\n");

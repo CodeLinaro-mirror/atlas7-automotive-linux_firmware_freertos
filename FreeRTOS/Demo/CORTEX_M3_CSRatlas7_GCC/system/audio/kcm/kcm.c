@@ -42,6 +42,7 @@
 #include "kasop.h"
 #include "kcm.h"
 
+extern bool m3_audio_reset;
 /* TODO: suspend/resume */
 
 /* A global response buffer is safe as IPC in KCM are exclusive */
@@ -174,7 +175,15 @@ int kcm_reset(void)
 
 int kcm_init(void)
 {
-	_mtx = xSemaphoreCreateMutex();
+	if (!m3_audio_reset)
+		_mtx = xSemaphoreCreateMutex();
+
+	if (m3_audio_reset) {
+		kcm_reset();
+		__cap_ary_idx = 0;
+		__cap_ctx_off = 0;
+		CIRCLEQ_INIT(&_cap_impl_list);
+	}
 
 	/*
 	 * Load user database or default database,

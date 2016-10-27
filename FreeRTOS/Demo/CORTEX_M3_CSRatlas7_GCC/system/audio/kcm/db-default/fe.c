@@ -30,7 +30,7 @@
  * IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
 
-struct kasdb_fe __on_dram fe[] = {
+const struct kasdb_fe fe[] = {
 	{
 		.name = __S("Music"),
 		.playback = 1,

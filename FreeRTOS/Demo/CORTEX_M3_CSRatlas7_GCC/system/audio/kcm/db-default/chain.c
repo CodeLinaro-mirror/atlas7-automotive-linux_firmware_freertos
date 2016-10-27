@@ -30,7 +30,7 @@
  * IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
 
-struct kasdb_chain __on_dram chain[] = {
+const struct kasdb_chain chain[] = {
 	/* Music */
 	{
 		.name = __S("chain_music_2"),

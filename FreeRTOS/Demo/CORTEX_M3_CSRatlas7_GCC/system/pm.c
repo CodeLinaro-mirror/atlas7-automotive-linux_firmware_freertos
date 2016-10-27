@@ -65,6 +65,8 @@
 #include "loader.h"
 #include "sirfdrive3.h"
 #include "gpt.h"
+#include "audio/audio_protocol.h"
+#include "audio/audio.h"
 
 #define configSYSTICK_CLOCK_HZ			configCPU_CLOCK_HZ
 #define portNVIC_SYSTICK_CTRL_REG		( * ( ( volatile uint32_t * ) 0xe000e010 ) )
@@ -76,6 +78,7 @@
 
 static uint32_t g_uxPmLevel = PM_NORMAL;
 static SemaphoreHandle_t xPmManagerSemaphore;
+extern bool m3_audio_support;
 
 void __on_retain vNoOsDelayTicks( uint32_t uxTicks )
 {
@@ -512,6 +515,13 @@ void __on_retain vGotoPowerSavingMode( uint32_t uxPmLevel )
 	}
 }
 
+bool m3_audio_reset = false;
+
+static void m3_audio_termination(void)
+{
+	stop_all_streams();
+}
+
 #if defined(__ATLAS7_STEP_B__) && defined(__M3_LOADER_ENABLE__)
 void __on_retain vGotoPowerResetA7( void )
 {
@@ -531,6 +541,8 @@ void __on_retain vGotoPowerResetA7( void )
 	int i;
 	uint32_t imask;
 
+	if (m3_audio_support)
+		m3_audio_termination();
 #ifndef __ATLAS7_STEP_B__
 
 	SOC_REG(A7DA_CLKC_RSTC_SREFRESN_EN) = 0;
@@ -606,6 +618,11 @@ void __on_retain vGotoPowerResetA7( void )
 	 * Debug UART here.
 	 */
 	vUartDeviceReHwInitialize( UART0 );
+
+	if (m3_audio_support) {
+		m3_audio_reset = true;
+		audio_init();
+	}
 
 	SirfDrive3_Init();
 

@@ -30,7 +30,7 @@
  * IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
 
-struct kasdb_link __on_dram link[] = {
+const struct kasdb_link link[] = {
 	/* Music, 2ch */
 	{
 		/* Music -> Resampler, 2ch */

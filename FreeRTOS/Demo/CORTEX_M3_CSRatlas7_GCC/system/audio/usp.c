@@ -379,7 +379,7 @@ struct sirf_usp {
 #endif
 };
 
-struct sirf_usp __on_dram usp[MAX_USP_PORT] = {
+const struct sirf_usp usp[MAX_USP_PORT] = {
 	{_A7DA_USP0_BASE,
 	512,
 	clkc_enable_usp0,

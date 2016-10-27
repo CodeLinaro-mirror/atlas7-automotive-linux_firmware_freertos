@@ -490,7 +490,7 @@ static void dump(void)
 #ifdef ATLAS7_EVB_BOARD
 #define SX1506Q_SLAVE_ADDR			0x20
 
-static struct i2c_msg __on_dram sx1506q_init_data[12] = {
+const static struct i2c_msg sx1506q_init_data[12] = {
 	{0xad, 0x04},
 	{0x05, 0x00},
 	{0x04, 0x00},
