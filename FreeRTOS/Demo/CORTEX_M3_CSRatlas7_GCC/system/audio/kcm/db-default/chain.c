@@ -73,7 +73,8 @@ struct kasdb_chain __on_dram chain[] = {
 		.name = __S("chain_chime"),
 		.trg_fe_name = __S("Chime"),
 		.trg_channels = 4,
-		.links = __S("lk_chime_src;lk_chime_mixer;lk_mixer_mixer2;"
+		.links = __S("lk_chime_src;"
+			"lk_chime_srcsync;lk_chime_mixer;lk_mixer_mixer2;"
 			"lk_mixer2_volctrl;lk_aecref_codec;lk_volctrl_aecref"),
 		.mutexs = __S(NULL),
 	},

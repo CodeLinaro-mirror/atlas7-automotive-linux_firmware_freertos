@@ -245,12 +245,21 @@ struct kasdb_link __on_dram link[] = {
 		.sink_pins = { 1, 2, 3, 4 },
 		.channels = 4,
 	},
+        {
+                /* Resampler -> Source-sync, 4ch */
+                .name = __S("lk_chime_srcsync"),
+                .source_name = __S("op_src_chime"),
+                .sink_name = __S("op_srcsync"),
+                .source_pins = { 1, 2, 3, 4 },
+                .sink_pins = { 13, 14, 15, 16 },
+                .channels = 4,
+        },
 	{
-		/* Resampler -> Mixer1, 4ch (9-12) */
+		/* Source-sync -> Mixer1, 4ch (9-12) */
 		.name = __S("lk_chime_mixer"),
-		.source_name = __S("op_src_chime"),
+		.source_name = __S("op_srcsync"),
 		.sink_name = __S("op_mixer"),
-		.source_pins = { 1, 2, 3, 4 },
+		.source_pins = { 7, 8, 9, 10 },
 		.sink_pins = { 3, 4, 5, 6 },
 		.channels = 4,
 	},
