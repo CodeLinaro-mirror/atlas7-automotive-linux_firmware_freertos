@@ -219,7 +219,7 @@ void vApplicationMallocFailedHook( void )
 	for( ;; );
 }
 
-unsigned long __stack_chk_guard = 0x000a0dff;
+const unsigned long __stack_chk_guard = 0x000a0dff;
 
 void __stack_chk_fail(void)
 {
@@ -390,7 +390,6 @@ static void prvStartupTask(void *pvParameters)
 
 void Main( void )
 {
-	__stack_chk_guard = my_rand();
 	uxStartupTime = uxOsGetCurrentTick();
 
 #if configINCLUDE_TRACE_RELATED_CLI_COMMANDS == 1
