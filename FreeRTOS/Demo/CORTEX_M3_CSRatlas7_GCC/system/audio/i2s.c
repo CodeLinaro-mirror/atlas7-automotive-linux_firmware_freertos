@@ -538,12 +538,7 @@ static void i2s_pinctrl_set(void)
 
 void i2s_setup(int channels, int rate, int slave, int playback)
 {
-#ifdef ATLAS7_EVB_BOARD
-	init_sx1506q();
-#endif
-	init_cs42888();
 	i2s_pinctrl_set();
-
 	clkc_enable_i2s();
 #ifdef I2S_TEST
 	i2s_playback_test(slave, playback);

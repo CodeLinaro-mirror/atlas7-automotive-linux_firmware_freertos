@@ -46,6 +46,10 @@ void audio_init(void)
 		audio_protocol_pre_init();
 		kalimba_ipc_init();
 		buffer_init();
+#ifdef ATLAS7_EVB_BOARD
+		init_sx1506q();
+#endif
+		init_cs42888();
 		chime_init_audio_data();
 	}
 	atlas7_codec_setup();
