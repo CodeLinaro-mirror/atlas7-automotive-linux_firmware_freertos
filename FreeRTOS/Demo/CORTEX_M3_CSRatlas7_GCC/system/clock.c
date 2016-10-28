@@ -46,6 +46,13 @@
 #include "soc_uart.h"
 #include "soc_pwrc_retain.h"
 
+#define A7DA_DEV_ID_B0 0xB0
+#define A7DA_DEV_ID_B1 0xB1
+#define A7DA_DEV_ID_B2 0xB2
+#define A7DA_DEV_ID_B3 0xB3
+
+#define A7DA_INT_DEV_ID 0x10220048
+
 #define A7DA_UART1_CLK_DIV 0x18020050
 
 #define request_hwlock()        REQUEST_HWLOCK(0)
@@ -277,7 +284,15 @@ static void clk_src_init(void)
 
 	/* below modules use pre-sel clock */
 	writel(4, A7DA_CLKC_VDEC_CLK_SEL);
-	writel(4, A7DA_CLKC_KAS_CLK_SEL);
+	if(A7DA_DEV_ID_B3 == (SOC_REG(A7DA_INT_DEV_ID)&0xFF))
+	{
+		/* KAS 240 Mhz */
+		writel(5, A7DA_CLKC_KAS_CLK_SEL);
+	}
+	else
+	{	/* KAS 200 Mhz */
+		writel(4, A7DA_CLKC_KAS_CLK_SEL);
+	}
 	writel(4, A7DA_CLKC_SDR_CLK_SEL);
 	writel(4, A7DA_CLKC_NOCR_CLK_SEL);
 	writel(4, A7DA_CLKC_NOCD_CLK_SEL);
