@@ -46,6 +46,21 @@ const struct kasdb_chain chain[] = {
 		.mutexs = __S(NULL),
 	},
 
+	/* Music I2S output */
+	{
+		.name = __S("chain_music_i2s_2"),
+		.trg_fe_name = __S("Music-i2s"),
+		.trg_channels = 2,
+		.links = __S("lk_musici2s_src;lk_src_srcsync;"
+			"lk_srcsync_pass;lk_pass_bass;lk_bass_split;"
+			"lk_split_upeq;lk_upeq_delay;lk_delay_s1peq;"
+			"lk_delay_s2peq;lk_delay_s3peq;lk_delay_s4peq;"
+			"lk_s1peq_mixer;lk_s2peq_mixer;lk_s3peq_mixer;"
+			"lk_s4peq_mixer;lk_mixer_mixer2;lk_mixer2_volctrl;"
+			"lk_aecref_i2s;lk_volctrl_aecref"),
+		.mutexs = __S(NULL),
+	},
+
 	/* Navigation */
 	{
 		.name = __S("chain_navi"),
@@ -142,6 +157,18 @@ const struct kasdb_chain chain[] = {
 			"chain_voicecall_capture_2mic"),
 	},
 
+	/* Microphone I2S input */
+	{
+		.name = __S("chain_cap_i2s_stereo"),
+		.trg_fe_name = __S("Analog-i2s-Capture"),
+		.trg_channels = 2,
+		.links = __S("lk_i2s_src_2ch;lk_src_pass_2ch;"
+			"lk_pass_capi2s_2ch"),
+		.mutexs = __S("chain_lin_to_lout_2;chain_cvc_send_1mic;"
+			"chain_cvc_send_1mic;chain_voicecall_capture_1mic;"
+			"chain_voicecall_capture_2mic"),
+	},
+
 	/* IACC Line-In to Line-Out */
 	{
 		.name = __S("chain_lin_to_lout_2"),
@@ -160,16 +187,24 @@ const struct kasdb_chain chain[] = {
 			"chain_voicecall_capture_2mic;chain_i2s_to_iacc_2;"
 			"chain_usp0_2ch;chain_usp2_2ch"),
 	},
+
+	/* I2S Line-In to Line-Out */
 	{
-		/* Only to trigger codec working */
-		.name = __S("chain_lin_to_lout_dummy"),
-		.trg_fe_name = __S("Iacc-loopback-capture"),
-		.trg_channels = 0,	/* Any channels */
-		.links = __S(NULL),	/* No links */
+		.name = __S("chain_lin_to_lout_i2s_2"),
+		.trg_fe_name = __S("I2s-loopback-playback"),
+		.trg_channels = 2,
+		.links = __S("lk_i2s_srcline;lk_src_srcsync_lin;"
+			"lk_srcsync_pass;lk_pass_bass;lk_bass_split;"
+			"lk_split_upeq;lk_upeq_delay;lk_delay_s1peq;"
+			"lk_delay_s2peq;lk_delay_s3peq;lk_delay_s4peq;"
+			"lk_s1peq_mixer;lk_s2peq_mixer;lk_s3peq_mixer;"
+			"lk_s4peq_mixer;lk_mixer_mixer2;lk_mixer2_volctrl;"
+			"lk_aecref_i2s;lk_volctrl_aecref"),
 		.mutexs = __S("chain_cap_mono;chain_cap_stereo;"
 			"chain_cvc_send_1mic;chain_cvc_send_2mic;"
 			"chain_voicecall_capture_1mic;"
-			"chain_voicecall_capture_2mic"),
+			"chain_voicecall_capture_2mic;chain_i2s_to_iacc_2;"
+			"chain_usp0_2ch;chain_usp2_2ch"),
 	},
 
 	/* A2DP */
@@ -230,7 +265,7 @@ const struct kasdb_chain chain[] = {
 			"lk_aecref_cvc_send_ref;lk_cvc_send_vocall_cap"),
 		.mutexs = __S("chain_lin_to_lout_2;chain_cap_mono;"
 			"chain_cap_stereo;chain_cvc_send_1mic;"
-			"chain_cvc_send_2mic;chain_lin_to_lout_dummy"),
+			"chain_cvc_send_2mic"),
 	},
 	{
 		.name = __S("chain_voicecall_capture_2mic"),
@@ -241,7 +276,7 @@ const struct kasdb_chain chain[] = {
 			"lk_aecref_cvc_send_ref;lk_cvc_send_vocall_cap"),
 		.mutexs = __S("chain_lin_to_lout_2;chain_cap_mono;"
 			"chain_cap_stereo;chain_cvc_send_1mic;"
-			"chain_cvc_send_2mic;chain_lin_to_lout_dummy"),
+			"chain_cvc_send_2mic"),
 	},
 	{
 		.name = __S("chain_voicecall_playback"),

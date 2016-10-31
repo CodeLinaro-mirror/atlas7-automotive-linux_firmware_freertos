@@ -38,7 +38,7 @@
 #define CS42888_SLAVE_ADDR			0x4B
 
 const static struct i2c_msg cs42888_init_data[3] = {
-	{4, 0x09},	/* I2S mode */
+	{4, 0x76},	/* TDM mode */
 	{5, 0x1C},	/* ADC sigle-end */
 	{3, 0xF8}	/* Slave mode; x1024, 512, 256; 4.096MHz ~ 51.2MHz */
 };

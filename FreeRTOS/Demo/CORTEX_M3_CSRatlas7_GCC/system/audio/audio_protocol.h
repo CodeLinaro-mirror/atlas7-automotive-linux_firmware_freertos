@@ -42,9 +42,9 @@ struct ep_handler {
 	u32 write_pointer;
 };
 
-#define CHIME_DEV_ID                    14
+#define CHIME_DEV_ID                    15
 
-#define MAX_STREAMS						15
+#define MAX_STREAMS						32
 #define EP_SIZE							128
 #define EP_HANDLER_TOTAL_CELL				64
 
@@ -55,7 +55,7 @@ struct ep_handler {
 #define KAS_FW_MEM_SIZE					(1 * 1024 * 1024)
 #define KAS_FW_END_ADDR					(KAS_DRAM_BASE + KAS_FW_MEM_SIZE - 1)
 
-#define HW_EP_BUFF_SIZE					(2048)
+#define HW_EP_BUFF_SIZE					(4096)
 
 #define KAS_IACC_HW_EP_BUFF_START_ADDR	(KAS_FW_END_ADDR + 1)
 #define KAS_IACC_HW_EP_BUFF_END_ADDR	(KAS_IACC_HW_EP_BUFF_START_ADDR + HW_EP_BUFF_SIZE - 1)

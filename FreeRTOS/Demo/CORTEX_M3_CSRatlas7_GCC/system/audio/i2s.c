@@ -523,6 +523,10 @@ void init_sx1506q(void)
 		i2c_xfer_msg(A7DA_I2C0, SX1506Q_SLAVE_ADDR, 0, (u8 *)&sx1506q_init_data[i], 2);
 	i2c_deinit(A7DA_I2C0);
 }
+#else
+void init_sx1506q(void)
+{
+}
 #endif
 
 static void i2s_pinctrl_set(void)

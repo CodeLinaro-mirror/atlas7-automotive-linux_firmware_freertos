@@ -245,15 +245,15 @@ const struct kasdb_link link[] = {
 		.sink_pins = { 1, 2, 3, 4 },
 		.channels = 4,
 	},
-        {
-                /* Resampler -> Source-sync, 4ch */
-                .name = __S("lk_chime_srcsync"),
-                .source_name = __S("op_src_chime"),
-                .sink_name = __S("op_srcsync"),
-                .source_pins = { 1, 2, 3, 4 },
-                .sink_pins = { 13, 14, 15, 16 },
-                .channels = 4,
-        },
+	{
+		/* Resampler -> Source-sync, 4ch */
+		.name = __S("lk_chime_srcsync"),
+		.source_name = __S("op_src_chime"),
+		.sink_name = __S("op_srcsync"),
+		.source_pins = { 1, 2, 3, 4 },
+		.sink_pins = { 13, 14, 15, 16 },
+		.channels = 4,
+	},
 	{
 		/* Source-sync -> Mixer1, 4ch (9-12) */
 		.name = __S("lk_chime_mixer"),
@@ -561,6 +561,51 @@ const struct kasdb_link link[] = {
 		.name = __S("lk_i2s_src"),
 		.source_name = __S("so_i2s_radio"),
 		.sink_name = __S("op_src_radio"),
+		.source_pins = { 1, 2 },
+		.sink_pins = { 1, 2 },
+		.channels = 2,
+	},
+	{
+		/* Music-i2s -> Resampler, 2ch */
+		.name = __S("lk_musici2s_src"),
+		.source_name = __S("Music-i2s"),
+		.sink_name = __S("op_src_music"),
+		.source_pins = { 1, 2 },
+		.sink_pins = { 1, 2 },
+		.channels = 2,
+	},
+	{
+		/* AEC-Ref -> I2S, 4ch */
+		.name = __S("lk_aecref_i2s"),
+		.source_name = __S("op_aecref"),
+		.sink_name = __S("si_i2s"),
+		.source_pins = { 2, 3, 8, 9 },
+		.sink_pins = { 1, 2, 3, 4 },
+		.channels = 4,
+	},
+	{
+		/* I2S -> Resampler, Capture 2ch */
+		.name = __S("lk_i2s_src_2ch"),
+		.source_name = __S("so_i2s"),
+		.sink_name = __S("op_src_cap"),
+		.source_pins = { 1, 2 },
+		.sink_pins = { 1, 2 },
+		.channels = 2,
+	},
+	{
+		/* Passthrough -> Analog Capture, I2S 2ch */
+		.name = __S("lk_pass_capi2s_2ch"),
+		.source_name = __S("op_pass_cap"),
+		.sink_name = __S("Analog-i2s-Capture"),
+		.source_pins = { 1, 2 },
+		.sink_pins = { 1, 2 },
+		.channels = 2,
+	},
+	{
+		/* I2S -> Resampler, LineIn 2ch */
+		.name = __S("lk_i2s_srcline"),
+		.source_name = __S("so_i2s_linein"),
+		.sink_name = __S("op_src_cap"),
 		.source_pins = { 1, 2 },
 		.sink_pins = { 1, 2 },
 		.channels = 2,
