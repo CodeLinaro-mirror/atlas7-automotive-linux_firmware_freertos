@@ -203,6 +203,7 @@ int kcm_init(void)
 	kasop_init_splitter();
 	kasop_init_volctrl();
 	kasop_init_source_sync();
+	kasop_init_chmixer();
 
 	/* Initialize all objects and chains */
 	_kcm_init_status = kasobj_init();

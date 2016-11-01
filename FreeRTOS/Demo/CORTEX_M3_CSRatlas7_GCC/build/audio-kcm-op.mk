@@ -45,3 +45,4 @@ OBJS += ${OBJDIR}/resampler.o
 OBJS += ${OBJDIR}/splitter.o
 OBJS += ${OBJDIR}/vol-ctrl.o
 OBJS += ${OBJDIR}/source-sync.o
+OBJS += ${OBJDIR}/chmixer.o
