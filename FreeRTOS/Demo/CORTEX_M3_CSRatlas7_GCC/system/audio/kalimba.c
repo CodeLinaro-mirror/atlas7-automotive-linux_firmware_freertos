@@ -46,6 +46,7 @@
 #include "kalimba.h"
 #include "kalimba_ipc.h"
 
+#include "audio_protocol.h"
 #include <soc_clkc.h>
 #include <soc_kas.h>
 #include <soc_timer.h>
@@ -721,7 +722,7 @@ int kalimba_start_operator(u16 operators_id, u16 *resp)
 int kalimba_start_operator_kcm(u16 *operators_id, u16 operator_count, u16 *resp)
 {
 	int msg_size = 2 + operator_count;
-	u16 *msg;
+	u16 *msg = (u16 *)(GENERAL_MSG_BUFF - SOC_SYSTEM_MAP);
 	int i, ret;
 
 	if (operator_count < 1) {
@@ -730,18 +731,12 @@ int kalimba_start_operator_kcm(u16 *operators_id, u16 operator_count, u16 *resp)
 		return -EINVAL;
 	}
 
-	msg = (u16 *)pvPortMalloc(msg_size*sizeof(u16));
-	if (msg == NULL)
-		return -ENOMEM;
-
 	msg[0] = START_OPERATOR_REQ;
 	msg[1] = operator_count;
 	for (i = 0; i < msg[1]; i++)
 		msg[2 + i] = operators_id[i];
 
 	ret = ipc_send_msg(msg, msg_size, MSG_NEED_ACK | MSG_NEED_RSP, resp);
-	vPortFree(msg);
-	msg = NULL;
 
 	if (resp[3] != operator_count || ret < 0) {
 		DebugMsg("Operator start failed: %d %d\r\n",
@@ -804,7 +799,7 @@ int kalimba_stop_operator(u16 operators_id, u16 *resp)
 int kalimba_stop_operator_kcm(u16 *operators_id, u16 operator_count, u16 *resp)
 {
 	int msg_size = 2 + operator_count;
-	u16 *msg;
+	u16 *msg = (u16 *)(GENERAL_MSG_BUFF - SOC_SYSTEM_MAP);
 	int i, ret;
 
 	if (operator_count < 1) {
@@ -813,18 +808,12 @@ int kalimba_stop_operator_kcm(u16 *operators_id, u16 operator_count, u16 *resp)
 		return -EINVAL;
 	}
 
-	msg = (u16 *)pvPortMalloc(msg_size*sizeof(u16));
-	if (msg == NULL)
-		return -ENOMEM;
-
 	msg[0] = STOP_OPERATOR_REQ;
 	msg[1] = operator_count;
 	for (i = 0; i < msg[1]; i++)
 		msg[2 + i] = operators_id[i];
 
 	ret = ipc_send_msg(msg, msg_size, MSG_NEED_ACK | MSG_NEED_RSP, resp);
-	vPortFree(msg);
-	msg = NULL;
 
 	if (resp[3] != operator_count || ret < 0) {
 		DEBUG_MSG("Operator stop failed: %d %d\r\n",
@@ -851,12 +840,8 @@ int kalimba_disconnect_endpoint(u16 connect_id, u16 *resp)
 
 int kalimba_disconnect_endpoints_kcm(u16 connect_count, u16 *connect_id, u16 *resp)
 {
-	u16 *msg;
+	u16 *msg = (u16 *)(GENERAL_MSG_BUFF - SOC_SYSTEM_MAP);
 	int ret;
-
-	msg = (u16 *)pvPortMalloc(4 + connect_count * 2);
-	if (msg == NULL)
-		return -ENOMEM;
 
 	msg[0] = DISCONNECT_REQ;
 	msg[1] = connect_count;
@@ -864,8 +849,6 @@ int kalimba_disconnect_endpoints_kcm(u16 connect_count, u16 *connect_id, u16 *re
 
 	ret = ipc_send_msg(msg, 2 + connect_count,
 			MSG_NEED_ACK | MSG_NEED_RSP, resp);
-	vPortFree(msg);
-	msg = NULL;
 
 	return ret;
 }
@@ -900,12 +883,8 @@ int kalimba_close_sink(u16 endpoint_id, u16 *resp)
 
 int kalimba_close_source_kcm(u16 endpoint_count, u16 *endpoint_id, u16 *resp)
 {
-	u16 *msg;
+	u16 *msg = (u16 *)(GENERAL_MSG_BUFF - SOC_SYSTEM_MAP);
 	int ret;
-
-	msg = (u16 *)pvPortMalloc(4 + endpoint_count * 2);
-	if (msg == NULL)
-		return -ENOMEM;
 
 	msg[0] = CLOSE_SOURCE_REQ;
 	msg[1] = endpoint_count;
@@ -913,20 +892,14 @@ int kalimba_close_source_kcm(u16 endpoint_count, u16 *endpoint_id, u16 *resp)
 
 	ret = ipc_send_msg(msg, 2 + endpoint_count, MSG_NEED_ACK | MSG_NEED_RSP,
 		resp);
-	vPortFree(msg);
-	msg = NULL;
 
 	return ret;
 }
 
 int kalimba_close_sink_kcm(u16 endpoint_count, u16 *endpoint_id, u16 *resp)
 {
-	u16 *msg;
+	u16 *msg = (u16 *)(GENERAL_MSG_BUFF - SOC_SYSTEM_MAP);
 	int ret;
-
-	msg = (u16 *)pvPortMalloc(4 + endpoint_count * 2);
-	if (msg == NULL)
-		return -ENOMEM;
 
 	msg[0] = CLOSE_SINK_REQ;
 	msg[1] = endpoint_count;
@@ -935,8 +908,6 @@ int kalimba_close_sink_kcm(u16 endpoint_count, u16 *endpoint_id, u16 *resp)
 	ret = ipc_send_msg(msg, 2 + endpoint_count,
 			MSG_NEED_ACK | MSG_NEED_RSP,
 			resp);
-	vPortFree(msg);
-	msg = NULL;
 
 	return ret;
 }
@@ -957,7 +928,7 @@ int kalimba_destroy_operator(u16 operators_id, u16 *resp)
 int kalimba_destroy_operator_kcm(u16 *operators_id, u16 operator_count, u16 *resp)
 {
 	int msg_size = 2 + operator_count;
-	u16 *msg;
+	u16 *msg = (u16 *)(GENERAL_MSG_BUFF - SOC_SYSTEM_MAP);
 	int i;
 	int ret;
 
@@ -967,10 +938,6 @@ int kalimba_destroy_operator_kcm(u16 *operators_id, u16 operator_count, u16 *res
 		return -EINVAL;
 	}
 
-	msg = (u16 *)pvPortMalloc(msg_size);
-	if (msg == NULL)
-		return -ENOMEM;
-
 	msg[0] = DESTROY_OPERATOR_REQ;
 	msg[1] = operator_count;
 	for (i = 0; i < operator_count; i++)
@@ -978,7 +945,6 @@ int kalimba_destroy_operator_kcm(u16 *operators_id, u16 operator_count, u16 *res
 
 	ret = ipc_send_msg(msg, msg_size,
 			MSG_NEED_ACK | MSG_NEED_RSP, resp);
-	vPortFree(msg);
 
 	if (resp[3] != operator_count || ret < 0) {
 		DEBUG_MSG("Operator destroy failed: %d %d\n", operator_count,
@@ -1015,13 +981,9 @@ int kalimba_operator_message(u16 operator_id, u16 msg_id, int message_data_len,
 	u16 *msg_data, u16 **res_msg_data, u16 *rsp_msg_len, u16 *resp)
 {
 	int msg_size = 2 + 2 + message_data_len;
-	u16 *msg;
+	u16 *msg = (u16 *)(OP_MSG_BUFF - SOC_SYSTEM_MAP);
 	int i;
 	int ret;
-
-	msg = (u16 *)pvPortMalloc(msg_size*sizeof(u16));
-	if (msg == NULL)
-		return -ENOMEM;
 
 	msg[0] = OPERATOR_MESSAGE_REQ;
 	msg[1] = 2 + message_data_len;
@@ -1033,16 +995,12 @@ int kalimba_operator_message(u16 operator_id, u16 msg_id, int message_data_len,
 
 	ret = ipc_send_msg(msg, msg_size,
 			MSG_NEED_ACK | MSG_NEED_RSP, resp);
-	vPortFree(msg);
 
 	if (res_msg_data != NULL && ret == 0) {
 		*rsp_msg_len = resp[1] - 3;
-		*res_msg_data = (u16 *)pvPortMalloc(*rsp_msg_len*sizeof(u16));
-		if (res_msg_data == NULL)
-				return -ENOMEM;
+		*res_msg_data = (u16 *)(OP_RSP_BUFF - SOC_SYSTEM_MAP);
 		for (i = 0; i < *rsp_msg_len; i++)
 			*res_msg_data[i] = resp[5 + i];
-		vPortFree(*res_msg_data);
 	}
 
 	return ret;
