@@ -42,6 +42,7 @@
 
 struct kasobj;
 struct kasobj_param;
+struct kcm_chain;
 
 /* Interface */
 struct kasobj_ops {
@@ -125,12 +126,13 @@ struct kasobj_hw {
 #define kasobj_to_hw(pobj)	container_of((pobj), struct kasobj_hw, obj)
 
 struct kasobj_fe {
-	u16 dev_id;			/* The device number in ALSA */
 	struct kasobj obj;
 	const struct kasdb_fe *db;
+	struct kcm_chain *running_chain;
 	struct ep_handler *ep_handle;
 	int ep_cnt;
 	u16 ep_id[8];			/* Depends on max channels */
+	u16 dev_id;			/* The device number in ALSA */
 };
 #define kasobj_to_fe(pobj)	container_of((pobj), struct kasobj_fe, obj)
 

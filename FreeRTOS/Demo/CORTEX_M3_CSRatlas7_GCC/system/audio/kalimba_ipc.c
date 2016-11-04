@@ -52,7 +52,7 @@
 #include "kalimba_ipc.h"
 #include "audio_protocol.h"
 
-#define IPC_COMM_TIMEOUT				(1000 / portTICK_PERIOD_MS)
+#define IPC_COMM_TIMEOUT				(10000 / portTICK_PERIOD_MS)
 
 #define MSG_IPC_RSP					BIT0
 
