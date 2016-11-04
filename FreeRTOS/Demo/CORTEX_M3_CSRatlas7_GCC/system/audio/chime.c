@@ -104,36 +104,6 @@ void chime_stop_stream()
 	stop_chime_stream(CHIME_DEV_ID, 4);
 }
 
-struct test_chan_t
-{
-	int level_fl;
-	int level_fr;
-	int level_rl;
-	int level_rr;
-};
-
-const struct test_chan_t test_vector[]={
-		{5,2,3,4},
-		{4,2,3,4},
-		{3,2,3,4},
-		{2,2,3,4},
-		{1,2,3,4},
-		{1,5,3,4},
-		{1,4,3,4},
-		{1,3,3,4},
-		{1,2,3,4},
-		{1,1,5,4},
-		{1,1,4,4},
-		{1,1,3,4},
-		{1,1,2,4},
-		{1,1,1,4},
-		{1,1,1,5},
-		{1,1,1,4},
-		{1,1,1,3},
-		{1,1,1,2},
-		{1,1,1,1},
-};
-
 extern uint32_t uxChimePlayTime;
 
 void trigger_chime(int level_fl, int level_fr, int level_rl, int level_rr)
@@ -143,33 +113,6 @@ void trigger_chime(int level_fl, int level_fr, int level_rl, int level_rr)
 	uxChimePlayTime = uxOsGetCurrentTick();
 	vUsWait(200000);
 	chime_stop_stream();
-}
-
-void chime_test()
-{
-	int i;
-
-	chime_init_buffer(5,5,5,5);
-	chime_start_stream();
-#if 0
-	vUsWait(5000000);
-#if 1
-	for (i = 0; i < sizeof(test_vector)/sizeof(test_vector[0]); i++){
-		DebugMsg("level %d, %d, %d, %d\r\n",
-						test_vector[i].level_fl,
-						test_vector[i].level_fr,
-						test_vector[i].level_rl,
-						test_vector[i].level_rr);
-		chime_init_buffer(test_vector[i].level_fl,
-						test_vector[i].level_fr,
-						test_vector[i].level_rl,
-						test_vector[i].level_rr);
-		vUsWait(5000000);
-	}
-#endif
-	chime_stop_stream();
-	DebugMsg("%s test done\r\n",__func__);
-#endif
 }
 
 const CLI_Command_Definition_t m3_chime_testParameter;
