@@ -149,8 +149,9 @@ void chime_test()
 {
 	int i;
 
-	chime_init_buffer(1,2,3,5);
+	chime_init_buffer(5,5,5,5);
 	chime_start_stream();
+#if 0
 	vUsWait(5000000);
 #if 1
 	for (i = 0; i < sizeof(test_vector)/sizeof(test_vector[0]); i++){
@@ -168,21 +169,75 @@ void chime_test()
 #endif
 	chime_stop_stream();
 	DebugMsg("%s test done\r\n",__func__);
+#endif
 }
 
+const CLI_Command_Definition_t m3_chime_testParameter;
 
 static portBASE_TYPE m3_chime_test( char *pcWriteBuffer,
 			size_t xWriteBufferLen,
 			const char *pcCommandString )
 {
-	chime_test();
+	BaseType_t xParameterStringLength[5];
+	char *action;
+	char *fll;
+	char *frl;
+	char *rll;
+	char *rrl;
+	int i;
+	int test_level[4];
+
+	action = ( char * )FreeRTOS_CLIGetParameter( pcCommandString, 1, &xParameterStringLength[0] );
+
+	if (!strncmp(action, "stop", 4)) {
+		chime_stop_stream();
+		return 0;
+	}
+
+	fll = ( char * )FreeRTOS_CLIGetParameter( pcCommandString, 2, &xParameterStringLength[1] );
+	frl = ( char * )FreeRTOS_CLIGetParameter( pcCommandString, 3, &xParameterStringLength[2] );
+	rll = ( char * )FreeRTOS_CLIGetParameter( pcCommandString, 4, &xParameterStringLength[3] );
+	rrl = ( char * )FreeRTOS_CLIGetParameter( pcCommandString, 5, &xParameterStringLength[4] );
+
+	action[xParameterStringLength[0]] = '\0';
+	fll[xParameterStringLength[1]] = '\0';
+	frl[xParameterStringLength[2]] = '\0';
+	rll[xParameterStringLength[3]] = '\0';
+	rrl[xParameterStringLength[4]] = '\0';
+
+	test_level[0] = (int)strtoul(fll, NULL, 0);
+	test_level[1] = (int)strtoul(frl, NULL, 0);
+	test_level[2] = (int)strtoul(rll, NULL, 0);
+	test_level[3] = (int)strtoul(rrl, NULL, 0);
+	for (i = 0; i < 4; i++) {
+		if (test_level[i] < 1 || test_level[i] > 5) {
+			DebugMsg("%s: the level must be 1 to 5\r\n", __func__);
+			DebugMsg("%s", m3_chime_testParameter.pcHelpString);
+			return 0;
+		}
+	}
+
+	if (!strncmp(action, "start", 5)) {
+		chime_init_buffer(test_level[0], test_level[1], test_level[2], test_level[3]);
+		chime_start_stream();
+	} else if (!strncmp(action, "change", 6))
+		chime_init_buffer(test_level[0], test_level[1], test_level[2], test_level[3]);
+	else {
+		DebugMsg("%s", m3_chime_testParameter.pcHelpString);
+		return 0;
+	}
 	return 0;
 }
 
 const CLI_Command_Definition_t m3_chime_testParameter =
 {
 	"m3_chime_test",
-	"\r\nm3_chime_test\r\n",
+	"\r\nm3_chime_test <action> <fll> <frl> <rll> <rrl> \r\n\
+                      <action>: start; stop; change\r\n\
+                      <fll>: front left level, from 1 to 5\r\n\
+                      <frl>: front right level, from 1 to 5\r\n\
+                      <rll>: rear left level, from 1 to 5\r\n\
+                      <rrl>: rear right level, from 1 to 5\r\n",
 	m3_chime_test,
 	-1
 };
