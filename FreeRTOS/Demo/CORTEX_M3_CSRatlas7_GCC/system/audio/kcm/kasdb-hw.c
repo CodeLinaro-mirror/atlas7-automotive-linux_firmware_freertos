@@ -220,36 +220,36 @@ const struct kasdb_hw hw[] = {
 		.name = __S("so_iacc"),
 		.is_sink = 0,
 		.is_slave = 0,
-		.max_channels = 2,
-		.def_channels = 0,		/* Stream dependent */
+		.max_channels = 1,
+		.def_channels = 1,		/* Stream dependent */
 		.audio_format = 0,
 		.pack_format = kasdb_pack_16,
 		.def_rate = 48000,
 		.bytes_per_ch = 192,
-		.param = 0x1080,		/* Mic capture */
+		.param = 1,			/* One Mic capture */
 	},
 	{
 		.name = __S("so_iacc_2mic"),
 		.is_sink = 0,
 		.is_slave = 0,
 		.max_channels = 2,
-		.def_channels = 2,		/* For two mic cvc */
+		.def_channels = 2,		/* For two mic */
 		.audio_format = 0,
 		.pack_format = kasdb_pack_16,
 		.def_rate = 48000,
 		.bytes_per_ch = 192,
-		.param = 0x1080,		/* Mic capture */
+		.param = 2,			/* Two Mic capture */
 	},
 	{
 		.name = __S("so_iacc_linein"),
 		.is_sink = 0,
 		.is_slave = 0,
 		.max_channels = 2,
-		.def_channels = 2,		/* For two mic cvc */
+		.def_channels = 2,		/* For stereo LineIn */
 		.audio_format = 0,
 		.pack_format = kasdb_pack_16,
 		.def_rate = 48000,
 		.bytes_per_ch = 192,
-		.param = 0x1850,		/* LineIn capture */
+		.param = 3,			/* LineIn capture */
 	},
 };

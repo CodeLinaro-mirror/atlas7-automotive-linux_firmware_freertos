@@ -452,7 +452,7 @@ const struct kasdb_link link[] = {
 	{
 		/* IACC -> Resampler, 2ch */
 		.name = __S("lk_codec_src_2ch"),
-		.source_name = __S(SO_CODEC),
+		.source_name = __S(SO_CODEC_2MIC),
 		.sink_name = __S("op_src_cap"),
 		.source_pins = { 1, 2 },
 		.sink_pins = { 1, 2 },
@@ -481,7 +481,7 @@ const struct kasdb_link link[] = {
 	{
 		/* CODEC -> Resampler, 2ch */
 		.name = __S("lk_codec_src"),
-		.source_name = __S(SO_CODEC),
+		.source_name = __S(SO_CODEC_LINEIN),
 		.sink_name = __S("op_src_cap"),
 		.source_pins = { 1, 2 },
 		.sink_pins = { 1, 2 },
