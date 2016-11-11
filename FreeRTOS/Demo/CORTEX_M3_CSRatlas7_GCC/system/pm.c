@@ -80,6 +80,10 @@ static uint32_t g_uxPmLevel = PM_NORMAL;
 static SemaphoreHandle_t xPmManagerSemaphore;
 extern bool m3_audio_support;
 
+extern void clock_init(void);
+extern void clk_src_late_init(void);
+extern int ddr_init(void);
+
 void __on_retain vNoOsDelayTicks( uint32_t uxTicks )
 {
 	uint32_t uxIdx;
@@ -536,10 +540,12 @@ void __on_retain vGotoPowerResetA7( void )
 	vUartDeviceReHwInitialize( UART0 );
 }
 #else
+#define A7_HAND_SHAKE_TIMEOUT 50 /* 50 OS ticks = 500 ms */
 void __on_retain vGotoPowerResetA7( void )
 {
 	int i;
 	uint32_t imask;
+	uint32_t timeout;
 
 	if (m3_audio_support)
 		m3_audio_termination();
@@ -583,49 +589,58 @@ void __on_retain vGotoPowerResetA7( void )
 	SOC_REG(A7DA_CLKC_SYS_CLK_SEL) = 0;
 #endif
 
-	PWRC_CLEAR_CLOCK_INITIALIZED_FLAG();
-	PWRC_CLEAR_CLOCK_LATE_INITIALIZED_FLAG();
-	PWRC_CLEAR_DDR_INITIALIZED_FLAG();
-	vDcacheFlush();
-
 	SirfDrive3_DeInit();
 
 	vTaskRemoteprocDelete();
 
-	/* enter iobridge protect section */
-	imask = uxIoBridgeLock();
-	vIoBridgeWriteUnsafe(0x3038, 0x49);
+	do {
+		/* enter iobridge protect section */
+		imask = uxIoBridgeLock();
+		vIoBridgeWriteUnsafe(0x3038, 0x49);
 
-	/* wait for ack */
-	while (( uxIoBridgeReadUnsafe(0x3038) & 0x1ff) != 0x1ff);
+		/* wait for ack */
+		while (( uxIoBridgeReadUnsafe(0x3038) & 0x1ff) != 0x1ff);
 
-	/* Start reset */
-	vIoBridgeWriteUnsafe(0x3070, 0x2);
+		/* Start reset */
+		vIoBridgeWriteUnsafe(0x3070, 0x2);
 
-	for(i = 0; i < 1000; i++)
-	;
-	vIoBridgeWriteUnsafe(0x303c, 0x49);
+		for(i = 0; i < 1000; i++)
+		;
+		vIoBridgeWriteUnsafe(0x303c, 0x49);
 
-	/* End reset */
-	vIoBridgeWriteUnsafe(0x306c, 0x2);
-	vIoBridgeUnlock(imask);
-	/* try to initialize clock, ignore the failed condition */
-	clock_init();
+		/* End reset */
+		vIoBridgeWriteUnsafe(0x306c, 0x2);
+		vIoBridgeUnlock(imask);
 
-	/* try to initialize ddr, ignore the failed condition */
-	ddr_init();
+		PWRC_CLEAR_CLOCK_INITIALIZED_FLAG();
+		PWRC_CLEAR_CLOCK_LATE_INITIALIZED_FLAG();
+		PWRC_CLEAR_DDR_INITIALIZED_FLAG();
+		vDcacheFlush();
+		/* try to initialize clock, ignore the failed condition */
+		clock_init();
 
-	/* try to initialize clock late source, ignore the failed condition */
-	clk_src_late_init();
+		/* try to initialize ddr, ignore the failed condition */
+		ddr_init();
 
+		/* try to initialize clock late source, ignore the failed condition */
+		clk_src_late_init();
 
-	if (m3_audio_support) {
-		m3_audio_reset = true;
-		audio_init();
-	}
+		if (m3_audio_support) {
+			m3_audio_reset = true;
+			audio_init();
+		}
 
-	vUsWait(1000); /* Wait for 1ms for A7 is ready*/
-	clkc_check_a7_ready_flags();
+		vUsWait(1000); /* Wait for 1ms for A7 is ready*/
+		/* clkc_check_a7_ready_flags(); */
+		timeout = 0;
+		while( (SOC_REG(A7DA_CLKC_CLKC_SW_REG5) != BOOT_TEST_A7_READY) &&
+				(timeout <= A7_HAND_SHAKE_TIMEOUT) )
+		{
+			timeout ++;
+			vTaskDelay(1);
+		}
+
+	} while(timeout > A7_HAND_SHAKE_TIMEOUT);
 	/*
 	 * Because A7 has been reset, the IO on core domain has been reset too,
 	 * in order to continue print debug message on M3, we have to re-initialize
