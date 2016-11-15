@@ -304,4 +304,19 @@ const struct kasdb_chain chain[] = {
 		.mutexs = __S("chain_lin_to_lout_2;chain_usp0_2ch;"
 			"chain_usp2_2ch"),
 	},
+
+	/* Tunex */
+	{
+		.name = __S("chain_tunex"),
+		.trg_fe_name = __S("Tunex"),
+		.trg_channels = 2,
+		.links = __S("lk_tunex_src;lk_tunex_src_srcsync;"
+			"lk_srcsync_pass;lk_pass_bass;lk_bass_split;"
+			"lk_split_upeq;lk_upeq_delay;lk_delay_s1peq;"
+			"lk_delay_s2peq;lk_delay_s3peq;lk_delay_s4peq;"
+			"lk_s1peq_mixer;lk_s2peq_mixer;lk_s3peq_mixer;"
+			"lk_s4peq_mixer;lk_mixer_mixer2;lk_mixer2_volctrl;"
+			"lk_aecref_codec;lk_volctrl_aecref"),
+		.mutexs = __S(NULL),
+	},
 };

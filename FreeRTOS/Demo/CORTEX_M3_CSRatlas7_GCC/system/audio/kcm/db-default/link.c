@@ -175,7 +175,7 @@ const struct kasdb_link link[] = {
 		.source_name = __S("Navigation"),
 		.sink_name = __S("op_srcsync"),
 		.source_pins = { 1, 2 },
-		.sink_pins = { 9, 10 },
+		.sink_pins = { 11, 12 },
 		.channels = 2,
 	},
 	{
@@ -204,7 +204,7 @@ const struct kasdb_link link[] = {
 		.source_name = __S("op_src_alarm"),
 		.sink_name = __S("op_srcsync"),
 		.source_pins = { 1 },
-		.sink_pins = { 11 },
+		.sink_pins = { 13 },
 		.channels = 1,
 	},
 	{
@@ -251,7 +251,7 @@ const struct kasdb_link link[] = {
 		.source_name = __S("op_src_chime"),
 		.sink_name = __S("op_srcsync"),
 		.source_pins = { 1, 2, 3, 4 },
-		.sink_pins = { 13, 14, 15, 16 },
+		.sink_pins = { 15, 16, 17, 18 },
 		.channels = 4,
 	},
 	{
@@ -380,7 +380,7 @@ const struct kasdb_link link[] = {
 		.source_name = __S("op_src_cvc"),
 		.sink_name = __S("op_srcsync"),
 		.source_pins = { 1 },
-		.sink_pins = { 12 },
+		.sink_pins = { 14 },
 		.channels = 1,
 	},
 	{
@@ -608,6 +608,25 @@ const struct kasdb_link link[] = {
 		.sink_name = __S("op_src_cap"),
 		.source_pins = { 1, 2 },
 		.sink_pins = { 1, 2 },
+		.channels = 2,
+	},
+	/* Tunex, 2ch */
+	{
+		/* Tunex -> Resampler, 2ch */
+		.name = __S("lk_tunex_src"),
+		.source_name = __S("Tunex"),
+		.sink_name = __S("op_src_tunex"),
+		.source_pins = { 1, 2 },
+		.sink_pins = { 1, 2 },
+		.channels = 2,
+	},
+	{
+		/* Resampler -> Source sync, 2ch */
+		.name = __S("lk_tunex_src_srcsync"),
+		.source_name = __S("op_src_tunex"),
+		.sink_name = __S("op_srcsync"),
+		.source_pins = { 1, 2 },
+		.sink_pins = { 9, 10 },
 		.channels = 2,
 	},
 };
