@@ -143,7 +143,6 @@ void destroy_stream(u32 stream, u32 channels)
 {
 	struct stream_context_t *stream_context;
 	struct kasobj_fe *obj_fe;
-	struct kcm_chain *chain;
 
 	if (stream >= MAX_STREAMS) {
 		DebugMsg("Max support streams range is from 0 to %d, the require stream is %d\n",
@@ -156,12 +155,11 @@ void destroy_stream(u32 stream, u32 channels)
 		return;
 
 	obj_fe = kcm_find_fe(stream);
-	chain = kasobj_find_chain_by_fe(obj_fe, channels);
 	LOG("Audio: %s(), stream_id = %d, obj_fe = 0x%x\r\n", __func__, stream, obj_fe);
 
-	if (chain) {
-		LOG("Audio: %s(), chain = 0x%x\r\n", __func__, chain);
-		kcm_put_chain(chain);
+	if (obj_fe->running_chain) {
+		LOG("Audio: %s(), chain = 0x%x\r\n", __func__, obj_fe->running_chain);
+		kcm_put_chain(obj_fe->running_chain);
 		obj_fe->running_chain = NULL;
 	}
 	stream_context->is_running = false;

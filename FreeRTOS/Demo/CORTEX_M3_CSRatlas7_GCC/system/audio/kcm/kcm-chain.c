@@ -310,9 +310,20 @@ struct kcm_chain *kasobj_find_chain_by_fe(const struct kasobj_fe *fe,
 	int channels)
 {
 	struct kcm_chain *chain;
+	int mic_num;
+
+	if (kcm_enable_2mic_cvc)
+		mic_num = 2;
+	else
+		mic_num = 1;
+
 	/* Find chain by FE */
 	CIRCLEQ_FOREACH(chain, &chain_list, link)
-		if (chain->trg_fe == fe && chain->db->trg_channels == channels)
+		if (chain->trg_fe == fe &&
+			(chain->db->trg_channels == channels ||
+			 chain->db->trg_channels == 0) &&
+			(chain->db->cvc_mic == mic_num ||
+			 chain->db->cvc_mic == 0))
 			return chain;
 
 	return NULL;
