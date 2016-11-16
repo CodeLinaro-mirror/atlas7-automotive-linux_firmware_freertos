@@ -208,7 +208,7 @@ static void pin_changed(struct kasobj_op *op, int is_sink)
 			active_stream = ctx->active_stream;
 		change_active_stream(op, active_stream);
 		set_routes(op);
-		kcm_err("KASOP(%s): set active stream to %d\r\n",
+		kcm_debug("KASOP(%s): set active stream to %d\r\n",
 				op->obj.name, ctx->active_stream);
 	}
 }
