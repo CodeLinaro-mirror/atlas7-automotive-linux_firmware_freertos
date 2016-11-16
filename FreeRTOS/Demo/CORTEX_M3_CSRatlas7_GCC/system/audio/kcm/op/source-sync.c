@@ -51,7 +51,9 @@ struct source_sync_ctx {
 	u16 channels[SOURCE_SYNC_GROUPS_MAX];
 	u16 input_map[SOURCE_SYNC_CHANNELS_MAX];	/* starts from 1 */
 	u16 output_map[SOURCE_SYNC_CHANNELS_MAX];	/* starts from 1 */
+	u32 connected_pins;
 	u16 active_stream;	/* starts from 1 */
+	u16 switch_in_num;
 	u16 trans_samples;
 	u16 sample_rate;
 };
@@ -143,16 +145,36 @@ static int set_routes(struct kasobj_op *op)
 
 static int find_active_stream(struct kasobj_op *op)
 {
-	int i, ch;
+	int i, ch, left;
+	u32 pin0, pin1;
 	struct source_sync_ctx *ctx = op->context;
 
 	/*
 	 * Check first channel pin of each stream
 	 * eg. 3streams, 4channels: 0,4,8
 	 */
-	for (i = 0, ch = 0; i < ctx->streams; ch += ctx->channels[i++])
-		if (op->active_sink_pins & BIT(ch))
-			return i;
+	left = 0;
+	kcm_debug("KASOBJ(%s): active_sink_pins = %d, current_si_pins = 0x%x, history_si_pins = 0x%x\r\n",
+		op->obj.name, ctx->switch_in_num, op->active_sink_pins, ctx->connected_pins);
+	for (i = 0, ch = 0; ch < ctx->switch_in_num; ch += ctx->channels[i++]) {
+		pin0 = op->active_sink_pins & BIT(ch);
+		if (pin0) {
+			left = i;
+			break;
+		}
+	}
+
+	for (i = 0, ch = 0; ch < ctx->switch_in_num; ch += ctx->channels[i++]) {
+		pin0 = op->active_sink_pins & BIT(ch); /* current connection */
+		pin1 = ctx->connected_pins & BIT(ch);  /* connection history */
+		if (pin0 ^ pin1) {
+			ctx->connected_pins = op->active_sink_pins;
+			if (pin0)
+				return i + 1;
+			else
+				return left + 1;
+		}
+	}
 
 	return -EINVAL;
 }
@@ -176,19 +198,17 @@ static void change_active_stream(struct kasobj_op *op, int active_st)
 /* Endpoint activity changed, we may have to pick new primary stream */
 static void pin_changed(struct kasobj_op *op, int is_sink)
 {
-	if (is_sink && (op->obj.life_cnt == 1)) {
+	if (is_sink) {
 		/* Pick active stream based on current input pins activity */
-		int active_stream = find_active_stream(op);
+		int active_stream;
 		struct source_sync_ctx *ctx = op->context;
 
-		if (active_stream == -EINVAL) {
-			kcm_err("KASOBJ(%s): find active stream failed!\r\n",
-				op->obj.name);
-			return;
-		}
-		change_active_stream(op, active_stream + 1);
+		active_stream = find_active_stream(op);
+		if (active_stream == -EINVAL)
+			active_stream = ctx->active_stream;
+		change_active_stream(op, active_stream);
 		set_routes(op);
-		kcm_debug("KASOP(%s): set active stream to %d\r\n",
+		kcm_err("KASOP(%s): set active stream to %d\r\n",
 				op->obj.name, ctx->active_stream);
 	}
 }
@@ -255,7 +275,7 @@ static int source_sync_put(struct kasobj_op *op, u16 ctrl_id,
 static int source_sync_init(struct kasobj_op *op)
 {
 	struct source_sync_ctx *ctx;
-	int ch, idx, cnt, tmp;
+	int ch, idx, cnt, tmp, input, switch_out_num, flag;
 
 	ctx = (struct source_sync_ctx *)kcm_get_cap_ctx_addr(sizeof(struct source_sync_ctx));
 	if (ctx == NULL) {
@@ -299,6 +319,22 @@ static int source_sync_init(struct kasobj_op *op)
 		}
 		ctx->input_map[idx] = tmp;
 	}
+	switch_out_num = op->db->param.srcsync_cfg.stream_ch[0];
+	for (idx = 0, cnt = 0, flag = 0; idx < SOURCE_SYNC_CHANNELS_MAX; idx += switch_out_num) {
+		for (ch = 0; ch < switch_out_num; ch++) {
+			input = op->db->param.srcsync_cfg.input_map[ch];
+			tmp = op->db->param.srcsync_cfg.input_map[idx + ch];
+			if (input != tmp) {
+				ctx->switch_in_num = idx;
+				flag = 1;
+				break;
+			}
+		}
+		if (flag)
+			break;
+	}
+	ctx->connected_pins = 0;
+
 	op->ctrl_get = source_sync_get;
 	op->ctrl_put = source_sync_put;
 
@@ -321,6 +357,7 @@ static int source_sync_create(struct kasobj_op *op,
 			continue;
 		ctx->output_map[out_ch - 1] = idx + 1;
 	}
+	ctx->connected_pins = 0;
 
 	return set_sink_groups(op);
 }
@@ -331,6 +368,7 @@ static int source_sync_trigger(struct kasobj_op *op, int event)
 
 	switch (KASOP_GET_EVENT(event)) {
 	case kasop_event_start_ep:
+	case kasop_event_stop_ep:
 		pin_changed(op, param);
 		break;
 	default:
