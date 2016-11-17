@@ -461,9 +461,23 @@ void virtio_rpmsg_bus_deinit(struct rproc *rproc)
 	vdev = rpmsg_bus.vdev;
 	rvdev = vdev_to_rvdev(vdev);
 
-	vSemaphoreDelete(rpmsg_bus.sendq);
-	vSemaphoreDelete(rpmsg_bus.tx_lock);
-	vSemaphoreDelete(rpmsg_bus.endpoints_lock);
+	if(rpmsg_bus.sendq != NULL)
+	{
+		vSemaphoreDelete(rpmsg_bus.sendq);
+		rpmsg_bus.sendq = NULL;
+	}
+
+	if(rpmsg_bus.tx_lock)
+	{
+		vSemaphoreDelete(rpmsg_bus.tx_lock);
+		rpmsg_bus.tx_lock = NULL;
+	}
+
+	if(rpmsg_bus.endpoints_lock)
+	{
+		vSemaphoreDelete(rpmsg_bus.endpoints_lock);
+		rpmsg_bus.endpoints_lock = NULL;
+	}
 
 	if( RPROC_DEV_STATE_RUNNING == rvdev->status )
 	{	/* free the 2 vrings */

@@ -342,12 +342,6 @@ static void prvStartupTask(void *pvParameters)
 	if (m3_audio_support)
 		audio_init();
 
-	/* Enable IPC interrupt for PM */
-	NVIC_SetPriority( INT_IPC_TRGT2_INIT1_INTR2_IRQn, API_SAFE_INTR_PRIO_0 );
-	NVIC_EnableIRQ( INT_IPC_TRGT2_INIT1_INTR2_IRQn );
-	NVIC_SetPriority( INT_IPC_TRGT2_INIT0_INTR2_IRQn, API_SAFE_INTR_PRIO_0 );
-	NVIC_EnableIRQ( INT_IPC_TRGT2_INIT0_INTR2_IRQn );
-
 	/* set it for lcdvip domain gpio test */
 	xGpioChipInitialize( eGpioVdifmLcdVip );
 	xUartDeviceInitialize( UART0, UART_MODE_INTR, configCLI_BAUD_RATE, configSOC_IO_CLK );

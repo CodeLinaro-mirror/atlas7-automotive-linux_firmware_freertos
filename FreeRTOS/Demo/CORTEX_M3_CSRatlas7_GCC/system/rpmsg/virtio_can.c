@@ -403,9 +403,23 @@ void virtio_can_deinit(struct rproc *rproc)
 	vdev = s_vcan.vdev;
 	rvdev = vdev_to_rvdev(vdev);
 
-	vSemaphoreDelete(s_vcan.sendq);
-	vSemaphoreDelete(s_vcan.rvq_lock);
-	vSemaphoreDelete(s_vcan.tvq_lock);
+	if(s_vcan.sendq != NULL)
+	{
+		vSemaphoreDelete(s_vcan.sendq);
+		s_vcan.sendq = NULL;
+	}
+
+	if(s_vcan.rvq_lock != NULL)
+	{
+		vSemaphoreDelete(s_vcan.rvq_lock);
+		s_vcan.rvq_lock = NULL;
+	}
+
+	if(s_vcan.tvq_lock != NULL)
+	{
+		vSemaphoreDelete(s_vcan.tvq_lock);
+		s_vcan.tvq_lock = NULL;
+	}
 
 	if( RPROC_DEV_STATE_RUNNING == rvdev->status )
 	{	/* free the 2 vrings */
