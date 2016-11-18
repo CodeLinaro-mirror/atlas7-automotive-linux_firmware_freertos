@@ -115,33 +115,19 @@ static int set_cvc_send_mode(struct kasobj_op *op)
 
 	switch (ctx->mode) {
 	case 0:	/* mute */
-		msg.ctrl_id = CVC_SEND_CTRL_ID_MUTE;
-		msg.value_l = 1; /* Non zero will mute cvc send */
+		msg.ctrl_id = CVC_SEND_CTRL_ID_MODE;
+		msg.value_l = 1; /* 1-standby will mute cvc send */
 		send_mode_msg(op, msg);
 		break;
 	case 1: /* process */
-		/* First, unmute it */
-		msg.ctrl_id = CVC_SEND_CTRL_ID_MUTE;
-		msg.value_l = 0;
-		send_mode_msg(op, msg);
-		/* Set it to full process */
 		msg.ctrl_id = CVC_SEND_CTRL_ID_MODE;
 		msg.value_l = 2;
 		send_mode_msg(op, msg);
 		break;
 	case 2: /* passthrough */
-		/* First, unmute it */
-		msg.ctrl_id = CVC_SEND_CTRL_ID_MUTE;
-		msg.value_l = 0;
-		send_mode_msg(op, msg);
-		/* Set it to passthrough */
 		msg.ctrl_id = CVC_SEND_CTRL_ID_MODE;
 		msg.value_l = 4; /* First mic */
 		send_mode_msg(op, msg);
-		if (kcm_enable_2mic_cvc) {
-			msg.value_l = 5; /* Second mic */
-			send_mode_msg(op, msg);
-		}
 		break;
 	default:
 		kcm_debug("KASOBJ(%s): Invalid mode value(%d)!\r\n",
