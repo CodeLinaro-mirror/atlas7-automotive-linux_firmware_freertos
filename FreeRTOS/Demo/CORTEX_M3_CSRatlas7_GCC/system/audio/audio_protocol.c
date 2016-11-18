@@ -408,22 +408,18 @@ void kalimba_msg_to_m3_handler(u16 *msg)
 {
 	u32 msg_len = 0;
 	u16 dev_id;
+	u32 *kas_data_pointer = (u32 *)(TO_MCU_IO_DRAM(KAS_DATA_POINTER));
 
 	switch (msg[0]) {
 	case DATA_PRODUCED:
-		to_linux_msg[0] = MSG_DATA_PRODUCED;
-		to_linux_msg[1] = kasobj_find_dev_id_by_ep(msg[2]);
-		to_linux_msg[2] = (msg[3] << 16 | msg[4]) * 4;
-		msg_len = 3 * sizeof(u32);
+		dev_id = kasobj_find_dev_id_by_ep(msg[2]);
+		if (dev_id < MAX_STREAMS)
+			kas_data_pointer[dev_id] = (msg[3] << 16 | msg[4]) * 4;
 		break;
 	case DATA_CONSUMED:
 		dev_id = kasobj_find_dev_id_by_ep(msg[2]);
-		if (CHIME_DEV_ID != dev_id) {
-			to_linux_msg[0] = MSG_DATA_CONSUMED;
-			to_linux_msg[1] = dev_id;
-			to_linux_msg[2] = (msg[3] << 16 | msg[4]) * 4;
-			msg_len = 3 * sizeof(u32);
-		}
+		if (CHIME_DEV_ID != dev_id && dev_id < MAX_STREAMS)
+			kas_data_pointer[dev_id] = (msg[3] << 16 | msg[4]) * 4;
 		break;
 	case PS_FLUSH_REQ:
 		to_linux_msg[0] = MSG_PS_UPDATE;
