@@ -98,14 +98,14 @@ static void set_stream_gain(struct kasobj_op *op, int samples)
 			OPERATOR_MSG_SET_RAMP_NUM_SAMPLES,
 			2, msg_ramp, NULL, NULL, __kcm_resp);
 	if (ret) {
-		kcm_debug("KASOP(%s): set stream ramp failed, errno is %d!\r\n",
+		kcm_err("KASOP(%s): set stream ramp failed, errno is %d!\r\n",
 			op->obj.name, ret);
 		return;
 	}
 	ret = kalimba_operator_message(op->op_id, OPERATOR_MSG_SET_GAINS,
 			ctx->streams, db, NULL, NULL, __kcm_resp);
 	if (ret) {
-		kcm_debug("KASOP(%s): set stream gain failed, errno is %d!\r\n",
+		kcm_err("KASOP(%s): set stream gain failed, errno is %d!\r\n",
 			op->obj.name, ret);
 		return;
 	}
@@ -136,7 +136,7 @@ static void set_channel_gain(struct kasobj_op *op, int stream,
 		OPERATOR_MSG_SET_RAMP_NUM_SAMPLES,
 		2, msg_ramp, NULL, NULL, __kcm_resp);
 	if (ret) {
-		kcm_debug("KASOP(%s): set channel ramp failed, errno is %d !\r\n",
+		kcm_err("KASOP(%s): set channel ramp failed, errno is %d !\r\n",
 			op->obj.name, ret);
 		return;
 	}
@@ -144,7 +144,7 @@ static void set_channel_gain(struct kasobj_op *op, int stream,
 		OPERATOR_MSG_SET_CHANNEL_GAINS,
 		3, msg, NULL, NULL, __kcm_resp);
 	if (ret) {
-		kcm_debug("KASOP(%s): set channel gain failed, errno is %d !\r\n",
+		kcm_err("KASOP(%s): set channel gain failed, errno is %d !\r\n",
 			op->obj.name, ret);
 		return;
 	}
@@ -202,14 +202,14 @@ static int mixer_get(struct kasobj_op *op, u16 ctrl_id, u16 value_id)
 	ctrl_idx = ctrl_id;
 	if (ctrl_idx < 0 || ctrl_idx >= ctx->streams *
 		MIXER_CTRLS_PER_STREAM) {
-		kcm_debug("%s invalid ctrl_idx \r\n", __func__);
+		kcm_err("%s invalid ctrl_idx \r\n", __func__);
 		return -EINVAL;
 	}
 
 	stream_idx = ctrl_idx / MIXER_CTRLS_PER_STREAM;
 	param_idx = ctrl_idx % MIXER_CTRLS_PER_STREAM;
 	if (stream_idx >= ctx->streams) {
-		kcm_debug("KASOP(%s): mixer get, invalid stream !\r\n",
+		kcm_err("KASOP(%s): mixer get, invalid stream !\r\n",
 			op->obj.name);
 		value = 0;
 		return value;
@@ -233,7 +233,7 @@ static int mixer_get(struct kasobj_op *op, u16 ctrl_id, u16 value_id)
 		value = ctx->ch_gain[stream_idx][param_idx];
 		break;
 	default:
-		kcm_debug("KASOP(%s): mixer get, invalid control number !\r\n",
+		kcm_err("KASOP(%s): mixer get, invalid control number !\r\n",
 			op->obj.name);
 	}
 
@@ -250,14 +250,14 @@ static int mixer_put(struct kasobj_op *op, u16 ctrl_id,
 	ctrl_idx = ctrl_id;
 	if (ctrl_idx < 0 || ctrl_idx >= ctx->streams *
 		MIXER_CTRLS_PER_STREAM){
-		kcm_debug("%s invalid ctrl_idx \r\n", __func__);
+		kcm_err("%s invalid ctrl_idx \r\n", __func__);
 		return -EINVAL;
 	}
 
 	stream_idx = ctrl_idx / MIXER_CTRLS_PER_STREAM;
 	param_idx = ctrl_idx % MIXER_CTRLS_PER_STREAM;
 	if (stream_idx >= ctx->streams) {
-		kcm_debug("KASOP(%s): mixer put, invalid stream !\r\n",
+		kcm_err("KASOP(%s): mixer put, invalid stream !\r\n",
 			op->obj.name);
 		return 0;
 	}
@@ -316,7 +316,7 @@ static int mixer_put(struct kasobj_op *op, u16 ctrl_id,
 		}
 		break;
 	default:
-		kcm_debug("KASOP(%s): mixer put, invalid control number !\r\n",
+		kcm_err("KASOP(%s): mixer put, invalid control number !\r\n",
 			op->obj.name);
 	}
 
@@ -330,7 +330,7 @@ static int mixer_init(struct kasobj_op *op)
 
 	ctx = (struct mixer_ctx *)kcm_get_cap_ctx_addr(sizeof(struct mixer_ctx));
 	if (ctx == NULL) {
-		kcm_debug("%s ctx malloc failed\r\n", __func__);
+		kcm_err("%s ctx malloc failed\r\n", __func__);
 		return -EINVAL;
 	}
 
@@ -346,7 +346,7 @@ static int mixer_init(struct kasobj_op *op)
 	 *   4 channels for stream3.
 	 */
 	if ((st_config & (~0x0fff)) || !(st_config & (~0x000f))) {
-		kcm_debug("KASOP(%s): Too many or too few streams!\r\n",
+		kcm_err("KASOP(%s): Too many or too few streams!\r\n",
 			op->obj.name);
 		return -EINVAL;
 	}
@@ -363,7 +363,7 @@ static int mixer_init(struct kasobj_op *op)
 	for (st = 0; st < ctx->streams; st++) {
 		ch = st_config & 0x00f;
 		if (ch > max) {
-			kcm_debug("KASOP(%s): Invalid channels of stream(%d)!\r\n",
+			kcm_err("KASOP(%s): Invalid channels of stream(%d)!\r\n",
 				op->obj.name, st);
 			return -EINVAL;
 		}
@@ -380,7 +380,7 @@ static int mixer_init(struct kasobj_op *op)
 			ctx->ch_gain[st][ch] = DEFV;
 	}
 	if (op->db->rate == 0) {
-		kcm_debug("KASOP(%s): invalid sample rate!\r\n", op->obj.name);
+		kcm_err("KASOP(%s): invalid sample rate!\r\n", op->obj.name);
 		return -EINVAL;
 	}
 
@@ -401,7 +401,7 @@ static int mixer_create(struct kasobj_op *op, const struct kasobj_param *param)
 	kalimba_operator_message(op->op_id, OPERATOR_MSG_SET_CHANNELS,
 			ctx->streams, stream_cfg, NULL, NULL, __kcm_resp);
 	if (rate <= 0) {
-		kcm_debug("KASOBJ(%s): Invalid sample rate (%d)\r\n",
+		kcm_err("KASOBJ(%s): Invalid sample rate (%d)\r\n",
 			op->obj.name, rate);
 		return -EINVAL;
 	}

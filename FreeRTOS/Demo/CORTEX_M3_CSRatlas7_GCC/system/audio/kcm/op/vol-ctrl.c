@@ -121,7 +121,7 @@ static int set_volctrl_params(struct kasobj_op *op, int ctl_idx)
 			volume = ctx->master_gain * 60;
 		break;
 	default:
-		kcm_debug("KASOP(%s): volume control, set parameter exception !\r\n",
+		kcm_err("KASOP(%s): volume control, set parameter exception !\r\n",
 			 op->obj.name);
 		return -EINVAL;
 	}
@@ -131,7 +131,7 @@ static int set_volctrl_params(struct kasobj_op *op, int ctl_idx)
 		OPERATOR_MSG_VOLUME_CTRL_SET_CONTROL,
 		4, (u16 *)msg, NULL, NULL, __kcm_resp);
 	if (ret) {
-		kcm_debug("KASOBJ(%s): set parametor failed(%d)!\r\n",
+		kcm_err("KASOBJ(%s): set parametor failed(%d)!\r\n",
 			op->obj.name, ret);
 		return ret;
 	}
@@ -144,7 +144,7 @@ static void set_volctrl_master_gain(struct kasobj_op *op, int vol)
 	struct volctrl_ctx *ctx = op->context;
 
 	if (vol < -120 || vol > 9) {
-		kcm_debug("KASOP(%s): invalid master gain(%d) !\r\n",
+		kcm_err("KASOP(%s): invalid master gain(%d) !\r\n",
 			 op->obj.name, vol);
 		return;
 	}
@@ -177,7 +177,7 @@ static int volctrl_get(struct kasobj_op *op, u16 ctrl_id, u16 value_id)
 	struct volctrl_ctx *ctx = op->context;
 
 	if (ctrl_id < 0 || ctrl_id >= VOLCTRL_CONTROL_NUM) {
-		kcm_debug("%s invalid ctrl_id \r\n", __func__);
+		kcm_err("%s invalid ctrl_id \r\n", __func__);
 		return -EINVAL;
 	}
 	if (ctrl_id == VOLCTRL_CTRL_MASTER_MUTE)
@@ -194,7 +194,7 @@ static int volctrl_put(struct kasobj_op *op, u16 ctrl_id,
 	struct volctrl_ctx *ctx = op->context;
 
 	if (ctrl_id < 0 || ctrl_id >= VOLCTRL_CONTROL_NUM) {
-		kcm_debug("%s invalid ctrl_id \r\n", __func__);
+		kcm_err("%s invalid ctrl_id \r\n", __func__);
 		return -EINVAL;
 	}
 
@@ -220,7 +220,7 @@ static int volctrl_init(struct kasobj_op *op)
 	struct volctrl_ctx *ctx;
 	ctx = (struct volctrl_ctx *)kcm_get_cap_ctx_addr(sizeof(struct volctrl_ctx));
 	if (ctx == NULL) {
-		kcm_debug("%s ctx malloc failed\r\n", __func__);
+		kcm_err("%s ctx malloc failed\r\n", __func__);
 		return -EINVAL;
 	}
 
@@ -261,14 +261,14 @@ static int volctrl_create(struct kasobj_op *op,
 	else if (op->db->rate == 0)
 		sample_rate = param->rate / 25; /* sample rate / 25 */
 	else {
-		kcm_debug("KASOBJ(%s): Invalid sample rate (%d)!\r\n",
+		kcm_err("KASOBJ(%s): Invalid sample rate (%d)!\r\n",
 			op->obj.name, op->db->rate);
 		return -EINVAL;
 	}
 	ret = kalimba_operator_message(op->op_id, OPMSG_COMMON_SET_SAMPLE_RATE,
 		1, &sample_rate, NULL, NULL, __kcm_resp);
 	if (ret) {
-		kcm_debug("KASOBJ(%s): set sample rate failed(%d)!\r\n",
+		kcm_err("KASOBJ(%s): set sample rate failed(%d)!\r\n",
 			op->obj.name, ret);
 		return ret;
 	}
@@ -277,7 +277,7 @@ static int volctrl_create(struct kasobj_op *op,
 	ret = kalimba_operator_message(op->op_id, OPMSG_COMMON_SET_PARAMS,
 		5, msg, NULL, NULL, __kcm_resp);
 	if (ret) {
-		kcm_debug("KASOBJ(%s): set fade-in failed(%d)!\r\n",
+		kcm_err("KASOBJ(%s): set fade-in failed(%d)!\r\n",
 			op->obj.name, ret);
 		return ret;
 	}

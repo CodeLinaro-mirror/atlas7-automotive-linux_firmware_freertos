@@ -92,7 +92,7 @@ static int set_delay_samples(struct kasobj_op *op)
 	ret = kalimba_operator_message(op->op_id, OPMSG_COMMON_SET_PARAMS,
 		 MSG_LEN, (u16 *)msg, NULL, NULL, __kcm_resp);
 	if (ret) {
-		kcm_debug("KASOBJ(%s): set parametor failed(%d)!\n",
+		kcm_err("KASOBJ(%s): set parametor failed(%d)!\n",
 			op->obj.name, ret);
 		return ret;
 	}
@@ -107,7 +107,7 @@ static int delay_get(struct kasobj_op *op, u16 ctrl_id, u16 value_id)
 
 	if (ctrl_id < 0 || ctrl_id >= ctx->channels)
 	{
-		kcm_debug("KASOP(%s): unknown control ID!\r\n", op->obj.name);
+		kcm_err("KASOP(%s): unknown control ID!\r\n", op->obj.name);
 		ret = -EINVAL;
 		return ret;
 	}
@@ -124,7 +124,7 @@ static int delay_put(struct kasobj_op *op, u16 ctrl_id,
 
 	if (ctrl_id < 0 || ctrl_id >= ctx->channels)
 	{
-		kcm_debug("KASOP(%s): unknown control ID!\r\n", op->obj.name);
+		kcm_err("KASOP(%s): unknown control ID!\r\n", op->obj.name);
 		return -EINVAL;
 	}
 
@@ -148,7 +148,7 @@ static int delay_init(struct kasobj_op *op)
 
 	ctx = (struct delay_ctx *)kcm_get_cap_ctx_addr(sizeof(struct delay_ctx));
 	if (ctx == NULL) {
-		kcm_debug("%s ctx malloc failed\r\n", __func__);
+		kcm_err("%s ctx malloc failed\r\n", __func__);
 		return -EINVAL;
 	}
 
@@ -157,7 +157,7 @@ static int delay_init(struct kasobj_op *op)
 	/* Current supported channels */
 	ctx->channels = op->db->param.delay_channels;
 	if (ctx->channels > MAX_CHANNELS) {
-		kcm_debug("KASOBJ(%s): channel count > %d!\r\n",
+		kcm_err("KASOBJ(%s): channel count > %d!\r\n",
 			op->obj.name, MAX_CHANNELS);
 		ctx->channels = MAX_CHANNELS;
 	}

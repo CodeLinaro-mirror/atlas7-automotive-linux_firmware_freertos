@@ -87,7 +87,7 @@ static int resampler_create(struct kasobj_op *op,
 
 	conversion_rate = resampler_conversion_rate(input_rate, output_rate);
 	if (conversion_rate == 0xFFFF) {
-		kcm_debug("KASOBJ(%s): rate not supported: %d to %d\r\n",
+		kcm_err("KASOBJ(%s): rate not supported: %d to %d\r\n",
 			       op->obj.name, input_rate, output_rate);
 		return -EINVAL;
 	}

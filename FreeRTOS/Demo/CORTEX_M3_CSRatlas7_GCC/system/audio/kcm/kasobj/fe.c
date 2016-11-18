@@ -45,7 +45,7 @@ static void fe_parse_format(int format, int channels,
 		*pack_format = kasdb_pack_24r;	/* XXX: Maybe 24l? */
 		break;
 	default:
-		kcm_debug("KASFE: unknown format!\r\n");
+		kcm_err("KASFE: unknown format!\r\n");
 		*pack_format = kasdb_pack_16;
 		break;
 	}
@@ -80,7 +80,7 @@ static int fe_get(struct kasobj *obj, const struct kasobj_param *param)
 	fe->ep_handle = get_ep_handler();
 
 	if (fe->ep_handle == NULL) {
-		kcm_debug("KASFE: no memory for ep_handle!\r\n");
+		kcm_err("KASFE: no memory for ep_handle!\r\n");
 		return -ENOMEM;
 	}
 	fe->ep_handle->buff_length = param->buffer_bytes/4;
@@ -98,45 +98,45 @@ static int fe_get(struct kasobj *obj, const struct kasobj_param *param)
 		ret = kalimba_get_source(ENDPOINT_TYPE_FILE, 0, fe->ep_cnt,
 				SYSAHB_TO_SYSTEM_MAP((u32)fe->ep_handle), fe->ep_id, __kcm_resp);
 		if (ret == -EKASCRASH)
-			kcm_debug("FE '%s' err = %d get source error\r\n", obj->name, ret);
+			kcm_err("FE '%s' err = %d get source error\r\n", obj->name, ret);
 	} else {
 		kalimba_get_sink(ENDPOINT_TYPE_FILE, 0, fe->ep_cnt,
 				SYSAHB_TO_SYSTEM_MAP((u32)fe->ep_handle), fe->ep_id, __kcm_resp);
 		if (ret == -EKASCRASH)
-				kcm_debug("FE '%s' err = %d get sink error\r\n", obj->name, ret);
+				kcm_err("FE '%s' err = %d get sink error\r\n", obj->name, ret);
 	}
 	for (i = 0; i < fe->ep_cnt; i++) {
 		kalimba_config_endpoint(fe->ep_id[i],
 				ENDPOINT_CONF_AUDIO_SAMPLE_RATE,
 				param->rate, __kcm_resp);
 		if (ret == -EKASCRASH)
-			kcm_debug("FE '%s' err = %d sample rate error\r\n", obj->name, ret);
+			kcm_err("FE '%s' err = %d sample rate error\r\n", obj->name, ret);
 		kalimba_config_endpoint(fe->ep_id[i],
 				ENDPOINT_CONF_AUDIO_DATA_FORMAT,
 				audio_format, __kcm_resp);
 		if (ret == -EKASCRASH)
-			kcm_debug("FE '%s' err = %d audio data format error\r\n", obj->name, ret);
+			kcm_err("FE '%s' err = %d audio data format error\r\n", obj->name, ret);
 		kalimba_config_endpoint(fe->ep_id[i],
 				ENDPOINT_CONF_DRAM_PACKING_FORMAT,
 				pack_format, __kcm_resp);
 		if (ret == -EKASCRASH)
-			kcm_debug("FE '%s' err = %d packing format error\r\n", obj->name, ret);
+			kcm_err("FE '%s' err = %d packing format error\r\n", obj->name, ret);
 		kalimba_config_endpoint(fe->ep_id[i],
 				ENDPOINT_CONF_INTERLEAVING_MODE,
 				1, __kcm_resp);		/* Needs configure? */
 		if (ret == -EKASCRASH)
-			kcm_debug("FE '%s' err = %d interleaveing mode error\r\n", obj->name, ret);
+			kcm_err("FE '%s' err = %d interleaveing mode error\r\n", obj->name, ret);
 		kalimba_config_endpoint(fe->ep_id[i],
 				ENDPOINT_CONF_PERIOD_SIZE,
 				param->period_size, __kcm_resp);
 		if (ret == -EKASCRASH)
-			kcm_debug("FE '%s' err = %d period size error\r\n", obj->name, ret);
+			kcm_err("FE '%s' err = %d period size error\r\n", obj->name, ret);
 		if (!fe->db->playback) {
 			kalimba_config_endpoint(fe->ep_id[i],
 					ENDPOINT_CONF_CLOCK_MASTER,
 					1, __kcm_resp);	/* Needs configure? */
 			if (ret == -EKASCRASH)
-				kcm_debug("FE '%s' err = %d clock error\r\n", obj->name, ret);
+				kcm_err("FE '%s' err = %d clock error\r\n", obj->name, ret);
 		}
 	}
 	kcm_debug("FE '%s' created\r\n", obj->name);
@@ -150,7 +150,7 @@ static int fe_put(struct kasobj *obj)
 	struct kasobj_fe *fe = kasobj_to_fe(obj);
 
 	if (!obj->life_cnt) {
-	    kcm_debug(" %s BUG_ON lift cnt is 0 \r\n",__func__);
+	    kcm_err("FE '%s' creating, lift cnt is 0\r\n", obj->name);
 	    return -EINVAL;
 	}
 
@@ -182,7 +182,7 @@ static u16 fe_get_ep(struct kasobj *obj, unsigned pin, int is_sink)
 	struct kasobj_fe *fe = kasobj_to_fe(obj);
 
 	if (pin >= fe->ep_cnt) {
-	    kcm_debug("FE '%s' too many pins \r\n",obj->name);
+	    kcm_err("FE '%s' too many pins \r\n", obj->name);
 	    return -EINVAL;
 	}
 

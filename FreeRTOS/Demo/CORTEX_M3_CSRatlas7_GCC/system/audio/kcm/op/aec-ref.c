@@ -59,7 +59,7 @@ static void set_sample_rate(struct kasobj_op *op)
 	ret = kalimba_operator_message(op->op_id, AEC_REF_SET_SAMPLE_RATES,
 		2, sample_rate, NULL, NULL, __kcm_resp);
 	if (ret)
-		kcm_debug("KASOBJ(%s): set sample rate failed(%d)!\r\n",
+		kcm_err("KASOBJ(%s): set sample rate failed(%d)!\r\n",
 			op->obj.name, ret);
 }
 
@@ -68,7 +68,7 @@ static int aec_ref_get(struct kasobj_op *op, u16 ctrl_id, u16 value_id)
 	int ret;
 
 	if (ctrl_id != CVC_2MIC_SWITCH) {
-		kcm_debug("invalid ctrl_id !\r\n",__func__);
+		kcm_err("KASOBJ(%s): invalid ctrl_id !\r\n", op->obj.name);
 		return -EINVAL;
 	}
 
@@ -81,7 +81,7 @@ static int aec_ref_put(struct kasobj_op *op, u16 ctrl_id,
 		u16 value_id, u32 value)
 {
 	if (ctrl_id != CVC_2MIC_SWITCH) {
-		kcm_debug("invalid ctrl_id !\r\n",__func__);
+		kcm_err("KASOBJ(%s): invalid ctrl_id !\r\n", op->obj.name);
 		return -EINVAL;
 	}
 	kcm_enable_2mic_cvc = (bool)value;
@@ -95,7 +95,7 @@ static int aec_ref_init(struct kasobj_op *op)
 	struct aec_ref_ctx *ctx;
 	ctx = (struct aec_ref_ctx *)kcm_get_cap_ctx_addr(sizeof(struct aec_ref_ctx));
 	if (ctx == NULL) {
-		kcm_debug("%s ctx malloc failed\r\n", __func__);
+		kcm_err("KASOBJ(%s): ctx malloc failed\r\n", op->obj.name);
 		return -EINVAL;
 	}
 
@@ -129,7 +129,7 @@ static int aec_ref_create(struct kasobj_op *op,
 	int ret;
 
 	if (!op->db->rate)
-		kcm_debug("KASOBJ(%s): sample rate invalid(%d)!\r\n",
+		kcm_err("KASOBJ(%s): sample rate invalid(%d)!\r\n",
 			op->obj.name, op->db->rate);
 
 	ctx->sample_rate = param->rate;
@@ -137,7 +137,7 @@ static int aec_ref_create(struct kasobj_op *op,
 	ret = kalimba_operator_message(op->op_id, OPERATOR_MSG_SET_UCID,
 		1, &aec_ref_ucid, NULL, NULL, __kcm_resp);
 	if (ret) {
-		kcm_debug("KASOBJ(%s): set UCID failed(%d)!\r\n", op->obj.name, ret);
+		kcm_err("KASOBJ(%s): set UCID failed(%d)!\r\n", op->obj.name, ret);
 		return ret;
 	}
 

@@ -90,7 +90,7 @@ int kcm_register_cap(int cap_id, const struct kasop_impl *impl)
 	struct _kasop_cap *cap;
 
 	if (kcm_find_cap(cap_id)) {
-		kcm_debug("KASOP: capability %d already exists!\r\n", cap_id);
+		kcm_err("KASOP: capability %d already exists!\r\n", cap_id);
 		return -EINVAL;
 	}
 
@@ -98,7 +98,7 @@ int kcm_register_cap(int cap_id, const struct kasop_impl *impl)
 		cap = &__cap_ary[__cap_ary_idx];
 		__cap_ary_idx++;
 	} else {
-		kcm_debug("KASOP: capability array is full \r\n");
+		kcm_err("KASOP: capability array is full \r\n");
 		return -ENOMEM;
 	}
 
@@ -119,11 +119,10 @@ u32 kcm_get_cap_ctx_addr(u32 size)
 	if (__cap_ctx_off + size < CAP_CTX_ALL_SIZE) {
 		__cap_ctx_off += size;
 	} else {
-		kcm_debug("%s cap_ctx_ary is too small \r\n", __func__);
+		kcm_err("%s cap_ctx_ary is too small \r\n", __func__);
 		addr = 0;
 	}
 
-	//kcm_debug("%s addr = 0x%x \r\n", __func__,addr);
 	return addr;
 }
 

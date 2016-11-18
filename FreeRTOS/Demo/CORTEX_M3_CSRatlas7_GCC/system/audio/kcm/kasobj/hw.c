@@ -71,7 +71,7 @@ static int hw_iacc_start(struct kasobj *obj)
 	struct kasobj_hw *hw = kasobj_to_hw(obj);
 
 	if (!obj->life_cnt) {
-		kcm_debug("HW '%s' error: lift_cnt is 0 \r\n", obj->name);
+		kcm_err("HW '%s' starting error, lift_cnt is 0\r\n", obj->name);
 		return -EINVAL;
 	}
 
@@ -87,7 +87,7 @@ static int hw_iacc_stop(struct kasobj *obj)
 	struct kasobj_hw *hw = kasobj_to_hw(obj);
 
 	if (!obj->life_cnt) {
-		kcm_debug("HW '%s' error: lift_cnt is 0 \r\n", obj->name);
+		kcm_err("HW '%s' stopping error, lift_cnt is 0\r\n", obj->name);
 		return -EINVAL;
 	}
 
@@ -132,7 +132,7 @@ static int hw_i2s_start(struct kasobj *obj)
 	struct kasobj_hw *hw = kasobj_to_hw(obj);
 
 	if (!obj->life_cnt) {
-		kcm_debug("HW '%s' error: lift_cnt is 0 \r\n", obj->name);
+		kcm_err("HW '%s' starting error, lift_cnt is 0\r\n", obj->name);
 		return -EINVAL;
 	}
 
@@ -148,7 +148,7 @@ static int hw_i2s_stop(struct kasobj *obj)
 	struct kasobj_hw *hw = kasobj_to_hw(obj);
 
 	if (!obj->life_cnt) {
-		kcm_debug("HW '%s' error: lift_cnt is 0 \r\n", obj->name);
+		kcm_err("HW '%s' starting error, lift_cnt is 0 \r\n", obj->name);
 		return -EINVAL;
 	}
 
@@ -189,7 +189,7 @@ static int hw_usp_start(struct kasobj *obj)
 	struct kasobj_hw *hw = kasobj_to_hw(obj);
 
 	if (!obj->life_cnt) {
-		kcm_debug("HW '%s' error: lift_cnt is 0 \r\n", obj->name);
+		kcm_err("HW '%s' starting error, lift_cnt is 0\r\n", obj->name);
 		return -EINVAL;
 	}
 	if (obj->start_cnt++ == 0) {
@@ -204,7 +204,7 @@ static int hw_usp_stop(struct kasobj *obj)
 	struct kasobj_hw *hw = kasobj_to_hw(obj);
 
 	if (!obj->life_cnt) {
-		kcm_debug("HW '%s' error: lift_cnt is 0 \r\n", obj->name);
+		kcm_err("HW '%s' stopping error, lift_cnt is 0\r\n", obj->name);
 		return -EINVAL;
 	}
 	if (obj->start_cnt && --obj->start_cnt == 0) {
@@ -256,7 +256,7 @@ static int hw_init(struct kasobj *obj)
 
 	/* Replace start, stop implementation */
 	if (!ops) {
-		kcm_debug("KASHW: unknown hardware '%s'!\r\n", db->name);
+		kcm_err("KASHW: unknown hardware '%s'!\r\n", db->name);
 		return -EINVAL;
 	}
 
@@ -325,18 +325,19 @@ static int hw_get(struct kasobj *obj, const struct kasobj_param *param)
 	hw->ep_handle = get_ep_handler();
 	if (hw->ep_handle == NULL) {
 		obj->life_cnt--;
-		kcm_debug("KASHW: no memory for ep_handle!\r\n");
+		kcm_err("KASHW '%s': no memory for ep_handle!\r\n", obj->name);
 		return -ENOMEM;
 	}
 
 	/* Configure audio controller */
 	ret = ops->config(hw);
 	if (ret) {
-		kcm_debug("KASHW: config hw error!\r\n");
+		kcm_err("KASHW '%s': config hw error!\r\n", obj->name);
 		return -EINVAL;
 	}
 
-	kcm_debug("%s hw buff_addr = %x, buff_length = %d \r\n",__func__, hw->ep_handle->buff_addr, hw->ep_handle->buff_length);
+	kcm_debug("%s hw buff_addr = %x, buff_length = %d \r\n",
+		__func__, hw->ep_handle->buff_addr, hw->ep_handle->buff_length);
 
 	/* Create Endpoints */
 	if (db->is_sink)
@@ -377,7 +378,7 @@ static int hw_put(struct kasobj *obj)
 
 	if (!obj->life_cnt)
 	{
-		kcm_debug("HW '%s' error: lift_cnt is 0 \r\n",obj->name);
+		kcm_err("HW '%s' destroying error, lift_cnt is 0\r\n", obj->name);
 		return -EINVAL;
 	}
 
@@ -387,7 +388,7 @@ static int hw_put(struct kasobj *obj)
 	}
 
 	if (obj->start_cnt) {
-		kcm_debug("HW '%s' error: start_cnt is not 0 \r\n", obj->name);
+		kcm_err("HW '%s' destroyed error, start_cnt is still not 0\r\n", obj->name);
 		return -EINVAL;
 	}
 
@@ -417,7 +418,7 @@ static u16 hw_get_ep(struct kasobj *obj, unsigned pin, int is_sink)
 	struct kasobj_hw *hw = kasobj_to_hw(obj);
 
 	if (pin >= hw->db->max_channels) {
-		kcm_debug("HW %s error: too many pins\r\n", obj->name);
+		kcm_err("HW '%s' get HW ep error, too many pins\r\n", obj->name);
 		return -EINVAL;
 	}
 	return hw->ep_id[pin];

@@ -68,7 +68,7 @@ static void set_gain(struct kasobj_op *op)
 	ret = kalimba_operator_message(op->op_id, OPERATOR_MSG_SET_PASSTHROUGH_GAIN,
 			1, &db, NULL, NULL, __kcm_resp);
 	if (ret)
-		kcm_debug("KASOP(%s): send kalimba IPC failed\r\n", op->obj.name);
+		kcm_err("KASOP(%s): send kalimba IPC failed\r\n", op->obj.name);
 }
 
 static u32 passthr_get(struct kasobj_op *op, u16 ctrl_id, u16 value_id)
@@ -84,7 +84,7 @@ static u32 passthr_get(struct kasobj_op *op, u16 ctrl_id, u16 value_id)
 		ret = ctx->muted;
 		break;
 	default:
-		kcm_debug("KASOP(%s): unknown control ID %d!\r\n", op->obj.name, ctrl_id);
+		kcm_err("KASOP(%s): unknown control ID %d!\r\n", op->obj.name, ctrl_id);
 		break;
 	}
 
@@ -127,7 +127,7 @@ static int passthr_init(struct kasobj_op *op)
 	struct passthr_ctx *ctx;
 	ctx = (struct passthr_ctx *)kcm_get_cap_ctx_addr(sizeof(struct passthr_ctx));
 	if (ctx == NULL) {
-		kcm_debug("%s ctx malloc failed\r\n", __func__);
+		kcm_err("%s ctx malloc failed\r\n", __func__);
 		return -EINVAL;
 	}
 	ctx->gain = MAXV;	/* default 0dB */

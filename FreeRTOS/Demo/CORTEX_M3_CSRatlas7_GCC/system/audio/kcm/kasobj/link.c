@@ -41,7 +41,7 @@ static int link_init(struct kasobj *obj)
 		link->conn_id[i] = KCM_INVALID_EP_ID;
 		if (db->source_pins[i] < 1 || db->source_pins[i] > 32 ||
 				db->sink_pins[i] < 1 || db->sink_pins[i] > 32) {
-			kcm_debug("KASLINK '%s': invalid pin definition!\r\n", obj->name);
+			kcm_err("KASLINK '%s': invalid pin definition!\r\n", obj->name);
 			return -EINVAL;
 		}
 	}
@@ -49,7 +49,7 @@ static int link_init(struct kasobj *obj)
 	link->source = kasobj_find_obj(db->source_name, types);
 	link->sink = kasobj_find_obj(db->sink_name, types);
 	if (!link->source || !link->sink) {
-		kcm_debug("KASLINK '%s': cannot find link source/sink!\r\n", obj->name);
+		kcm_err("KASLINK '%s': cannot find link source/sink!\r\n", obj->name);
 		return -EINVAL;
 	}
 	return 0;
@@ -75,8 +75,8 @@ static int link_get(struct kasobj *obj, const struct kasobj_param *param)
 
 		if (source_ep == KCM_INVALID_EP_ID ||
 				sink_ep == KCM_INVALID_EP_ID) {
-			kcm_debug("KASLINK '%s': Pin confliction! ", obj->name);
-			kcm_debug("KASLINK '%s': Forget adding exclusive chains?\r\n", obj->name);
+			kcm_err("KASLINK '%s': Pin confliction! ", obj->name);
+			kcm_err("KASLINK '%s': Forget adding exclusive chains?\r\n", obj->name);
 			return -EINVAL;
 		}
 
@@ -97,7 +97,7 @@ static int link_put(struct kasobj *obj)
 	struct kasobj *source = link->source, *sink = link->sink;
 
 	if (!obj->life_cnt) {
-		kcm_debug("LK '%s' error, life_cnt is 0 \r\n", obj->name);
+		kcm_err("LK '%s' creating error, life_cnt is 0\r\n", obj->name);
 		return -EINVAL;
 	}
 
@@ -107,7 +107,7 @@ static int link_put(struct kasobj *obj)
 	}
 
 	if (obj->start_cnt) {
-		kcm_debug("LK '%s' start_cnt is not 0 \r\n", obj->name);
+		kcm_err("LK '%s' created, start_cnt is still not 0\r\n", obj->name);
 		return -EINVAL;
 	}
 
@@ -136,7 +136,7 @@ static int link_start(struct kasobj *obj)
 	unsigned source_pins_mask = 0, sink_pins_mask = 0;
 
 	if (!obj->life_cnt) {
-		kcm_debug("LK '%s' life_cnt is 0 \r\n", obj->name);
+		kcm_err("LK '%s' starting error, life_cnt is 0\r\n", obj->name);
 		return -EINVAL;
 	}
 
@@ -164,7 +164,7 @@ static int link_stop(struct kasobj *obj)
 	unsigned source_pins_mask = 0, sink_pins_mask = 0;
 
 	if (!obj->life_cnt) {
-		kcm_debug("LK '%s' life_cnt is 0 \r\n", obj->name);
+		kcm_debug("LK '%s' stopping error, life_cnt is 0\r\n", obj->name);
 		return -EINVAL;
 	}
 

@@ -131,7 +131,7 @@ int kasobj_add(const void *db, const void *db_obj, int type)
 	};
 
 	if (type < 0 || type >= kasdb_elm_max) {
-		kcm_debug("KASOBJ: unknown element!");
+		kcm_err("KASOBJ: unknown element!");
 		return -EINVAL;
 	}
 
@@ -149,7 +149,7 @@ static int kasobj_init_all(struct list_head *obj_list)
 			continue;
 		ret = obj->ops->init(obj);
 		if (ret) {
-			kcm_debug("KASOBJ: %s init failed!\r\n", obj->name);
+			kcm_err("KASOBJ: %s init failed!\r\n", obj->name);
 			return ret;
 		}
 	}
@@ -182,7 +182,7 @@ u16 kasobj_find_dev_id_by_ep(u16 ep_id)
 			return fe->dev_id;
 	}
 
-	kcm_debug("KCM: %s(), can't find stream by ep_id = 0x%x\r\n", __func__, ep_id);
+	kcm_err("KCM: %s(), can't find stream by ep_id = 0x%x\r\n", __func__, ep_id);
 	return -1;
 }
 
@@ -215,13 +215,13 @@ u32 kasobj_handle_op_ctrl(void *op_obj, bool put, u16 ctrl_id,
 
 	if (put) {
 		if (!op->ctrl_put) {
-			kcm_debug("KASOBJ: %s invalid ctrl put()!\r\n", obj->name);
+			kcm_err("KASOBJ: %s invalid ctrl put()!\r\n", obj->name);
 			return -1;
 		}
 		ret = op->ctrl_put(op, ctrl_id, value_id, value);
 	} else {
 		if (!op->ctrl_put) {
-			kcm_debug("KASOBJ: %s invalid ctrl gett()!\r\n", obj->name);
+			kcm_err("KASOBJ: %s invalid ctrl gett()!\r\n", obj->name);
 			return -1;
 		}
 		ret = op->ctrl_get(op, ctrl_id, value_id);

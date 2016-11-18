@@ -145,7 +145,7 @@ static int set_peq_params(struct kasobj_op *op, int ctl_idx)
 			value = ctx->band_fc[ctl_idx - 10];
 			offset = 5 + (ctl_idx - 10) * 4;
 		} else {
-			kcm_debug("KASOP(%s): peq set parameter exception !\r\n",
+			kcm_err("KASOP(%s): peq set parameter exception !\r\n",
 				 op->obj.name);
 			return -EINVAL;
 		}
@@ -157,7 +157,7 @@ static int set_peq_params(struct kasobj_op *op, int ctl_idx)
 	ret = kalimba_operator_message(op->op_id, OPMSG_COMMON_SET_PARAMS,
 		6, (u16 *)msg, NULL, NULL, __kcm_resp);
 	if (ret) {
-		kcm_debug("KASOBJ(%s): set parametor failed(%d)!\r\n",
+		kcm_err("KASOBJ(%s): set parametor failed(%d)!\r\n",
 			op->obj.name, ret);
 		return ret;
 	}
@@ -181,7 +181,7 @@ static int set_peq_mode(struct kasobj_op *op)
 	ret = kalimba_operator_message(op->op_id, OPMSG_COMMON_SET_CONTROL,
 		4, (u16 *)msg, NULL, NULL, __kcm_resp);
 	if (ret)
-		kcm_debug("KASOBJ(%s): set PEQ mode failed(%d)!\r\n",
+		kcm_err("KASOBJ(%s): set PEQ mode failed(%d)!\r\n",
 			op->obj.name, ret);
 
 	return 0;
@@ -198,13 +198,13 @@ static int set_peq_ucid(struct kasobj_op *op)
 
 	ucid = ctx->ucid;
 	if (ucid < PEQ_DEFAULT_UCID || ucid > PEQ_CUST_UCID_MAX) {
-		kcm_debug("KASOBJ(%s): invalid UCID(0x%x)!\r\n", op->obj.name, ucid);
+		kcm_err("KASOBJ(%s): invalid UCID(0x%x)!\r\n", op->obj.name, ucid);
 		return -EINVAL;
 	}
 	ret = kalimba_operator_message(op->op_id, OPERATOR_MSG_SET_UCID,
 		1, &ucid, NULL, NULL, __kcm_resp);
 	if (ret) {
-		kcm_debug("KASOBJ(%s): set UCID failed(%d)!\r\n", op->obj.name, ret);
+		kcm_err("KASOBJ(%s): set UCID failed(%d)!\r\n", op->obj.name, ret);
 		return ret;
 	}
 
@@ -216,7 +216,7 @@ static int peq_get(struct kasobj_op *op, u16 ctrl_id, u16 value_id)
 	struct peq_ctx *ctx = op->context;
 
 	if (ctrl_id < 0 || ctrl_id >= PEQ_CONTROL_NUM) {
-		kcm_debug("%s invalid ctrl_id \r\n", __func__);
+		kcm_err("%s invalid ctrl_id \r\n", __func__);
 		return -EINVAL;
 	}
 
@@ -247,7 +247,7 @@ static int peq_get(struct kasobj_op *op, u16 ctrl_id, u16 value_id)
 				ctrl_id <= PEQ_CNTL_BAND10_FC)
 			value = ctx->band_fc[ctrl_id - 10] >> 4;
 		else {
-			kcm_debug("KASOP(%s): peq get, invalid control number !\r\n",
+			kcm_err("KASOP(%s): peq get, invalid control number !\r\n",
 				 op->obj.name);
 			value = -EINVAL;
 		}
@@ -262,7 +262,7 @@ static int peq_put(struct kasobj_op *op, u16 ctrl_id,
 	struct peq_ctx *ctx = op->context;
 
 	if (ctrl_id < 0 || ctrl_id >= PEQ_CONTROL_NUM) {
-		kcm_debug("%s invalid ctrl_id \r\n", __func__);
+		kcm_err("%s invalid ctrl_id \r\n", __func__);
 		return -EINVAL;
 	}
 
@@ -321,7 +321,7 @@ static int peq_put(struct kasobj_op *op, u16 ctrl_id,
 				diff = 1;
 			}
 		} else {
-			kcm_debug("KASOP(%s): peq put, invalid control number !\r\n",
+			kcm_err("KASOP(%s): peq put, invalid control number !\r\n",
 				 op->obj.name);
 			return -EINVAL;
 		}
@@ -347,7 +347,7 @@ static int peq_init(struct kasobj_op *op)
 	int idx;
 	ctx = (struct peq_ctx *)kcm_get_cap_ctx_addr(sizeof(struct peq_ctx));
 	if (ctx == NULL) {
-		kcm_debug("%s ctx malloc failed\r\n", __func__);
+		kcm_err("%s ctx malloc failed\r\n", __func__);
 		return -EINVAL;
 	}
 	ctx->switch_mode = 1;
@@ -397,7 +397,7 @@ static int peq_create(struct kasobj_op *op, const struct kasobj_param *param)
 	ret = kalimba_operator_message(op->op_id, OPMSG_COMMON_SET_SAMPLE_RATE,
 		1, &sample_rate, NULL, NULL, __kcm_resp);
 	if (ret) {
-		kcm_debug("KASOBJ(%s): set sample rate failed(%d)!\r\n",
+		kcm_err("KASOBJ(%s): set sample rate failed(%d)!\r\n",
 			op->obj.name, ret);
 		return ret;
 	}

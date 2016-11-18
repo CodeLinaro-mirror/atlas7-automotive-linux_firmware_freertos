@@ -75,14 +75,14 @@ static int set_cvc_send_ucid(struct kasobj_op *op)
 
 	ucid = ctx->ucid;
 	if (ucid != CVC_SEND_DEFAULT_UCID && ucid != CVC_SEND_CUST_UCID) {
-		kcm_debug("KASOBJ(%s): invalid UCID(0x%x)!\r\n", op->obj.name, ucid);
+		kcm_err("KASOBJ(%s): invalid UCID(0x%x)!\r\n", op->obj.name, ucid);
 		return -EINVAL;
 	}
 
 	ret = kalimba_operator_message(op->op_id, OPERATOR_MSG_SET_UCID,
 		1, &ucid, NULL, NULL, __kcm_resp);
 	if (ret) {
-		kcm_debug("KASOBJ(%s): set UCID failed(%d)!\r\n", op->obj.name, ret);
+		kcm_err("KASOBJ(%s): set UCID failed(%d)!\r\n", op->obj.name, ret);
 		return ret;
 	}
 
@@ -97,7 +97,7 @@ static inline void send_mode_msg(struct kasobj_op *op,
 	ret = kalimba_operator_message(op->op_id, OPMSG_COMMON_SET_CONTROL,
 		4, (u16 *)&mode_msg, NULL, NULL, __kcm_resp);
 	if (ret) {
-		kcm_debug("KASOBJ(%s): Set CVC Send mode failed(%d)!\r\n",
+		kcm_err("KASOBJ(%s): Set CVC Send mode failed(%d)!\r\n",
 			op->obj.name, ret);
 	}
 }
@@ -130,7 +130,7 @@ static int set_cvc_send_mode(struct kasobj_op *op)
 		send_mode_msg(op, msg);
 		break;
 	default:
-		kcm_debug("KASOBJ(%s): Invalid mode value(%d)!\r\n",
+		kcm_err("KASOBJ(%s): Invalid mode value(%d)!\r\n",
 			op->obj.name, ctx->mode);
 		return -EINVAL;
 	}
@@ -144,7 +144,7 @@ static int cvc_send_get(struct kasobj_op *op, u16 ctrl_id, u16 value_id)
 	struct cvc_send_ctx *ctx = op->context;
 
 	if (ctrl_id < 0 || ctrl_id >= CVC_SEND_CTRL_NUM) {
-		kcm_debug("%s invalid ctrl_id \r\n", __func__);
+		kcm_err("%s invalid ctrl_id \r\n", __func__);
 		return -EINVAL;
 	}
 
@@ -156,7 +156,7 @@ static int cvc_send_get(struct kasobj_op *op, u16 ctrl_id, u16 value_id)
 		value = ctx->ucid;
 		break;
 	default:
-		kcm_debug("KASOP(%s): CVC Send get, invalid control number !\r\n",
+		kcm_err("KASOP(%s): CVC Send get, invalid control number !\r\n",
 			op->obj.name);
 		return -EINVAL;
 	}
@@ -169,7 +169,7 @@ static int cvc_send_put(struct kasobj_op *op, u16 ctrl_id,
 	struct cvc_send_ctx *ctx = op->context;
 
 	if (ctrl_id < 0 || ctrl_id >= CVC_SEND_CTRL_NUM) {
-		kcm_debug("%s invalid ctrl_id \r\n", __func__);
+		kcm_err("%s invalid ctrl_id \r\n", __func__);
 		return -EINVAL;
 	}
 
@@ -195,7 +195,7 @@ static int cvc_send_put(struct kasobj_op *op, u16 ctrl_id,
 		}
 		break;
 	default:
-		kcm_debug("KASOP(%s): CVC Send put, invalid control number !\r\n",
+		kcm_err("KASOP(%s): CVC Send put, invalid control number !\r\n",
 			op->obj.name);
 		return -EINVAL;
 	}
@@ -209,7 +209,7 @@ static int cvc_send_init(struct kasobj_op *op)
 	struct cvc_send_ctx *ctx;
 	ctx = (struct cvc_send_ctx *)kcm_get_cap_ctx_addr(sizeof(struct cvc_send_ctx));
 	if (ctx == NULL) {
-		kcm_debug("%s ctx malloc failed\r\n", __func__);
+		kcm_err("%s ctx malloc failed\r\n", __func__);
 		return -EINVAL;
 	}
 
@@ -239,7 +239,7 @@ static int cvc_send_prepare(struct kasobj_op *op,
 			op->cap_id = CAPABILITY_ID_CVCHF2MIC_SEND_UWB;
 			break;
 		default:
-			kcm_debug("KASOBJ(%s): Unsupported sample rate(%d) for 2Mic!\r\n",
+			kcm_err("KASOBJ(%s): Unsupported sample rate(%d) for 2Mic!\r\n",
 				op->obj.name, param->rate);
 			return -EINVAL;
 		}
@@ -255,7 +255,7 @@ static int cvc_send_prepare(struct kasobj_op *op,
 			op->cap_id = CAPABILITY_ID_CVCHF1MIC_SEND_UWB;
 			break;
 		default:
-			kcm_debug("KASOBJ(%s): Unsupported sample rate(%d) for 1Mic!\r\n",
+			kcm_err("KASOBJ(%s): Unsupported sample rate(%d) for 1Mic!\r\n",
 				op->obj.name, param->rate);
 			return -EINVAL;
 		}

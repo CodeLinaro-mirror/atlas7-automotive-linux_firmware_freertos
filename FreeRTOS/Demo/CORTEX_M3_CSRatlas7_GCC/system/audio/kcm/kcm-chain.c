@@ -111,7 +111,7 @@ static struct kcm_chain_obj * get_chain1_obj()
 	}
 	else
 	{
-		kcm_debug("KASCHAIN: chain1 obj overflow (cnt = %d)\r\n",
+		kcm_err("KASCHAIN: chain1 obj overflow (cnt = %d)\r\n",
 			__chain1_obj_cnt);
 	}
 	return ptr;
@@ -132,7 +132,7 @@ static struct kcm_chain_ex * get_chain1_ex()
 	}
 	else
 	{
-		kcm_debug("KASCHAIN: chain1 ex overflow \r\n");
+		kcm_err("KASCHAIN: chain1 ex overflow \r\n");
 	}
 	return ptr;
 }
@@ -176,7 +176,7 @@ static int kcm_init_chain1(struct kcm_chain *chain)
 	/* Find trigger FE object */
 	obj = kasobj_find_obj(chain->db->trg_fe_name, kasobj_type_fe);
 	if (!obj) {
-		kcm_debug("KASCHAIN: cannot find FE '%s'!\r\n",
+		kcm_err("KASCHAIN: cannot find FE '%s'!\r\n",
 				chain->db->trg_fe_name);
 		return -EINVAL;
 	}
@@ -188,7 +188,7 @@ static int kcm_init_chain1(struct kcm_chain *chain)
 	memset(lkbuf,0,KCM_CHAIN_LENGTH);
 	if (snprintf(lkbuf, KCM_CHAIN_LENGTH, "%s",
 		chain->db->links) >= KCM_CHAIN_LENGTH) {
-		kcm_debug("KASCHAIN(%s): links too long!\r\n", chain->name);
+		kcm_err("KASCHAIN(%s): links too long!\r\n", chain->name);
 		return -EINVAL;
 	}
 
@@ -196,7 +196,7 @@ static int kcm_init_chain1(struct kcm_chain *chain)
 	while ((lk_name = strsep(&lkbuf_ptr, ":;"))) {
 		obj = kasobj_find_obj(lk_name, kasobj_type_lk);
 		if (!obj) {
-			kcm_debug("KASCHAIN: cannot find link '%s'!\r\n", lk_name);
+			kcm_err("KASCHAIN: cannot find link '%s'!\r\n", lk_name);
 			return -EINVAL;
 		}
 
@@ -231,7 +231,7 @@ static int kcm_init_chain1_ex(struct kcm_chain *chain)
 	memset(exbuf,0,KCM_CHAIN_LENGTH);
 	if (snprintf(exbuf, KCM_CHAIN_LENGTH, "%s",
 		chain->db->mutexs) >= KCM_CHAIN_LENGTH) {
-		kcm_debug("KASCHAIN(%s): mutexs too long!\n", chain->name);
+		kcm_err("KASCHAIN(%s): mutexs too long!\n", chain->name);
 		return -EINVAL;
 	}
 
@@ -239,7 +239,7 @@ static int kcm_init_chain1_ex(struct kcm_chain *chain)
 		struct kcm_chain *exchain = kcm_find_chain(ex_name);
 
 		if (!exchain) {
-			kcm_debug("KASCHAIN: cannot find ex-chain '%s'!\n",
+			kcm_err("KASCHAIN: cannot find ex-chain '%s'!\n",
 					ex_name);
 			return -EINVAL;
 		}
@@ -353,12 +353,12 @@ struct kcm_chain *kcm_prepare_chain(const struct kasobj_fe *fe,
 		}
 	}
 	if (!okay) {
-		kcm_debug("KASCHAIN: cannot find chain(FE=%s, %d channels)!\r\n",
+		kcm_err("KASCHAIN: cannot find chain(FE=%s, %d channels)!\r\n",
 				fe->obj.name, channels);
 		return ERR_PTR(-EINVAL);
 	}
 	if (chain->prepared) {
-		kcm_debug("KASCHAIN: chain '%s' busy!\r\n", chain->name);
+		kcm_err("KASCHAIN: chain '%s' busy!\r\n", chain->name);
 		return ERR_PTR(-EINVAL);
 	}
 
@@ -368,7 +368,7 @@ struct kcm_chain *kcm_prepare_chain(const struct kasobj_fe *fe,
 	CIRCLEQ_FOREACH(chain_ex, &chain->ex_list, link) {
 		if (chain_ex->chain->prepared) {
 			okay = 0;
-			kcm_debug("KASCHAIN: conflict with '%s'!\r\n",
+			kcm_err("KASCHAIN: conflict with '%s'!\r\n",
 					chain_ex->chain->name);
 			break;
 		}
@@ -397,7 +397,7 @@ int kcm_get_chain(struct kcm_chain *chain, const struct kasobj_param *param)
 	struct kcm_chain_obj *chain_obj;
 
 	if (!chain->prepared) {
-		kcm_debug("KASCHAIN: chain '%s' unready!\r\n", chain->name);
+		kcm_err("KASCHAIN: chain '%s' unready!\r\n", chain->name);
 		return -EINVAL;
 	}
 
@@ -432,8 +432,8 @@ out:
 		/* TODO: In theory, we can revert all operations before the
 		 * error point to recover a consistent internal status.
 		 */
-		kcm_debug("KCMCHAIN: inconsistent internal status!\r\n");
-		kcm_debug("KCMCHAIN: cannot recover cleanly, reboot required!\r\n");
+		kcm_err("KCMCHAIN: inconsistent internal status!\r\n");
+		kcm_err("KCMCHAIN: cannot recover cleanly, reboot required!\r\n");
 	} else {
 		kcm_debug("Chain '%s' instantiated\r\n", chain->name);
 	}
@@ -480,13 +480,13 @@ int __kcm_start_chain_op(struct kcm_chain *chain)
 		struct kasobj_op *op = kasobj_to_op(chain_obj->obj);
 
 		if (!op->obj.life_cnt) {
-			kcm_debug("%s BUG_ON life_cnt is 0 \r\n",__func__);
+			kcm_err("OP '%s' starting, life_cnt is 0\r\n", op->obj.name);
 			return -EINVAL;
 		}
 		if (op->obj.start_cnt++ == 0) {
 			if (op_cnt >= KCM_CHAIN_MAX_OPS ||
 					op->op_id == KCM_INVALID_EP_ID) {
-				kcm_debug("%s BUG_ON op_cnt or op_id invalid\r\n",__func__);
+				kcm_err("OP '%s' starting, op_cnt or op_id invalid\r\n", op->obj.name);
 				return -EINVAL;
 			}
 			op_ids[op_cnt++] = op->op_id;
@@ -510,13 +510,13 @@ int __kcm_stop_chain_op(struct kcm_chain *chain)
 		struct kasobj_op *op = kasobj_to_op(chain_obj->obj);
 
 		if (!op->obj.life_cnt) {
-			kcm_debug("%s BUG_ON life_cnt is 0 \r\n",__func__);
+			kcm_err("OP '%s' stopping, life_cnt is 0 \r\n", op->obj.name);
 			return -EINVAL;
 		}
 		if (op->obj.start_cnt && --op->obj.start_cnt == 0) {
 			if (op_cnt >= KCM_CHAIN_MAX_OPS ||
 					op->op_id == KCM_INVALID_EP_ID) {
-				kcm_debug("%s BUG_ON op_cnt or op_id invalid\r\n",__func__);
+				kcm_err("OP '%s' stopping, op_cnt or op_id invalid\r\n", op->obj.name);
 				return -EINVAL;
 			}
 			op_ids[op_cnt++] = op->op_id;

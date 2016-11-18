@@ -128,13 +128,13 @@ static int set_bass_ucid(struct kasobj_op *op, int create_op)
 
 	ucid = ctx->ucid;
 	if (ucid != BASS_DEFAULT_UCID && ucid != BASS_CUST_UCID) {
-		kcm_debug("KASOBJ(%s): invalid UCID(0x%x)!\r\n", op->obj.name, ucid);
+		kcm_err("KASOBJ(%s): invalid UCID(0x%x)!\r\n", op->obj.name, ucid);
 		return -EINVAL;
 	}
 	ret = kalimba_operator_message(op->op_id, OPERATOR_MSG_SET_UCID,
 		1, &ucid, NULL, NULL, __kcm_resp);
 	if (ret) {
-		kcm_debug("KASOBJ(%s): set UCID failed(%d)!\r\n", op->obj.name, ret);
+		kcm_err("KASOBJ(%s): set UCID failed(%d)!\r\n", op->obj.name, ret);
 		return ret;
 	}
 	if (!create_op && no_cntl_op_id[ctx->pair_idx]) {
@@ -142,7 +142,7 @@ static int set_bass_ucid(struct kasobj_op *op, int create_op)
 			OPERATOR_MSG_SET_UCID, 1, &ucid, NULL, NULL,
 			__kcm_resp);
 		if (ret) {
-			kcm_debug("KASOBJ(%s): set UCID failed(%d)!\r\n",
+			kcm_err("KASOBJ(%s): set UCID failed(%d)!\r\n",
 				op->obj.name, ret);
 			return ret;
 		}
@@ -179,7 +179,7 @@ static int set_bass_params(struct kasobj_op *op, int create_op)
 	ret = kalimba_operator_message(op->op_id, OPMSG_COMMON_SET_PARAMS,
 		MSG_LEN, (u16 *)msg, NULL, NULL, __kcm_resp);
 	if (ret) {
-		kcm_debug("KASOBJ(%s): set parametor failed(%d)!\r\n",
+		kcm_err("KASOBJ(%s): set parametor failed(%d)!\r\n",
 			op->obj.name, ret);
 		return ret;
 	}
@@ -189,7 +189,7 @@ static int set_bass_params(struct kasobj_op *op, int create_op)
 			OPMSG_COMMON_SET_PARAMS, MSG_LEN, (u16 *)msg, NULL,
 			NULL, __kcm_resp);
 		if (ret) {
-			kcm_debug("KASOBJ(%s): set parametor failed(%d)!\r\n",
+			kcm_err("KASOBJ(%s): set parametor failed(%d)!\r\n",
 				op->obj.name, ret);
 			return ret;
 		}
@@ -216,7 +216,7 @@ static int set_bass_mode(struct kasobj_op *op, int create_op)
 	ret = kalimba_operator_message(op->op_id, OPMSG_COMMON_SET_CONTROL,
 		4, (u16 *)msg, NULL, NULL, __kcm_resp);
 	if (ret) {
-		kcm_debug("KASOBJ(%s): set bass mode failed(%d)!\r\n",
+		kcm_err("KASOBJ(%s): set bass mode failed(%d)!\r\n",
 			op->obj.name, ret);
 		return ret;
 	}
@@ -226,7 +226,7 @@ static int set_bass_mode(struct kasobj_op *op, int create_op)
 			OPMSG_COMMON_SET_CONTROL, 4, (u16 *)msg, NULL, NULL,
 			__kcm_resp);
 		if (ret) {
-			kcm_debug("KASOBJ(%s): set bass mode failed(%d)!\r\n",
+			kcm_err("KASOBJ(%s): set bass mode failed(%d)!\r\n",
 				op->obj.name, ret);
 			return ret;
 		}
@@ -241,7 +241,7 @@ static int bass_get(struct kasobj_op *op, u16 ctrl_id, u16 value_id)
 	int *ctx = (int *)(op->context);
 
 	if (ctrl_id < 0 || ctrl_id >= CONTROL_NUM) {
-		kcm_debug("%s invalid ctrl_id \r\n", __func__);
+		kcm_err("%s invalid ctrl_id \r\n", __func__);
 		return -EINVAL;
 	}
 
@@ -268,7 +268,7 @@ static int bass_put(struct kasobj_op *op, u16 ctrl_id,
 	int *ctx = (int *)(op->context);
 
 	if (ctrl_id < 0 || ctrl_id >= CONTROL_NUM) {
-		kcm_debug("%s invalid ctrl_id \r\n", __func__);
+		kcm_err("%s invalid ctrl_id \r\n", __func__);
 		return -EINVAL;
 	}
 
@@ -311,14 +311,14 @@ static int bass_init(struct kasobj_op *op)
 
 	ctx = (struct bass_ctx *)kcm_get_cap_ctx_addr(sizeof(struct bass_ctx));
 	if (ctx == NULL) {
-		kcm_debug("%s ctx malloc failed\r\n", __func__);
+		kcm_err("%s ctx malloc failed\r\n", __func__);
 		return -EINVAL;
 	}
 
 	op->context = ctx;
 	set_bass_default_value(ctx);
 	if (!(op->db->param.bass_pair_idx < MAX_BASS_OP_PAIR)) {
-		kcm_debug("KASOP(%s): pair indx is %d, only support %d pair!\n",
+		kcm_err("KASOP(%s): pair indx is %d, only support %d pair!\n",
 			op->obj.name, op->db->param.bass_pair_idx,
 			MAX_BASS_OP_PAIR);
 		return -EINVAL;
@@ -368,14 +368,14 @@ static int bass_create(struct kasobj_op *op,
 	else if (op->db->rate == 0)
 		sample_rate = param->rate / 25; /* sample rate / 25 */
 	else {
-		kcm_debug("KASOBJ(%s): Invalid sample rate (%d)!\r\n",
+		kcm_err("KASOBJ(%s): Invalid sample rate (%d)!\r\n",
 			op->obj.name, op->db->rate);
 		return -EINVAL;
 	}
 	ret = kalimba_operator_message(op->op_id, OPMSG_COMMON_SET_SAMPLE_RATE,
 		1, &sample_rate, NULL, NULL, __kcm_resp);
 	if (ret) {
-		kcm_debug("KASOBJ(%s): set sample rate failed(%d)!\r\n",
+		kcm_err("KASOBJ(%s): set sample rate failed(%d)!\r\n",
 			op->obj.name, ret);
 		return ret;
 	}
