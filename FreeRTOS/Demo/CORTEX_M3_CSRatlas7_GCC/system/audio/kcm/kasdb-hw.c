@@ -34,7 +34,7 @@ const struct kasdb_hw hw[] = {
 	{
 		.name = __S("so_i2s"),
 		.is_sink = 0,
-		.is_slave = 1,
+		.is_slave = 0,
 		.max_channels = 8,
 		.def_channels = 8,
 		.audio_format = 0,
@@ -45,7 +45,7 @@ const struct kasdb_hw hw[] = {
 	{
 		.name = __S("si_i2s"),
 		.is_sink = 1,
-		.is_slave = 1,
+		.is_slave = 0,
 		.max_channels = 8,
 		.def_channels = 8,
 		.audio_format = 0,
@@ -56,7 +56,7 @@ const struct kasdb_hw hw[] = {
 	{
 		.name = __S("si_i2s_4ch"),
 		.is_sink = 1,
-		.is_slave = 1,
+		.is_slave = 0,
 		.max_channels = 4,
 		.def_channels = 4,
 		.audio_format = 0,
@@ -67,7 +67,7 @@ const struct kasdb_hw hw[] = {
 	{
 		.name = __S("si_i2s_6ch"),
 		.is_sink = 1,
-		.is_slave = 1,
+		.is_slave = 0,
 		.max_channels = 6,
 		.def_channels = 6,
 		.audio_format = 0,
@@ -78,7 +78,7 @@ const struct kasdb_hw hw[] = {
 	{
 		.name = __S("so_i2s_2mic"),
 		.is_sink = 0,
-		.is_slave = 1,
+		.is_slave = 0,
 		.max_channels = 8,
 		.def_channels = 8,		/* For two mic cvc */
 		.audio_format = 0,
@@ -89,7 +89,7 @@ const struct kasdb_hw hw[] = {
 	{
 		.name = __S("so_i2s_linein"),
 		.is_sink = 0,
-		.is_slave = 1,
+		.is_slave = 0,
 		.max_channels = 8,
 		.def_channels = 8,		/* For stereo linein */
 		.audio_format = 0,
@@ -100,7 +100,7 @@ const struct kasdb_hw hw[] = {
 	{
 		.name = __S("so_i2s_radio"),
 		.is_sink = 0,
-		.is_slave = 1,
+		.is_slave = 0,
 		.max_channels = 2,
 		.def_channels = 0,
 		.audio_format = 0,

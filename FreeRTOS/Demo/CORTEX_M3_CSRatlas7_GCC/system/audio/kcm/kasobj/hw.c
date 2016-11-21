@@ -103,14 +103,7 @@ static int hw_i2s_config(struct kasobj_hw *hw)
 {
 	int channels = hw->channels;
 	int rate = hw->rate;
-
-	/*
-	 * If i2s is master mode, that means the device is salve mode.
-	 * The endpointer clock master configuration is set the external
-	 * device clock mode. So if The i2s host is master mode, the endpoint
-	 * clock mode must be set slave mode.
-	 */
-	int slave = !(hw->db->is_slave);
+	int slave = (hw->db->is_slave);
 	int playback = hw->db->is_sink;
 	u32 addr;
 
