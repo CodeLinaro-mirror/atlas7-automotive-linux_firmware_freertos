@@ -50,6 +50,13 @@
 #ifdef CONFIG_ENABLE_RECOVER_TEST
 extern void vEnterRecoverMode(void);
 #endif
+
+extern void chime_init_buffer(int level_fl, int level_fr, int level_rl, int level_rr);
+extern void chime_start_stream();
+extern void chime_stop_stream();
+extern bool m3_audio_support ;
+
+static bool audio_in_playing = FALSE;
 /*-----------------------------------------------------------*/
 void vCanbusTriggerRearview( UINT8 ucEn  )
 {
@@ -80,7 +87,7 @@ void vCanbusReceiveFunction( void* pvPort )
 	if( xQueue == NULL )
 	{
 		DebugMsg( "receive function create xQueue failed.\r\n" );
-		while( 1 );
+		vTaskDelete(NULL);
 	}
 	if(CAN_PORT0 == uxPort)
 	{
@@ -175,6 +182,70 @@ void vCanbusReceiveFunction( void* pvPort )
 			xTxPacket.data[0]=0x04; xTxPacket.data[1]=0x71; xTxPacket.data[2]=0x01; xTxPacket.data[3]=0xFF;
 			xTxPacket.data[4]=0xF2; xTxPacket.data[5]=0x55; xTxPacket.data[6]=0x55; xTxPacket.data[7]=0x55;
 			xTxPacket.dlc = 8;
+			xCanSend( uxPort, &xTxPacket, 31, CAN_SEND_NORMAL );
+		}
+		else if((0x73f==xRxPacket.id) && (0x7==xRxPacket.data[0])
+				&& (0x31==xRxPacket.data[1]) && (0x1==xRxPacket.data[2])
+				&& (0xFF==xRxPacket.data[3]) && (0xF3==xRxPacket.data[4]))
+		{	/* example cansend can0 73f#073101fff3aabbcc aabbcc can be 3 bytes as parameter */
+			CAN_MSGOBJECT xTxPacket;
+			/* yes, this is UDS routine control start with ID 0xFFF3.
+			 * use to request start early audio with paramter  xRxPacket.data[5] xRxPacket.data[6] xRxPacket.data[7]*/
+			if((TRUE == m3_audio_support) && (FALSE == audio_in_playing))
+			{
+				chime_init_buffer(5, 5, 5, 5);
+				chime_start_stream();
+
+				DebugMsg("\r\n\r\n\r\n >> start playing audio\r\n\r\n\r\n");
+				audio_in_playing = TRUE;
+				xTxPacket.id = 0x740;
+				xTxPacket.ide = 0;
+				xTxPacket.rtr = 0;
+				xTxPacket.data[0]=0x04; xTxPacket.data[1]=0x71; xTxPacket.data[2]=0x01; xTxPacket.data[3]=0xFF;
+				xTxPacket.data[4]=0xF3; xTxPacket.data[5]=0x55; xTxPacket.data[6]=0x55; xTxPacket.data[7]=0x55;
+				xTxPacket.dlc = 8;
+			}
+			else
+			{
+				xTxPacket.id = 0x740;
+				xTxPacket.ide = 0;
+				xTxPacket.rtr = 0;
+				xTxPacket.data[0]=0x7F; xTxPacket.data[1]=0x31; xTxPacket.data[2]=0x12; xTxPacket.data[3]=0x55;
+				xTxPacket.data[4]=0x55; xTxPacket.data[5]=0x55; xTxPacket.data[6]=0x55; xTxPacket.data[7]=0x55;
+				xTxPacket.dlc = 8;
+			}
+			xCanSend( uxPort, &xTxPacket, 31, CAN_SEND_NORMAL );
+		}
+		else if((0x73f==xRxPacket.id) && (0x7==xRxPacket.data[0])
+				&& (0x31==xRxPacket.data[1]) && (0x2==xRxPacket.data[2])
+				&& (0xFF==xRxPacket.data[3]) && (0xF3==xRxPacket.data[4]))
+		{	/* example cansend can0 73f#073101fff3aabbcc aabbcc can be 3 bytes as parameter */
+			CAN_MSGOBJECT xTxPacket;
+			/* yes, this is UDS routine control start with ID 0xFFF3.
+			 * use to request stop early audio with paramter  xRxPacket.data[5] xRxPacket.data[6] xRxPacket.data[7]*/
+			if((TRUE == m3_audio_support) && (TRUE == audio_in_playing))
+			{
+				chime_stop_stream();
+
+				DebugMsg("\r\n\r\n\r\n >> stop playing audio\r\n\r\n\r\n");
+				audio_in_playing = FALSE;
+
+				xTxPacket.id = 0x740;
+				xTxPacket.ide = 0;
+				xTxPacket.rtr = 0;
+				xTxPacket.data[0]=0x04; xTxPacket.data[1]=0x71; xTxPacket.data[2]=0x02; xTxPacket.data[3]=0xFF;
+				xTxPacket.data[4]=0xF3; xTxPacket.data[5]=0x55; xTxPacket.data[6]=0x55; xTxPacket.data[7]=0x55;
+				xTxPacket.dlc = 8;
+			}
+			else
+			{
+				xTxPacket.id = 0x740;
+				xTxPacket.ide = 0;
+				xTxPacket.rtr = 0;
+				xTxPacket.data[0]=0x7F; xTxPacket.data[1]=0x31; xTxPacket.data[2]=0x12; xTxPacket.data[3]=0x55;
+				xTxPacket.data[4]=0x55; xTxPacket.data[5]=0x55; xTxPacket.data[6]=0x55; xTxPacket.data[7]=0x55;
+				xTxPacket.dlc = 8;
+			}
 			xCanSend( uxPort, &xTxPacket, 31, CAN_SEND_NORMAL );
 		}
 		else

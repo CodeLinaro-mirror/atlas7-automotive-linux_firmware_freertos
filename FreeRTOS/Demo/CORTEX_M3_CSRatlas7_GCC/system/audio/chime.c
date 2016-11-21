@@ -77,7 +77,7 @@ static u16 get_audio_sample(int sample_index, int chime_level)
 		return 0;
 }
 
-static void chime_init_buffer(int level_fl, int level_fr, int level_rl, int level_rr)
+void chime_init_buffer(int level_fl, int level_fr, int level_rl, int level_rr)
 {
 	u16 *buff = (u16 *)(TO_MCU_DRAM(KAS_EMERGENT_AUDIO_DATA_MEM_START_ADDR));
 	int i;
