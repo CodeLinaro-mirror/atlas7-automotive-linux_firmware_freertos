@@ -50,9 +50,13 @@ static int hw_iacc_config(struct kasobj_hw *hw)
 	int rate = hw->rate;
 	int slave = hw->db->is_slave;
 	int playback = hw->db->is_sink;
-	int path = hw->db->param;
+	int path;
 	u32 addr;
 
+	if (kcm_input_path)
+		path = kcm_input_path;
+	else
+		path = hw->db->param;
 	atlas7_codec_start(playback, channels, path, rate);
 	iacc_setup();
 	if (hw->db->is_sink)

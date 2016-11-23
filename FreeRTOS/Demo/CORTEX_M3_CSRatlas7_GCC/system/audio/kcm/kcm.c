@@ -51,7 +51,7 @@ u16 __kcm_resp[64];
 static int _kcm_init_status;
 
 bool kcm_enable_2mic_cvc = false;
-
+int  kcm_input_path = 0;
 
 int kcm_drv_status(void)
 {

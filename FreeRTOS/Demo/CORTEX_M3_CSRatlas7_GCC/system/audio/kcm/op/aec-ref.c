@@ -42,6 +42,7 @@
 #define AEC_REF_DEFAULT_OUT_RATE (48000)
 #define AEC_REF_MIC_PIN (2) /* The first Mic in pin */
 #define CVC_2MIC_SWITCH (0)
+#define CVC_INPUT_PATH	(1)
 
 struct aec_ref_ctx {
 	int mic_out_rate; /* current value of output sample rate(Mic stream) */
@@ -67,12 +68,21 @@ static int aec_ref_get(struct kasobj_op *op, u16 ctrl_id, u16 value_id)
 {
 	int ret;
 
-	if (ctrl_id != CVC_2MIC_SWITCH) {
-		kcm_err("KASOBJ(%s): invalid ctrl_id !\r\n", op->obj.name);
+	if (ctrl_id > CVC_INPUT_PATH) {
+		kcm_err("KASOBJ(%s): invalid ctrl_id(%d)!\r\n", op->obj.name, ctrl_id);
 		return -EINVAL;
 	}
 
-	ret = kcm_enable_2mic_cvc;
+	switch (ctrl_id) {
+	case CVC_2MIC_SWITCH:
+		ret = kcm_enable_2mic_cvc;
+		break;
+	case CVC_INPUT_PATH:
+		ret = kcm_input_path;
+		break;
+	default:
+		break;
+	}
 
 	return ret;
 }
@@ -80,11 +90,33 @@ static int aec_ref_get(struct kasobj_op *op, u16 ctrl_id, u16 value_id)
 static int aec_ref_put(struct kasobj_op *op, u16 ctrl_id,
 		u16 value_id, u32 value)
 {
-	if (ctrl_id != CVC_2MIC_SWITCH) {
-		kcm_err("KASOBJ(%s): invalid ctrl_id !\r\n", op->obj.name);
+	if (ctrl_id > CVC_INPUT_PATH) {
+		kcm_err("KASOBJ(%s): invalid ctrl_id(%d)!\r\n", op->obj.name, ctrl_id);
 		return -EINVAL;
 	}
-	kcm_enable_2mic_cvc = (bool)value;
+
+	switch (ctrl_id) {
+	case CVC_2MIC_SWITCH:
+		kcm_enable_2mic_cvc = (bool)value;
+		kcm_err("Tony: 2mic = %d\r\n", kcm_enable_2mic_cvc);
+		break;
+	case CVC_INPUT_PATH:
+		/*
+		 * 0- auto selection
+		 * 1- one mic, 2- two mic, 3- line0in, 4- line1in,
+		 * 5- line2in, 6- line3in
+		 */
+		if (value > 6) {
+			kcm_err("KASOBJ(%s): invalid inputpath(%d)\r\n",
+				op->obj.name, value);
+			return -EINVAL;
+		}
+		kcm_input_path = (int)value;
+		kcm_err("Tony: inputpath = %d\r\n", kcm_input_path);
+		break;
+	default:
+		break;
+	}
 
 	return 0;
 }

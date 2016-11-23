@@ -50,6 +50,7 @@
 
 extern bool kcm_enable_2mic_cvc;
 extern bool kcm_force_iacc_cap;
+extern int  kcm_input_path;
 
 struct kcm_chain;
 struct kasobj_fe;
