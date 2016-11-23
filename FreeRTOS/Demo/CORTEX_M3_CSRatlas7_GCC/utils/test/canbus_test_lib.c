@@ -273,7 +273,10 @@ void vVirtCanbusReceiveFunction( void* pvPort )
 		xQueueReceive( xQueue, &xRxPacket, portMAX_DELAY );
 		if((PM_NORMAL == uxGetPmLevel()))
 		{
-			virtio_can_send_frame( uxPort, &xRxPacket, true );
+			if(0 != virtio_can_send_frame( uxPort, &xRxPacket, false ))
+			{
+				DebugMsg( "ERR: A7 VIRTCAN ring buffer is full!");
+			}
 		}
 	}
 }
