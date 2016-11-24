@@ -540,7 +540,7 @@ void __on_retain vGotoPowerResetA7( void )
 	vUartDeviceReHwInitialize( UART0 );
 }
 #else
-#define A7_HAND_SHAKE_TIMEOUT 50 /* 50 OS ticks = 500 ms */
+#define A7_HAND_SHAKE_TIMEOUT 500 /* 500 ms */
 void __on_retain vGotoPowerResetA7( void )
 {
 	int i;
@@ -637,7 +637,7 @@ void __on_retain vGotoPowerResetA7( void )
 				(timeout <= A7_HAND_SHAKE_TIMEOUT) )
 		{
 			timeout ++;
-			vTaskDelay(1);
+			vUsWait(1000);
 		}
 
 	} while(timeout > A7_HAND_SHAKE_TIMEOUT);
