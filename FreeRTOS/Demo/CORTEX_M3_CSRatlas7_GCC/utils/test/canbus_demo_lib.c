@@ -51,8 +51,10 @@
 
 static xTaskHandle s_xCan0ReceiveTask = NULL;
 static xTaskHandle s_xCan1ReceiveTask = NULL;
+#ifdef CONFIG_ENABLE_VIRTIO_CAN_TASK
 static xTaskHandle s_xVirtCan0ReceiveTask = NULL;
 static xTaskHandle s_xVirtCan1ReceiveTask = NULL;
+#endif
 
 /*-----------------------------------------------------------*/
 void vCanbusDemoStart( uint8_t ucPort )
@@ -65,11 +67,13 @@ void vCanbusDemoStart( uint8_t ucPort )
 		else
 			DebugMsg( "CAN 0 receiver task handle is not NULL\r\n" );
 
+#ifdef CONFIG_ENABLE_VIRTIO_CAN_TASK
 		if( !s_xVirtCan0ReceiveTask )
 			xTaskCreate( vVirtCanbusReceiveFunction, "VIRTCAN0RX", configMINIMAL_STACK_SIZE + 128,
 				( void* )CAN_PORT0, tskIDLE_PRIORITY + 1, &s_xVirtCan0ReceiveTask );
 		else
 			DebugMsg( "CAN 0 receiver task handle is not NULL\r\n" );
+#endif
 	}
 	else
 	{	/* when this routine is called from startup task, A7 is ready */
@@ -84,12 +88,13 @@ void vCanbusDemoStart( uint8_t ucPort )
 				( void* )CAN_PORT1, tskIDLE_PRIORITY + 1, &s_xCan1ReceiveTask );
 		else
 			DebugMsg( "CAN 1 receiver task handle is not NULL\r\n" );
-
+#ifdef CONFIG_ENABLE_VIRTIO_CAN_TASK
 		if( !s_xVirtCan1ReceiveTask )
 			xTaskCreate( vVirtCanbusReceiveFunction, "VIRTCAN1RX", configMINIMAL_STACK_SIZE + 128,
 				( void* )CAN_PORT1, tskIDLE_PRIORITY + 1, &s_xVirtCan1ReceiveTask );
 		else
 			DebugMsg( "CAN 1 receiver task handle is not NULL\r\n" );
+#endif
 	}
 }
 
@@ -100,25 +105,26 @@ void vCanbusDemoStop( void )
 		vTaskDelete( s_xCan0ReceiveTask );
 		s_xCan0ReceiveTask = NULL;
 	}
-
+#ifdef CONFIG_ENABLE_VIRTIO_CAN_TASK
 	if( s_xVirtCan0ReceiveTask )
 	{
 		vTaskDelete( s_xVirtCan0ReceiveTask );
 		s_xVirtCan0ReceiveTask = NULL;
 	}
+#endif
 
 	if( s_xCan1ReceiveTask )
 	{
 		vTaskDelete( s_xCan1ReceiveTask );
 		s_xCan1ReceiveTask = NULL;
 	}
-
+#ifdef CONFIG_ENABLE_VIRTIO_CAN_TASK
 	if( s_xVirtCan1ReceiveTask )
 	{
 		vTaskDelete( s_xVirtCan1ReceiveTask );
 		s_xVirtCan1ReceiveTask = NULL;
 	}
-
+#endif
 	xCanStop( CAN_PORT0 );
 	xCanStop( CAN_PORT1 );
 

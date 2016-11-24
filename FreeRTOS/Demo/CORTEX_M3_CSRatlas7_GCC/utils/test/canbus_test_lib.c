@@ -191,13 +191,13 @@ void vCanbusReceiveFunction( void* pvPort )
 			CAN_MSGOBJECT xTxPacket;
 			/* yes, this is UDS routine control start with ID 0xFFF3.
 			 * use to request start early audio with paramter  xRxPacket.data[5] xRxPacket.data[6] xRxPacket.data[7]*/
-			if((TRUE == m3_audio_support) && (FALSE == audio_in_playing))
+			if((true == m3_audio_support) && (false == audio_in_playing))
 			{
 				chime_init_buffer(5, 5, 5, 5);
 				chime_start_stream();
 
 				DebugMsg("\r\n\r\n\r\n >> start playing audio\r\n\r\n\r\n");
-				audio_in_playing = TRUE;
+				audio_in_playing = true;
 				xTxPacket.id = 0x740;
 				xTxPacket.ide = 0;
 				xTxPacket.rtr = 0;
@@ -223,12 +223,12 @@ void vCanbusReceiveFunction( void* pvPort )
 			CAN_MSGOBJECT xTxPacket;
 			/* yes, this is UDS routine control start with ID 0xFFF3.
 			 * use to request stop early audio with paramter  xRxPacket.data[5] xRxPacket.data[6] xRxPacket.data[7]*/
-			if((TRUE == m3_audio_support) && (TRUE == audio_in_playing))
+			if((true == m3_audio_support) && (true == audio_in_playing))
 			{
 				chime_stop_stream();
 
 				DebugMsg("\r\n\r\n\r\n >> stop playing audio\r\n\r\n\r\n");
-				audio_in_playing = FALSE;
+				audio_in_playing = false;
 
 				xTxPacket.id = 0x740;
 				xTxPacket.ide = 0;
@@ -252,14 +252,15 @@ void vCanbusReceiveFunction( void* pvPort )
 		{
 			/* do nothing */
 		}
-
+#ifdef CONFIG_ENABLE_CAN_LOG
 		DebugMsg( "can(%d) receive id is 0x%x, dlc is %d, data is 0x%x, 0x%x, 0x%x, 0x%x, 0x%x, 0x%x, 0x%x, 0x%x\r\n",
 			uxPort, xRxPacket.id, xRxPacket.dlc,
 			xRxPacket.data[0], xRxPacket.data[1], xRxPacket.data[2], xRxPacket.data[3],
 			xRxPacket.data[4], xRxPacket.data[5], xRxPacket.data[6], xRxPacket.data[7]);
+#endif
 	}
 }
-
+#ifdef CONFIG_ENABLE_VIRTIO_CAN_TASK
 extern int virtio_can_send_frame( u32 chn, void *data, bool wait );
 void vVirtCanbusReceiveFunction( void* pvPort )
 {
@@ -280,7 +281,7 @@ void vVirtCanbusReceiveFunction( void* pvPort )
 		}
 	}
 }
-
+#endif
 void vCanbusTestInit( UINT32 uxCan0Clk, UINT32 uxCan1Clk )
 {
 	xCanInit( CAN_PORT0, uxCan0Clk | CAN_AUTO_RESTART | CAN_BIG_ENDIAN,
