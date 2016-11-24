@@ -114,6 +114,7 @@
 
 #define KCM_CTRLS_SOURCESYNC(name)	\
 	name " Srcsync Active Stream;"	\
+	name " Srcsync Purge Flag;"	\
 	name " Srcsync Trans Samples"
 
 #define KCM_CTRLS_CHMIXER(name)		\

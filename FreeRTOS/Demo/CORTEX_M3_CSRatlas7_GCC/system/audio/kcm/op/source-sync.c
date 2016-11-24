@@ -38,13 +38,16 @@
 #include "../kcm.h"
 #include "../../kalimba.h"
 
-#define SOURCE_SYNC_CTRL_NUM (2)
+#define SOURCE_SYNC_CTRL_NUM (3)
 #define SOURCE_SYNC_CTRL_IDX_ACTIVE_STREAM (0)
-#define SOURCE_SYNC_CTRL_IDX_TRANS_SAMPLES (1)
+#define SOURCE_SYNC_CTRL_IDX_PURGE_FLAG (1)
+#define SOURCE_SYNC_CTRL_IDX_TRANS_SAMPLES (2)
 
 #define SOURCE_SYNC_GROUPS_MAX (24)
 #define SOURCE_SYNC_CHANNELS_MAX (24)
 #define SOURCE_SYNC_TRANS_SAMPLES_MAX (65536)
+#define SOURCE_SYNC_PURGE_OFF	(0x00)
+#define SOURCE_SYNC_PURGE_ON	(~SOURCE_SYNC_PURGE_OFF)
 
 struct source_sync_ctx {
 	u16 streams;
@@ -52,6 +55,7 @@ struct source_sync_ctx {
 	u16 input_map[SOURCE_SYNC_CHANNELS_MAX];	/* starts from 1 */
 	u16 output_map[SOURCE_SYNC_CHANNELS_MAX];	/* starts from 1 */
 	u32 connected_pins;
+	u32 purge_flag; /* “1” - purge sink if connected but not associated with a route */
 	u16 active_stream;	/* starts from 1 */
 	u16 switch_in_num;
 	u16 trans_samples;
@@ -76,8 +80,18 @@ struct switch_route_msg {
 	struct route_item route[SOURCE_SYNC_CHANNELS_MAX];
 };
 
+struct srcsync_param_msg {
+	u16 block;
+	u16 offset;
+	u16 param_num;
+	u16 value_h;
+	u16 value_l;
+	u16 pad;
+};
+
 static struct sink_groups_msg __on_dram _sink_groups_msg;
 static struct switch_route_msg __on_dram _switch_route_msg;
+static struct srcsync_param_msg __on_dram _srcsync_param_msg;
 
 static int set_sink_groups(struct kasobj_op *op)
 {
@@ -213,6 +227,39 @@ static void pin_changed(struct kasobj_op *op, int is_sink)
 	}
 }
 
+static int set_purge_flag(struct kasobj_op *op)
+{
+	struct source_sync_ctx *ctx = op->context;
+	int ret, value;
+	struct srcsync_param_msg *msg = &_srcsync_param_msg;
+
+	/* IPC only if operator is instantiated */
+	if (!op->obj.life_cnt)
+		return 0;
+
+	msg->block = 1;
+	msg->offset = 3;
+	msg->param_num = 1;
+	msg->pad = 0;
+
+	if (ctx->purge_flag)
+		value = SOURCE_SYNC_PURGE_ON;
+	else
+		value = SOURCE_SYNC_PURGE_OFF;
+	msg->value_h = (u16)((value >> 8) & 0x0000ffff);
+	msg->value_l = (u16)((value & 0x000000ff) << 8);
+
+	ret = kalimba_operator_message(op->op_id, OPMSG_COMMON_SET_PARAMS,
+		6, (u16 *)msg, NULL, NULL, __kcm_resp);
+	if (ret) {
+		kcm_err("KASOBJ(%s): set purge flag failed(%d)!\r\n",
+			op->obj.name, ret);
+		return -EINVAL;
+	}
+
+	return 0;
+}
+
 static int source_sync_get(struct kasobj_op *op, u16 ctrl_id, u16 value_id)
 {
 	int value;
@@ -226,6 +273,9 @@ static int source_sync_get(struct kasobj_op *op, u16 ctrl_id, u16 value_id)
 	switch (ctrl_id) {
 	case SOURCE_SYNC_CTRL_IDX_ACTIVE_STREAM:
 		value = ctx->active_stream;
+		break;
+	case SOURCE_SYNC_CTRL_IDX_PURGE_FLAG:
+		value = ctx->purge_flag;
 		break;
 	case SOURCE_SYNC_CTRL_IDX_TRANS_SAMPLES:
 		value = ctx->trans_samples;
@@ -258,6 +308,14 @@ static int source_sync_put(struct kasobj_op *op, u16 ctrl_id,
 		set_routes(op);
 		kcm_unlock();
 		break;
+	case SOURCE_SYNC_CTRL_IDX_PURGE_FLAG:
+		if (value != ctx->purge_flag) {
+			kcm_lock();
+			ctx->purge_flag = value;
+			set_purge_flag(op);
+			kcm_unlock();
+		}
+		break;
 	case SOURCE_SYNC_CTRL_IDX_TRANS_SAMPLES:
 		if (value != ctx->trans_samples)
 			ctx->trans_samples = value;
@@ -285,6 +343,7 @@ static int source_sync_init(struct kasobj_op *op)
 
 	op->context = ctx;
 	ctx->trans_samples = 0;
+	ctx->purge_flag = SOURCE_SYNC_PURGE_ON;
 	ctx->sample_rate = op->db->rate;
 	if (op->db->rate == 0) {
 		kcm_err("KASOP(%s): invalid sample rate!\r\n", op->obj.name);
@@ -346,7 +405,7 @@ static int source_sync_create(struct kasobj_op *op,
 	const struct kasobj_param *param)
 {
 	struct source_sync_ctx *ctx = op->context;
-	int idx, out_ch;
+	int idx, out_ch, ret;
 
 	for (idx = 0; idx < SOURCE_SYNC_CHANNELS_MAX; idx++)
 		ctx->output_map[idx] = 0;
@@ -359,7 +418,11 @@ static int source_sync_create(struct kasobj_op *op,
 	}
 	ctx->connected_pins = 0;
 
-	return set_sink_groups(op);
+	ret = set_sink_groups(op);
+	if (ret)
+		return ret;
+
+	return set_purge_flag(op);
 }
 
 static int source_sync_trigger(struct kasobj_op *op, int event)
