@@ -594,6 +594,11 @@ void __on_retain vGotoPowerResetA7( void )
 	vTaskRemoteprocDelete();
 
 	do {
+		PWRC_CLEAR_CLOCK_INITIALIZED_FLAG();
+		PWRC_CLEAR_CLOCK_LATE_INITIALIZED_FLAG();
+		PWRC_CLEAR_DDR_INITIALIZED_FLAG();
+		vDcacheFlush();
+
 		/* enter iobridge protect section */
 		imask = uxIoBridgeLock();
 		vIoBridgeWriteUnsafe(0x3038, 0x49);
@@ -612,24 +617,6 @@ void __on_retain vGotoPowerResetA7( void )
 		vIoBridgeWriteUnsafe(0x306c, 0x2);
 		vIoBridgeUnlock(imask);
 
-		PWRC_CLEAR_CLOCK_INITIALIZED_FLAG();
-		PWRC_CLEAR_CLOCK_LATE_INITIALIZED_FLAG();
-		PWRC_CLEAR_DDR_INITIALIZED_FLAG();
-		vDcacheFlush();
-		/* try to initialize clock, ignore the failed condition */
-		clock_init();
-
-		/* try to initialize ddr, ignore the failed condition */
-		ddr_init();
-
-		/* try to initialize clock late source, ignore the failed condition */
-		clk_src_late_init();
-
-		if (m3_audio_support) {
-			m3_audio_reset = true;
-			audio_init();
-		}
-
 		vUsWait(1000); /* Wait for 1ms for A7 is ready*/
 		/* clkc_check_a7_ready_flags(); */
 		timeout = 0;
@@ -647,6 +634,11 @@ void __on_retain vGotoPowerResetA7( void )
 	 * Debug UART here.
 	 */
 	vUartDeviceReHwInitialize( UART0 );
+
+	if (m3_audio_support) {
+		m3_audio_reset = true;
+		audio_init();
+	}
 
 	SirfDrive3_Init();
 
