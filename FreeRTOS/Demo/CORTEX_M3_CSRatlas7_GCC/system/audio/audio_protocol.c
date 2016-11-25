@@ -51,6 +51,7 @@
 #include <soc_mem.h>
 #include <soc_clkc.h>
 #include <soc_timer.h>
+#include <soc_kas.h>
 #include "iacc.h"
 #include "io.h"
 #include "task.h"
@@ -89,6 +90,7 @@ TaskHandle_t  crash_check_task;
 #define MSG_CTRL_RESP				0x00000015
 #define MSG_CREATE_STREAM			0x00000016
 #define MSG_DESTROY_STREAM			0x00000017
+#define MSG_COREDUMP				0x00000018
 
 #define MSG_NEED_ACK				0x1
 #define MSG_NEED_RSP				0x2
@@ -104,6 +106,127 @@ struct stream_context_t {
 	u32 buff_bytes;
 	u32 period_bytes;
 };
+
+struct coredump_desc_t {
+	u32 base_addr;
+
+	u32 pm_addr;
+	u32 pm_len;
+
+	u32 dm1_addr;
+	u32 dm1_len;
+
+	u32 dm2_addr;
+	u32 dm2_len;
+
+	u32 rm_addr;
+	u32 rm_len;
+
+	u32 kregs_addr;
+	u32 kregs_len;
+};
+
+#define HEADER_SIZE   1024
+
+enum mtype {KAS_PM, KAS_DM1, KAS_DM2, KAS_RM};
+
+static struct kas_mem {
+	enum mtype mem_type;
+	char *mem_name;
+	u32 mem_start;
+	u32 mem_size;
+} kas_memory[] = {
+	{ KAS_PM,  "DC", KAS_PM_SRAM_START_ADDR,  0x10000},
+	{ KAS_DM1, "DD", KAS_DM1_SRAM_START_ADDR, 0x8000},
+	{ KAS_DM2, "DD", KAS_DM2_SRAM_START_ADDR, 0x8000},
+	{ KAS_RM,  "DR", 0x00FFFE00, 0x00200},
+};
+
+char *kregs[] = {
+	"R PC",
+	"R rMAC2",
+	"R rMAC1",
+	"R rMAC0",
+	"R rMAC24",
+	"R R0",
+	"R R1",
+	"R R2",
+	"R R3",
+	"R R4",
+	"R R5",
+	"R R6",
+	"R R7",
+	"R R8",
+	"R R9",
+	"R R10",
+	"R RLINK",
+	"R FLAGS",
+	"R RMACB24",
+	"R I0",
+	"R I1",
+	"R I2",
+	"R I3",
+	"R I4",
+	"R I5",
+	"R I6",
+	"R I7",
+	"R M0",
+	"R M1",
+	"R M2",
+	"R M3",
+	"R L0",
+	"R L1",
+	"R L3",
+	"R L4",
+	"R RUNCLKS",
+	"R NUMINSTRS",
+	"R NUMSTALLS",
+	"R rMACB2",
+	"R rMACB1",
+	"R rMACB0",
+	"R B0",
+	"R B1",
+	"R B4",
+	"R B5",
+	"R FP",
+	"R SP"
+};
+void do_coredump();
+
+/*
+ * stop kalimba
+ */
+static void kerror_stopdsp(void)
+{
+	/* Stop kalimba */
+	SOC_REG(A7DA_KAS_CPU_KEYHOLE_ADDR) = (KAS_DEBUG << 2)
+			| (0x2 << 30);
+	SOC_REG(A7DA_KAS_CPU_KEYHOLE_DATA) = KAS_DEBUG_STOP;
+}
+
+/*
+ * kas dump memory
+ */
+static void kerror_dumpmem(enum mtype mt,
+			u32 start_addr, u32 length, u32 *data)
+{
+	u32 i, addr;
+
+	/* Set address auto incriment mode on every 4 bytes */
+	SOC_REG(A7DA_KAS_CPU_KEYHOLE_MODE) = 4;
+
+	/* Check if the memory type is Program Memory (PM) */
+	if (mt == KAS_PM)
+		addr = start_addr | (0x3 << 30);
+	else
+		addr = (start_addr << 2) | (0x2 << 30);
+
+	SOC_REG(A7DA_KAS_CPU_KEYHOLE_ADDR) = addr;
+
+	for (i = 0; i < length; i++)
+		*(data + i) = SOC_REG(A7DA_KAS_CPU_KEYHOLE_DATA);
+
+}
 
 static struct stream_context_t __on_dram stream_contexts[MAX_STREAMS];
 static void set_dmac_owner(int ch)
@@ -474,6 +597,71 @@ static void __rpmsg_audio_protocol_cb(struct rpmsg_device *rpdev,
 		cmd_result.cmd_result_bytes = (cmd_result.resp[1] + 2) * 2;
 		rpmsg_sendto(rpdev,  &cmd_result, cmd_result.cmd_result_bytes + 8, src);
 	}
+}
+
+void do_coredump()
+{
+	int msg_len = 0;
+	struct coredump_desc_t *coredump_desc;
+
+	/*store head structre at the beginning of coredump pointer*/
+	coredump_desc = (struct coredump_desc_t *)(TO_MCU_IO_DRAM(KAS_COREDUMP_HEAD_ADDR));
+
+	coredump_desc->base_addr = KAS_COREDUMP_POINTER;
+	/*dp to store kas memory data*/
+	coredump_desc->pm_addr = KAS_COUREDUMP_PM_ADDR;
+	coredump_desc->pm_len = KAS_COUREDUMP_PM_SIZE;
+
+	coredump_desc->dm1_addr = KAS_COUREDUMP_DM1_ADDR;
+	coredump_desc->dm1_len = KAS_COUREDUMP_DM1_SIZE;
+
+	coredump_desc->dm2_addr = KAS_COUREDUMP_DM2_ADDR;
+	coredump_desc->dm2_len = KAS_COUREDUMP_DM2_SIZE;
+
+	coredump_desc->rm_addr = KAS_COUREDUMP_RM_ADDR;
+	coredump_desc->rm_len = KAS_COUREDUMP_RM_SIZE;
+
+	coredump_desc->kregs_addr = KAS_COUREDUMP_KREGS_ADDR;
+	coredump_desc->kregs_len = KAS_COUREDUMP_KREGS_SIZE;
+
+	kerror_stopdsp();
+
+	/*dump PM Area*/
+	kerror_dumpmem(kas_memory[0].mem_type,
+			kas_memory[0].mem_start,
+			kas_memory[0].mem_size,
+			(u32 *)(TO_MCU_IO_DRAM(coredump_desc->pm_addr)));
+
+	/*dump DM1 Area*/
+	kerror_dumpmem(kas_memory[1].mem_type,
+			kas_memory[1].mem_start,
+			kas_memory[1].mem_size,
+			(u32 *)(TO_MCU_IO_DRAM(coredump_desc->dm1_addr)));
+
+	/*dump DM2 Area*/
+	kerror_dumpmem(kas_memory[2].mem_type,
+			kas_memory[2].mem_start,
+			kas_memory[2].mem_size,
+			(u32 *)(TO_MCU_IO_DRAM(coredump_desc->dm2_addr)));
+
+	/*dump RM Area*/
+	kerror_dumpmem(kas_memory[3].mem_type,
+			kas_memory[3].mem_start,
+			kas_memory[3].mem_size,
+			(u32 *)(TO_MCU_IO_DRAM(coredump_desc->rm_addr)));
+
+	kerror_dumpmem(KAS_RM, 0xffffc0,
+			ARRAY_SIZE(kregs),
+			(u32 *)(TO_MCU_IO_DRAM(coredump_desc->kregs_addr)));
+
+	/* generate coredump of mem regions */
+	to_linux_msg[0] = MSG_COREDUMP;
+	to_linux_msg[1] = KAS_COREDUMP_HEAD_ADDR;
+	to_linux_msg[2] = KAS_COREDUMP_HEAD_SIZE;
+	msg_len = 3* sizeof(u32);
+
+	if (audio_rpdev)
+		rpmsg_send(audio_rpdev, (void *)to_linux_msg, msg_len);
 }
 
 void stop_all_streams(void)

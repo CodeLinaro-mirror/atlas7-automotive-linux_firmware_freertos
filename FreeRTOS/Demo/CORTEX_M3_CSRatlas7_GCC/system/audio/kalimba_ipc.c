@@ -145,6 +145,7 @@
 			}
 			if (i == 10) {
 				DebugMsg("Ack from DSP timeout: Maybe Kalimba is down\r\n");
+				do_coredump();
 				ret = -EKASCRASH;
 				goto out;
 			}
@@ -216,6 +217,7 @@
  				pdTRUE, IPC_COMM_TIMEOUT) == 0) {
  				xEventGroupClearBits(kalimba_ipc.event_ipc_msg, MSG_IPC_RSP);
  				DebugMsg("RSP from DSP timeout: Maybe Kalimba is down\r\n");
+				do_coredump();
  				ret = -EKASCRASH;
  				goto out;
  		}
