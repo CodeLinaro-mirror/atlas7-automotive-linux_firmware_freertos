@@ -192,7 +192,7 @@ command interpreter running. */
 #endif /* _ENABLE_DEBUG */
 
 #if configINCLUDE_TRACE_RELATED_CLI_COMMANDS == 1
-#define configTRACE_DATA_CUSTOMIZED_ADDR	( 0x0FEC0000 )
+#define configTRACE_DATA_CUSTOMIZED_ADDR	( 0x054C0000 )
 #include "trcKernelPort.h"
 #endif
 

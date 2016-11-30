@@ -259,6 +259,27 @@ void prvSetupHardware( void )
 	/* boost QSPI in independent mode */
 	prvCheckAndBoostIndepMode();
 
+#if (configINCLUDE_TRACE_RELATED_CLI_COMMANDS == 1)
+	/* try to initialize clock, ignore the failed condition */
+	clock_init();
+
+	/* try to initialize ddr, ignore the failed condition */
+	ddr_init();
+
+	/* try to initialize clock late source, ignore the failed condition */
+	clk_src_late_init();
+
+	/* here DRAM is ready, init its section */
+	memcpy(&_dram,(void*)(MEM(PM_ARG_BOOT_ENTRY)+(uint32_t)&_dram_load_offset),(size_t)&_dram_size);
+
+	vTraceInitTraceData();
+
+	/* Start or restart the trace. */
+	vTraceStop();
+	vTraceClear();
+	vTraceStart();
+#endif
+
 	/* IPC need this clk */
 	clkc_enable_vdifm_nocr();
 
@@ -321,7 +342,7 @@ static void prvStartupTask(void *pvParameters)
 	/* M3 will initialize the clock and ddr if not initialized by A7 uboot
 	 * so no need to handshake */
 	/* vHandshakeWithCa7(); */
-
+#if (configINCLUDE_TRACE_RELATED_CLI_COMMANDS == 0)
 	/* try to initialize clock, ignore the failed condition */
 	clock_init();
 
@@ -334,7 +355,7 @@ static void prvStartupTask(void *pvParameters)
 
 	/* here DRAM is ready, init its section */
 	memcpy(&_dram,(void*)(MEM(PM_ARG_BOOT_ENTRY)+(uint32_t)&_dram_load_offset),(size_t)&_dram_size);
-
+#endif /* configINCLUDE_TRACE_RELATED_CLI_COMMANDS */
 	if( (0xFFFFFFFF != uxGetImageAddress(IMAGE_ID_KALIMBA_FW)) &&
 	    (0xFFFFFFFF != uxGetImageAddress(IMAGE_ID_AUDIO_FILE)) )
 		m3_audio_support = true;
@@ -385,10 +406,6 @@ static void prvStartupTask(void *pvParameters)
 void Main( void )
 {
 	uxStartupTime = uxOsGetCurrentTick();
-
-#if configINCLUDE_TRACE_RELATED_CLI_COMMANDS == 1
-	vTraceInitTraceData();
-#endif
 
 	REQUEST_HWLOCK( 0 );
 	PWRC_CLEAR_FREERTOS_VERSION();

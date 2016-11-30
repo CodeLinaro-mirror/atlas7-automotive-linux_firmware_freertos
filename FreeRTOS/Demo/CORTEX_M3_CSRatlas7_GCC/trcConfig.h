@@ -172,7 +172,7 @@
 #define NISR			5
 #define NQueue			10
 #define NSemaphore		10
-#define NMutex			10
+#define NMutex			16
 #define NTimer			2
 #define NEventGroup		2
 

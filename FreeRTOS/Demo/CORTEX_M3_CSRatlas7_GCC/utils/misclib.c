@@ -379,7 +379,7 @@ int strcasecmp(const char *s1, const char *s2)
     return result;
 }
 
-int strncasecmp(const char *s1, const char *s2, int n)
+int strncasecmp (const char *s1, const char *s2, size_t n)
 {
     char    c1, c2;
     int     k = 0;
@@ -401,7 +401,7 @@ int strncasecmp(const char *s1, const char *s2, int n)
     return result;
 }
 
-static char *strpbrk(const char *cs, const char *ct)
+char *strpbrk(const char *cs, const char *ct)
 {
 	const char *sc1, *sc2;
 
