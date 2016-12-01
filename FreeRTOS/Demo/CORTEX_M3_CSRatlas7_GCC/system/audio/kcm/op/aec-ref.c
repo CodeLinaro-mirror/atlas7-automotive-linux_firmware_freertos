@@ -98,7 +98,6 @@ static int aec_ref_put(struct kasobj_op *op, u16 ctrl_id,
 	switch (ctrl_id) {
 	case CVC_2MIC_SWITCH:
 		kcm_enable_2mic_cvc = (bool)value;
-		kcm_err("Tony: 2mic = %d\r\n", kcm_enable_2mic_cvc);
 		break;
 	case CVC_INPUT_PATH:
 		/*
@@ -112,7 +111,6 @@ static int aec_ref_put(struct kasobj_op *op, u16 ctrl_id,
 			return -EINVAL;
 		}
 		kcm_input_path = (int)value;
-		kcm_err("Tony: inputpath = %d\r\n", kcm_input_path);
 		break;
 	default:
 		break;

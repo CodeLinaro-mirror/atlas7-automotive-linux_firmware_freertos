@@ -107,6 +107,7 @@ const struct kasdb_hw hw[] = {
 		.pack_format = kasdb_pack_16,
 		.def_rate = 48000,
 		.bytes_per_ch = 192,
+		.param = 1,    /*force i2s endpoint to slave endpoint*/
 	},
 	{
 		.name = __S("si_usp3"),

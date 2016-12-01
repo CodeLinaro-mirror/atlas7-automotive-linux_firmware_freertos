@@ -121,7 +121,10 @@ static int hw_i2s_config(struct kasobj_hw *hw)
 	hw->ep_handle->read_pointer = 0;
 	hw->ep_handle->write_pointer = 0;
 
-	return sirf_i2s_params_adv(channels, rate, slave, playback);
+	sirf_i2s_params_adv(channels, rate, slave, playback);
+	if (hw->db->param == 1)
+		hw->ep_slave_mode = !hw->db->is_slave;
+	return 0;
 }
 
 static int hw_i2s_start(struct kasobj *obj)
@@ -314,8 +317,7 @@ static int hw_get(struct kasobj *obj, const struct kasobj_param *param)
 	if (hw->rate == 0)
 		hw->rate = param->rate;
 
-
-
+	hw->ep_slave_mode = hw->db->is_slave;
 	/* Allocate audio buffer */
 	hw->buff_bytes = db->bytes_per_ch * hw->channels;
 
@@ -360,7 +362,7 @@ static int hw_get(struct kasobj *obj, const struct kasobj_param *param)
 				1, __kcm_resp);	/* Needs configure? */
 		kalimba_config_endpoint(hw->ep_id[i],
 				ENDPOINT_CONF_CLOCK_MASTER,
-				!db->is_slave, __kcm_resp);
+				!hw->ep_slave_mode, __kcm_resp);/* param2: 0 - slave endpoint; 1 - master endpoint */
 	}
 
 	kcm_debug("HW '%s' created\r\n", obj->name);

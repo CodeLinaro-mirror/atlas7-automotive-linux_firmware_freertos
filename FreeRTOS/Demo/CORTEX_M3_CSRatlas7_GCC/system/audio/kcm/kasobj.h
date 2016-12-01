@@ -122,6 +122,7 @@ struct kasobj_hw {
 	void *buff;
 	size_t buff_bytes;
 	u16 ep_id[8];			/* Depends on channels */
+	int ep_slave_mode;
 };
 #define kasobj_to_hw(pobj)	container_of((pobj), struct kasobj_hw, obj)
 
