@@ -288,6 +288,9 @@ int sirf_i2s_params_adv(int channels, int rate, int slave, int playback)
 	u32 sysclk;
 
 	sysclk = rate * 1024;
+	left_len = 16;
+	frame_len = left_len * 2;
+	bclk_ratio = rate * frame_len;
 
 	sirf_i2s_set_clk_path_div(sysclk * 2);
 
@@ -351,9 +354,6 @@ int sirf_i2s_params_adv(int channels, int rate, int slave, int playback)
 		DebugMsg("%d channels unsupported\n", channels);
 		return -EINVAL;
 	}
-
-	left_len = 16;
-	frame_len = left_len * 2;
 
 	if (!slave) {
 		i2s_ctrl &= ~I2S_SLAVE_MODE;

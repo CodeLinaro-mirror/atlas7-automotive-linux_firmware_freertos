@@ -61,7 +61,7 @@ int kcm_drv_status(void)
 /* Capability implementation list. Created before driver init(). */
 struct _kasop_cap {
 	int cap_id;
-	struct kasop_impl *impl;
+	const struct kasop_impl *impl;
 	CIRCLEQ_ENTRY(_kasop_cap) link;
 };
 
@@ -70,7 +70,7 @@ CIRCLEQ_HEAD(list_impl_head, _kasop_cap);
 static struct list_impl_head _cap_impl_list = CIRCLEQ_HEAD_INITIALIZER(_cap_impl_list);
 
 /* Called before driver init() */
-struct kasop_impl *kcm_find_cap(int cap_id)
+const struct kasop_impl *kcm_find_cap(int cap_id)
 {
 	struct _kasop_cap *cap;
 

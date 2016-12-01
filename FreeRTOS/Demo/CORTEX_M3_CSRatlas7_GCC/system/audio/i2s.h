@@ -35,4 +35,8 @@
 
 void i2s_setup(int channels, int rate, int slave, int playback);
 int sirf_i2s_params_adv(int channels, int rate, int slave, int playback);
+void sirf_i2s_start(int playback);
+void sirf_i2s_stop(int playback);
+void init_sx1506q(void);
+
 #endif /* I2S_H_ */

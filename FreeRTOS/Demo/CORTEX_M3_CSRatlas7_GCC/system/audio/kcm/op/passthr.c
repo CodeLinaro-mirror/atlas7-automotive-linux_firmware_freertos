@@ -51,15 +51,15 @@ struct passthr_ctx {
 	int muted;	/* 1 - muted, 0 - unmuted */
 };
 
-static void set_gain(struct kasobj_op *op)
+static int set_gain(struct kasobj_op *op)
 {
 	struct passthr_ctx *ctx = op->context;
-	short db;
+	u16 db;
 	int ret;
 
 	/* IPC only if operator is instantiated */
 	if (!op->obj.life_cnt)
-		return;
+		return 0;
 
 	if (ctx->muted)
 		db = -32768;	/* Minimal value */
@@ -67,11 +67,15 @@ static void set_gain(struct kasobj_op *op)
 		db = (ctx->gain - MAXV) * 60;
 	ret = kalimba_operator_message(op->op_id, OPERATOR_MSG_SET_PASSTHROUGH_GAIN,
 			1, &db, NULL, NULL, __kcm_resp);
-	if (ret)
+	if (ret) {
 		kcm_err("KASOP(%s): send kalimba IPC failed\r\n", op->obj.name);
+		return -EINVAL;
+	}
+
+	return 0;
 }
 
-static u32 passthr_get(struct kasobj_op *op, u16 ctrl_id, u16 value_id)
+static int passthr_get(struct kasobj_op *op, u16 ctrl_id, u16 value_id)
 {
 	struct passthr_ctx *ctx = op->context;
 	u32 ret;
@@ -85,6 +89,7 @@ static u32 passthr_get(struct kasobj_op *op, u16 ctrl_id, u16 value_id)
 		break;
 	default:
 		kcm_err("KASOP(%s): unknown control ID %d!\r\n", op->obj.name, ctrl_id);
+		ret = -EINVAL;
 		break;
 	}
 
@@ -95,7 +100,7 @@ static int passthr_put(struct kasobj_op *op, u16 ctrl_id,
 		u16 value_id, u32 value)
 {
 	struct passthr_ctx *ctx = op->context;
-	int ret, gain, mute;
+	int ret = 0, gain, mute;
 
 	switch (ctrl_id) {
 	case PASSTHR_CTRL_ID_GAIN:
@@ -105,7 +110,7 @@ static int passthr_put(struct kasobj_op *op, u16 ctrl_id,
 		kcm_lock();
 		ctx->gain = gain;
 		if (!ctx->muted)
-			set_gain(op);
+			ret = set_gain(op);
 		kcm_unlock();
 		break;
 	case PASSTHR_CTRL_ID_MUTE:
@@ -114,12 +119,16 @@ static int passthr_put(struct kasobj_op *op, u16 ctrl_id,
 			break;
 		kcm_lock();
 		ctx->muted = mute;
-		set_gain(op);
+		ret = set_gain(op);
 		kcm_unlock();
+		break;
+	default:
+		kcm_err("KASOP(%s): unknown control ID %d!\r\n", op->obj.name, ctrl_id);
+		ret = -EINVAL;
 		break;
 	}
 
-	return 0;
+	return ret;
 }
 
 static int passthr_init(struct kasobj_op *op)

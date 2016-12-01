@@ -54,13 +54,13 @@ void buffer_init(void)
 struct ep_handler *get_ep_handler(void)
 {
 	int i;
-	u32 handler = NULL;
+	struct ep_handler *handler = NULL;
 
 	xSemaphoreTake(ep_handler_buffer_mutex, portMAX_DELAY);
 	for (i = 0; i < EP_HANDLER_TOTAL_CELL; i++) {
 		if (!__test_bit(i, (volatile unsigned long *)ep_handler_buffer_use_mask)) {
 			__set_bit(i, (volatile unsigned long *)ep_handler_buffer_use_mask);
-			handler = (u32)(KAS_EP_HANDLER_BUFF_MEM_START_ADDR +
+			handler = (struct ep_handler *)(KAS_EP_HANDLER_BUFF_MEM_START_ADDR +
 					i * EP_SIZE - SOC_SYSTEM_MAP + SOC_SYSAHB_DDRAM);
 			break;
 		}
@@ -68,7 +68,7 @@ struct ep_handler *get_ep_handler(void)
 	xSemaphoreGive(ep_handler_buffer_mutex);
 	if (handler == NULL)
 		LOG("Kas Endpoint handler pool is full.\n");
-	return (struct ep_handler *)handler;
+	return handler;
 }
 
 void put_ep_handler(struct ep_handler *handler)

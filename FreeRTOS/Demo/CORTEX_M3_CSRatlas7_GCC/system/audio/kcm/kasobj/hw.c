@@ -48,10 +48,9 @@ static int hw_iacc_config(struct kasobj_hw *hw)
 {
 	int channels = hw->channels;
 	int rate = hw->rate;
-	int slave = hw->db->is_slave;
 	int playback = hw->db->is_sink;
 	int path;
-	u32 addr;
+	u32 *addr;
 
 	if (kcm_input_path)
 		path = kcm_input_path;
@@ -109,7 +108,7 @@ static int hw_i2s_config(struct kasobj_hw *hw)
 	int rate = hw->rate;
 	int slave = (hw->db->is_slave);
 	int playback = hw->db->is_sink;
-	u32 addr;
+	void *addr;
 
 	i2s_setup(channels, rate, slave, playback);
 	if (hw->db->is_sink)
@@ -167,7 +166,7 @@ static int hw_usp_config(struct kasobj_hw *hw)
 	int rate = hw->rate;
 	int slave = hw->db->is_slave;
 	int playback = hw->db->is_sink;
-	u32 addr;
+	void *addr;
 
 	kcm_debug("HW usp port: %d, channels: %d, rate: %d, slave: %d, playback: %d\r\n",
 		ops->port, channels, rate, slave, playback);
@@ -261,7 +260,7 @@ static int hw_init(struct kasobj *obj)
 	}
 
 	hw->param = ops->port;
-	hw->buff = ops->buff_start_addr;
+	hw->buff = (u32 *)ops->buff_start_addr;
 	for (i = 0; i < db->max_channels; i++)
 		hw->ep_id[i] = KCM_INVALID_EP_ID;
 

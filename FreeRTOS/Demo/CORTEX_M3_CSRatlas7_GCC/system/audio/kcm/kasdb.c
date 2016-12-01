@@ -30,11 +30,15 @@
  * IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
 
+#include <memory.h>
 #include "FreeRTOS.h"
 #include "kasobj.h"
 #include "debug.h"
 #include "kasdb-ctrls.h"
 #include "../kalimba.h"
+#include "../i2s.h"
+#include "../usp.h"
+#include "../iacc.h"
 
 #if KCM_SAMPLE_RATE_5512 != 1 << 0 || KCM_SAMPLE_RATE_192000 != 1 << 12
 #error "Rate definition changed in kernel!"
@@ -73,11 +77,11 @@
 #include "db-default/link.c"
 #include "db-default/chain.c"
 
-struct kasobj_hw    __on_dram obj_hw[ARRAY_SIZE(hw)]={0};
-struct kasobj_fe    __on_dram obj_fe[ARRAY_SIZE(fe)]={0};
-struct kasobj_op    __on_dram obj_op[ARRAY_SIZE(op)]={0};
-struct kasobj_link  __on_dram obj_link[ARRAY_SIZE(link)]={0};
-struct kcm_chain    __on_dram obj_chain[ARRAY_SIZE(chain)]={0};
+static struct kasobj_hw    __on_dram obj_hw[ARRAY_SIZE(hw)];
+static struct kasobj_fe    __on_dram obj_fe[ARRAY_SIZE(fe)];
+static struct kasobj_op    __on_dram obj_op[ARRAY_SIZE(op)];
+static struct kasobj_link  __on_dram obj_link[ARRAY_SIZE(link)];
+static struct kcm_chain    __on_dram obj_chain[ARRAY_SIZE(chain)];
 
 void  kasdb_load_database(void)
 {

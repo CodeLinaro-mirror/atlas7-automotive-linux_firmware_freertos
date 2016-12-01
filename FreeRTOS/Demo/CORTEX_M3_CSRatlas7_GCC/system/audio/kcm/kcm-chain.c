@@ -276,7 +276,6 @@ int kcm_init_chain(void)
 
 int kcm_reset_chain(void)
 {
-	int ret;
 	struct kcm_chain *chain;
 
 	/* Reset prepared for each chain */

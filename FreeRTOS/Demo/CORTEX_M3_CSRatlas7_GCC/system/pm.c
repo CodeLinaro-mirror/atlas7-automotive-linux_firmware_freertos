@@ -521,11 +521,6 @@ void __on_retain vGotoPowerSavingMode( uint32_t uxPmLevel )
 
 bool m3_audio_reset = false;
 
-static void m3_audio_termination(void)
-{
-	stop_all_streams();
-}
-
 #if defined(__ATLAS7_STEP_B__) && defined(__M3_LOADER_ENABLE__)
 void __on_retain vGotoPowerResetA7( void )
 {
@@ -541,6 +536,11 @@ void __on_retain vGotoPowerResetA7( void )
 }
 #else
 #define A7_HAND_SHAKE_TIMEOUT 500 /* 500 ms */
+static void m3_audio_termination(void)
+{
+	stop_all_streams();
+}
+
 void __on_retain vGotoPowerResetA7( void )
 {
 	int i;
@@ -549,6 +549,7 @@ void __on_retain vGotoPowerResetA7( void )
 
 	if (m3_audio_support)
 		m3_audio_termination();
+
 #ifndef __ATLAS7_STEP_B__
 
 	SOC_REG(A7DA_CLKC_RSTC_SREFRESN_EN) = 0;

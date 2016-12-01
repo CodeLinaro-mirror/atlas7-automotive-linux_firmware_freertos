@@ -84,9 +84,9 @@ static int fe_get(struct kasobj *obj, const struct kasobj_param *param)
 		return -ENOMEM;
 	}
 	fe->ep_handle->buff_length = param->buffer_bytes/4;
-	fe->ep_handle->buff_addr =  param->ep_handle_pa;
-	fe->ep_handle->read_pointer = 0;
-	fe->ep_handle->write_pointer = 0;
+	fe->ep_handle->buff_addr =  (u32 *)param->ep_handle_pa;
+	fe->ep_handle->read_pointer = NULL;
+	fe->ep_handle->write_pointer = NULL;
 
 	fe_parse_format(param->format, param->channels,
 			&audio_format, &pack_format);
@@ -100,39 +100,39 @@ static int fe_get(struct kasobj *obj, const struct kasobj_param *param)
 		if (ret == -EKASCRASH)
 			kcm_err("FE '%s' err = %d get source error\r\n", obj->name, ret);
 	} else {
-		kalimba_get_sink(ENDPOINT_TYPE_FILE, 0, fe->ep_cnt,
+		ret = kalimba_get_sink(ENDPOINT_TYPE_FILE, 0, fe->ep_cnt,
 				SYSAHB_TO_SYSTEM_MAP((u32)fe->ep_handle), fe->ep_id, __kcm_resp);
 		if (ret == -EKASCRASH)
 				kcm_err("FE '%s' err = %d get sink error\r\n", obj->name, ret);
 	}
 	for (i = 0; i < fe->ep_cnt; i++) {
-		kalimba_config_endpoint(fe->ep_id[i],
+		ret = kalimba_config_endpoint(fe->ep_id[i],
 				ENDPOINT_CONF_AUDIO_SAMPLE_RATE,
 				param->rate, __kcm_resp);
 		if (ret == -EKASCRASH)
 			kcm_err("FE '%s' err = %d sample rate error\r\n", obj->name, ret);
-		kalimba_config_endpoint(fe->ep_id[i],
+		ret = kalimba_config_endpoint(fe->ep_id[i],
 				ENDPOINT_CONF_AUDIO_DATA_FORMAT,
 				audio_format, __kcm_resp);
 		if (ret == -EKASCRASH)
 			kcm_err("FE '%s' err = %d audio data format error\r\n", obj->name, ret);
-		kalimba_config_endpoint(fe->ep_id[i],
+		ret = kalimba_config_endpoint(fe->ep_id[i],
 				ENDPOINT_CONF_DRAM_PACKING_FORMAT,
 				pack_format, __kcm_resp);
 		if (ret == -EKASCRASH)
 			kcm_err("FE '%s' err = %d packing format error\r\n", obj->name, ret);
-		kalimba_config_endpoint(fe->ep_id[i],
+		ret = kalimba_config_endpoint(fe->ep_id[i],
 				ENDPOINT_CONF_INTERLEAVING_MODE,
 				1, __kcm_resp);		/* Needs configure? */
 		if (ret == -EKASCRASH)
 			kcm_err("FE '%s' err = %d interleaveing mode error\r\n", obj->name, ret);
-		kalimba_config_endpoint(fe->ep_id[i],
+		ret = kalimba_config_endpoint(fe->ep_id[i],
 				ENDPOINT_CONF_PERIOD_SIZE,
 				param->period_size, __kcm_resp);
 		if (ret == -EKASCRASH)
 			kcm_err("FE '%s' err = %d period size error\r\n", obj->name, ret);
 		if (!fe->db->playback) {
-			kalimba_config_endpoint(fe->ep_id[i],
+			ret = kalimba_config_endpoint(fe->ep_id[i],
 					ENDPOINT_CONF_CLOCK_MASTER,
 					1, __kcm_resp);	/* Needs configure? */
 			if (ret == -EKASCRASH)

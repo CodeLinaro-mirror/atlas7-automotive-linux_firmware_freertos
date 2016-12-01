@@ -36,29 +36,29 @@
 #include "ctypes.h"
 
 struct ep_handler {
-	u32 buff_addr;
+	u32 *buff_addr;
 	u32 buff_length;
-	u32 read_pointer;
-	u32 write_pointer;
+	u32 *read_pointer;
+	u32 *write_pointer;
 };
 
 #define CHIME_DEV_ID                    15
 
-#define MAX_STREAMS						32
-#define EP_SIZE							128
-#define EP_HANDLER_TOTAL_CELL				64
+#define MAX_STREAMS			32
+#define EP_SIZE				128
+#define EP_HANDLER_TOTAL_CELL		64
 
-#define KAS_DRAM_BASE						0x4FF00000
-#define KAS_DRAM_RESERVED_SIZE			0x200000
+#define KAS_DRAM_BASE			0x4FF00000
+#define KAS_DRAM_RESERVED_SIZE		0x200000
 
-#define KAS_DATA_POINTER				KAS_DRAM_BASE
-#define KAS_DATA_POINTER_SIZE				256
+#define KAS_DATA_POINTER		KAS_DRAM_BASE
+#define KAS_DATA_POINTER_SIZE		256
 
-#define KAS_FW_START_ADDR				(KAS_DATA_POINTER + KAS_DATA_POINTER_SIZE)
-#define KAS_FW_MEM_SIZE					(1 * 1024 * 1024)
-#define KAS_FW_END_ADDR					(KAS_DRAM_BASE + KAS_FW_MEM_SIZE - 1)
+#define KAS_FW_START_ADDR		(KAS_DATA_POINTER + KAS_DATA_POINTER_SIZE)
+#define KAS_FW_MEM_SIZE			(1 * 1024 * 1024)
+#define KAS_FW_END_ADDR			(KAS_DRAM_BASE + KAS_FW_MEM_SIZE - 1)
 
-#define HW_EP_BUFF_SIZE					(4096)
+#define HW_EP_BUFF_SIZE			(4096)
 
 #define KAS_IACC_HW_EP_BUFF_START_ADDR	(KAS_FW_END_ADDR + 1)
 #define KAS_IACC_HW_EP_BUFF_END_ADDR	(KAS_IACC_HW_EP_BUFF_START_ADDR + HW_EP_BUFF_SIZE - 1)
@@ -125,4 +125,5 @@ void stop_stream(u32 stream);
 void start_chime_stream(u32 stream, u32 rate, u32 channels, u32 buff_addr,
 		u32 buff_bytes, u32 period_bytes);
 void stop_chime_stream(u32 stream, u32 channels);
+void do_coredump(void);
 #endif /* AUDIO_PROTOCOL_H_ */

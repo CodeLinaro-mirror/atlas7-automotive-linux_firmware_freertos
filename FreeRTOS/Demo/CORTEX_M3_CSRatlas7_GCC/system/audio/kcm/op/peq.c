@@ -258,7 +258,7 @@ static int peq_get(struct kasobj_op *op, u16 ctrl_id, u16 value_id)
 static int peq_put(struct kasobj_op *op, u16 ctrl_id,
 		u16 value_id, u32 value)
 {
-	int diff = 0, ret;
+	int diff = 0, ret = 0;
 	struct peq_ctx *ctx = op->context;
 
 	if (ctrl_id < 0 || ctrl_id >= PEQ_CONTROL_NUM) {

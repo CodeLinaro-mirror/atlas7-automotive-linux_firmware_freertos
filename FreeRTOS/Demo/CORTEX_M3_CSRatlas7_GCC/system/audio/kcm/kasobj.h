@@ -119,7 +119,7 @@ struct kasobj_hw {
 	int param;			/* USP port: 0~3 */
 	struct ep_handler *ep_handle;
 	u32 ep_handle_pa;
-	void *buff;
+	u32 *buff;
 	size_t buff_bytes;
 	u16 ep_id[8];			/* Depends on channels */
 	int ep_slave_mode;
@@ -141,7 +141,7 @@ struct kasobj_op {
 	struct kasobj obj;
 	const struct kasdb_op *db;
 
-	struct kasop_impl *impl;	/* Operator specific implementation */
+	const struct kasop_impl *impl;	/* Operator specific implementation */
 	void *context;			/* Operator specific context */
 	u16 cap_id;
 	u16 op_id;
@@ -150,7 +150,7 @@ struct kasobj_op {
 	u32 active_sink_pins;		/* Running pins mask */
 	u32 active_source_pins;
 	int (*ctrl_put)(struct kasobj_op *op, u16 ctrl_id, u16 value_id, u32 value);
-	u32 (*ctrl_get)(struct kasobj_op *op, u16 ctrl_id, u16 value_id);
+	int (*ctrl_get)(struct kasobj_op *op, u16 ctrl_id, u16 value_id);
 };
 #define kasobj_to_op(pobj)	container_of((pobj), struct kasobj_op, obj)
 

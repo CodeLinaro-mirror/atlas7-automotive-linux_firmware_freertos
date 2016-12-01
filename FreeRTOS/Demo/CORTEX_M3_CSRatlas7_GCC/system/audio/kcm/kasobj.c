@@ -41,6 +41,7 @@
 #include "ctypes.h"
 #include "queue.h"
 #include "../audio_protocol.h"
+#include "../atlas7-codec.h"
 #include "../iacc.h"
 #include "../i2s.h"
 #include "../usp.h"

@@ -53,24 +53,24 @@
 #define MIXER_MIN_RAMP_SAMPLES 240
 #define MIXER_MAX_RAMP_SAMPLES 480000
 
-#define MAX_STREAMS	3
-#define MIN_STREAMS	2
-#define MAX_CHANNELS	6
-#define MAX_CH_3STREAMS	4
-#define MAX_CH_2STREAMS	6
-#define MIN_DB		(-120)
-#define STEP_DB		1
-#define MAXV		(-MIN_DB / STEP_DB)
-#define DEFV		MAXV   /* May big noise if all streams are 0dB */
+#define MIXER_MAX_STREAMS	3
+#define MIXER_MIN_STREAMS	2
+#define MIXER_MAX_CHANNELS	6
+#define MIXER_MAX_CH_3STREAMS	4
+#define MIXER_MAX_CH_2STREAMS	6
+#define MIXER_MIN_DB		(-120)
+#define MIXER_STEP_DB		1
+#define MIXER_MAXV		(-MIXER_MIN_DB / MIXER_STEP_DB)
+#define MIXER_DEFV		MIXER_MAXV   /* May big noise if all streams are 0dB */
 
 /* Supported pattern upto: 3streams*4channels or 2streams*6channels */
 struct mixer_ctx {
-	int gain[MAX_STREAMS];
-	int muted[MAX_STREAMS];
-	int ramp[2][MAX_STREAMS];	/* 0: for volume, 1: for mute/unmute */
-	int ch_gain[MAX_STREAMS][MAX_CHANNELS];
+	int gain[MIXER_MAX_STREAMS];
+	int muted[MIXER_MAX_STREAMS];
+	int ramp[2][MIXER_MAX_STREAMS];	/* 0: for volume, 1: for mute/unmute */
+	int ch_gain[MIXER_MAX_STREAMS][MIXER_MAX_CHANNELS];
 	u16 streams;
-	u16 channels[MAX_STREAMS];
+	u16 channels[MIXER_MAX_STREAMS];
 	u16 primary_stream;	/* Starts from 1 */
 };
 
@@ -78,7 +78,7 @@ static void set_stream_gain(struct kasobj_op *op, int samples)
 {
 	int i, ret;
 	struct mixer_ctx *ctx = op->context;
-	u16 db[MAX_STREAMS];
+	u16 db[MIXER_MAX_STREAMS];
 	u16 msg_ramp[2];
 
 	if (!op->obj.life_cnt)
@@ -92,7 +92,7 @@ static void set_stream_gain(struct kasobj_op *op, int samples)
 		if (ctx->muted[i])
 			db[i] = -32768;
 		else
-			db[i] = (ctx->gain[i] - MAXV) * 60;
+			db[i] = (ctx->gain[i] - MIXER_MAXV) * 60;
 	}
 	ret = kalimba_operator_message(op->op_id,
 			OPERATOR_MSG_SET_RAMP_NUM_SAMPLES,
@@ -130,7 +130,7 @@ static void set_channel_gain(struct kasobj_op *op, int stream,
 	for (idx = 0; idx < stream; idx++)
 		msg[1] += ctx->channels[idx];
 	msg[1] += channel;
-	msg[2] = (gain - MAXV) * 60;
+	msg[2] = (gain - MIXER_MAXV) * 60;
 
 	ret = kalimba_operator_message(op->op_id,
 		OPERATOR_MSG_SET_RAMP_NUM_SAMPLES,
@@ -353,11 +353,11 @@ static int mixer_init(struct kasobj_op *op)
 	if (st_config & 0xf00) {
 		/* 3 streams */
 		ctx->streams = 3;
-		max = MAX_CH_3STREAMS;
+		max = MIXER_MAX_CH_3STREAMS;
 	} else {
 		/* 2 streams */
 		ctx->streams = 2;
-		max = MAX_CH_2STREAMS;
+		max = MIXER_MAX_CH_2STREAMS;
 	}
 
 	for (st = 0; st < ctx->streams; st++) {
@@ -371,13 +371,13 @@ static int mixer_init(struct kasobj_op *op)
 		st_config >>= 4;
 	}
 
-	for (st = 0; st < MAX_STREAMS; st++) {
-		ctx->gain[st] = DEFV;
+	for (st = 0; st < MIXER_MAX_STREAMS; st++) {
+		ctx->gain[st] = MIXER_DEFV;
 		ctx->muted[st] = 0;
 		ctx->ramp[0][st] = 96000;
 		ctx->ramp[1][st] = 240;
-		for (ch = 0; ch < MAX_CHANNELS; ch++)
-			ctx->ch_gain[st][ch] = DEFV;
+		for (ch = 0; ch < MIXER_MAX_CHANNELS; ch++)
+			ctx->ch_gain[st][ch] = MIXER_DEFV;
 	}
 	if (op->db->rate == 0) {
 		kcm_err("KASOP(%s): invalid sample rate!\r\n", op->obj.name);

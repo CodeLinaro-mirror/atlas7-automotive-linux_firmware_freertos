@@ -191,7 +191,7 @@ char *kregs[] = {
 	"R FP",
 	"R SP"
 };
-void do_coredump();
+void do_coredump(void);
 
 /*
  * stop kalimba
@@ -713,7 +713,8 @@ static void vkalimba_ipc_crash_check_task(void *pvParameters)
 			disable_dmac(3);
 			disable_dmac(9);
 			SOC_REG(A7DA_CLKC_NOC_CLK_IDLEREQ_SET) = BIT2;
-			while (!(SOC_REG(A7DA_CLKC_NOC_CLK_IDLEACK_STATUS) & BIT2));
+			while (!(SOC_REG(A7DA_CLKC_NOC_CLK_IDLEACK_STATUS) & BIT2))
+				;
 			SOC_REG(A7DA_CLKC_RSTC_AUDIO_DMAC3_SW_RST_CLR) = BIT2;
 			vUsWait(1);
 			SOC_REG (A7DA_CLKC_AUDIO_DMAC3_LEAF_CLK_EN_CLR) = BIT2;
@@ -745,12 +746,10 @@ void audio_protocol_init(void)
 	audio_rpdev = rpmsg_create_device("rpmsg-audio",
 			__rpmsg_audio_protocol_cb,
 					0x1234, RPMSG_ADDR_ANY);
-#if 0
 	/* TODO: fix this later */
 	xTaskCreate(vkalimba_ipc_crash_check_task,
 		"kalimba_ipc_crash_check_task", configMINIMAL_STACK_SIZE * 4,
 		NULL, tskIDLE_PRIORITY + 3, &crash_check_task);
-#endif
 }
 
 void audio_protocol_deinit(void)

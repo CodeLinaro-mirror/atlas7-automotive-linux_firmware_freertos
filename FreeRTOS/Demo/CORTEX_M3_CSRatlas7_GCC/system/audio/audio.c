@@ -33,6 +33,8 @@
 #include "kalimba.h"
 #include "kalimba_ipc.h"
 #include "atlas7-codec.h"
+#include "cs42888.h"
+#include "i2s.h"
 #include "buffer.h"
 #include "chime.h"
 #include "kcm/kcm.h"
