@@ -799,7 +799,7 @@ void INT_IPC_TRGT2_INIT0_INTR2_Handler( void )
 	NVIC_DisableIRQ(INT_IPC_TRGT2_INIT0_INTR2_IRQn);
 
 	/* read register to clear the interrupt */
-	uxReg = SOC_REG( A7DA_IPC_TRGT2_INIT1_2 );
+	uxReg = SOC_REG( A7DA_IPC_TRGT2_INIT0_2 );
 
 	/* read power management operation code */
 	uxReg = SOC_REG( PWRC_PM_IPC_OPCODE );
