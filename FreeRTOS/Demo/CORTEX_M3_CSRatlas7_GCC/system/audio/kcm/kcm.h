@@ -105,5 +105,6 @@ int kasop_init_resampler(void);
 int kasop_init_splitter(void);
 int kasop_init_volctrl(void);
 int kasop_init_source_sync(void);
+int kasop_init_chmixer(void);
 
 #endif

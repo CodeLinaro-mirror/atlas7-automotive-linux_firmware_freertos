@@ -146,7 +146,7 @@ static int fe_get(struct kasobj *obj, const struct kasobj_param *param)
 
 static int fe_put(struct kasobj *obj)
 {
-	int i;
+	int i, ret = 0;
 	struct kasobj_fe *fe = kasobj_to_fe(obj);
 
 	if (!obj->life_cnt) {
@@ -161,9 +161,9 @@ static int fe_put(struct kasobj *obj)
 
 	if (fe->ep_id[0] != KCM_INVALID_EP_ID) {
 		if (fe->db->playback)
-			kalimba_close_source_kcm(fe->ep_cnt, fe->ep_id, __kcm_resp);
+			ret = kalimba_close_source_kcm(fe->ep_cnt, fe->ep_id, __kcm_resp);
 		else
-			kalimba_close_sink_kcm(fe->ep_cnt, fe->ep_id, __kcm_resp);
+			ret = kalimba_close_sink_kcm(fe->ep_cnt, fe->ep_id, __kcm_resp);
 	}
 	for (i = 0; i < fe->db->channels_max; i++)
 		fe->ep_id[i] = KCM_INVALID_EP_ID;
@@ -174,7 +174,8 @@ static int fe_put(struct kasobj *obj)
 	fe->ep_handle = NULL;
 
 	kcm_debug("FE '%s' destroyed\r\n", obj->name);
-	return 0;
+
+	return ret;
 }
 
 static u16 fe_get_ep(struct kasobj *obj, unsigned pin, int is_sink)

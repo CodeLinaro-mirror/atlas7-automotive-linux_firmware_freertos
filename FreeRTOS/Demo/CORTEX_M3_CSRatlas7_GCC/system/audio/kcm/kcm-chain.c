@@ -363,7 +363,6 @@ struct kcm_chain *kcm_prepare_chain(const struct kasobj_fe *fe,
 
 	/* Check exclusive chains */
 	kcm_lock();
-
 	CIRCLEQ_FOREACH(chain_ex, &chain->ex_list, link) {
 		if (chain_ex->chain->prepared) {
 			okay = 0;
@@ -374,7 +373,6 @@ struct kcm_chain *kcm_prepare_chain(const struct kasobj_fe *fe,
 	}
 	if (okay)
 		chain->prepared = 1;
-
 	kcm_unlock();
 
 	if (okay) {
@@ -444,18 +442,31 @@ out:
 int kcm_put_chain(struct kcm_chain *chain)
 {
 	struct kcm_chain_obj *chain_obj;
+	int ret;
 
 	kcm_lock();
 
 	/* Link must be first, to disconnect endpoints */
-	CIRCLEQ_FOREACH_REVERSE(chain_obj, &chain->lk_list, link)
-		chain_obj->obj->ops->put(chain_obj->obj);
-	CIRCLEQ_FOREACH_REVERSE(chain_obj, &chain->op_list, link)
-		chain_obj->obj->ops->put(chain_obj->obj);
-	CIRCLEQ_FOREACH_REVERSE(chain_obj, &chain->hw_list, link)
-		chain_obj->obj->ops->put(chain_obj->obj);
-	CIRCLEQ_FOREACH_REVERSE(chain_obj, &chain->fe_list, link)
-		chain_obj->obj->ops->put(chain_obj->obj);
+	CIRCLEQ_FOREACH_REVERSE(chain_obj, &chain->lk_list, link) {
+		ret = chain_obj->obj->ops->put(chain_obj->obj);
+		if (ret)
+			return -EINVAL;
+	}
+	CIRCLEQ_FOREACH_REVERSE(chain_obj, &chain->op_list, link) {
+		ret = chain_obj->obj->ops->put(chain_obj->obj);
+		if (ret)
+			return -EINVAL;
+	}
+	CIRCLEQ_FOREACH_REVERSE(chain_obj, &chain->hw_list, link) {
+		ret = chain_obj->obj->ops->put(chain_obj->obj);
+		if (ret)
+			return -EINVAL;
+	}
+	CIRCLEQ_FOREACH_REVERSE(chain_obj, &chain->fe_list, link) {
+		ret = chain_obj->obj->ops->put(chain_obj->obj);
+		if (ret)
+			return -EINVAL;
+	}
 
 	chain->prepared = 0;
 	kcm_debug("Chain '%s' torn down\r\n", chain->name);
@@ -472,7 +483,7 @@ int kcm_put_chain(struct kcm_chain *chain)
 int __kcm_start_chain_op(struct kcm_chain *chain)
 {
 	struct kcm_chain_obj *chain_obj;
-	int op_cnt = 0;
+	int ret = 0, op_cnt = 0;
 	u16 op_ids[KCM_CHAIN_MAX_OPS];
 
 	CIRCLEQ_FOREACH(chain_obj, &chain->op_list, link) {
@@ -493,16 +504,16 @@ int __kcm_start_chain_op(struct kcm_chain *chain)
 		}
 	}
 	if (op_cnt)
-		kalimba_start_operator_kcm(op_ids, op_cnt, __kcm_resp);
+		ret = kalimba_start_operator_kcm(op_ids, op_cnt, __kcm_resp);
 
-	return 0;
+	return ret;
 }
 
 
 int __kcm_stop_chain_op(struct kcm_chain *chain)
 {
 	struct kcm_chain_obj *chain_obj;
-	int op_cnt = 0;
+	int ret = 0, op_cnt = 0;
 	u16 op_ids[KCM_CHAIN_MAX_OPS];
 
 	CIRCLEQ_FOREACH_REVERSE(chain_obj, &chain->op_list, link) {
@@ -523,62 +534,87 @@ int __kcm_stop_chain_op(struct kcm_chain *chain)
 		}
 	}
 	if (op_cnt)
-		kalimba_stop_operator_kcm(op_ids, op_cnt, __kcm_resp);
-	return 0;
+		ret = kalimba_stop_operator_kcm(op_ids, op_cnt, __kcm_resp);
+
+	return ret;
 }
 
 int __kcm_start_chain_hw(struct kcm_chain *chain)
 {
 	struct kcm_chain_obj *chain_obj;
+	int ret;
 
-	CIRCLEQ_FOREACH(chain_obj, &chain->hw_list, link)
-		chain_obj->obj->ops->start(chain_obj->obj);
+	CIRCLEQ_FOREACH(chain_obj, &chain->hw_list, link) {
+		ret = chain_obj->obj->ops->start(chain_obj->obj);
+		if (ret)
+			return -EINVAL;
+	}
 	return 0;
 }
 
 int __kcm_stop_chain_hw(struct kcm_chain *chain)
 {
 	struct kcm_chain_obj *chain_obj;
+	int ret;
 
-	CIRCLEQ_FOREACH_REVERSE(chain_obj, &chain->hw_list, link)
-		chain_obj->obj->ops->stop(chain_obj->obj);
+	CIRCLEQ_FOREACH_REVERSE(chain_obj, &chain->hw_list, link) {
+		ret = chain_obj->obj->ops->stop(chain_obj->obj);
+		if (ret)
+			return -EINVAL;
+	}
 	return 0;
 }
 
 int __kcm_start_chain_link(struct kcm_chain *chain)
 {
 	struct kcm_chain_obj *chain_obj;
+	int ret;
 
-	CIRCLEQ_FOREACH(chain_obj, &chain->lk_list, link)
-		chain_obj->obj->ops->start(chain_obj->obj);
+	CIRCLEQ_FOREACH(chain_obj, &chain->lk_list, link) {
+		ret = chain_obj->obj->ops->start(chain_obj->obj);
+		if (ret)
+			return -EINVAL;
+	}
 	return 0;
 }
 
 int __kcm_stop_chain_link(struct kcm_chain *chain)
 {
 	struct kcm_chain_obj *chain_obj;
+	int ret;
 
-	CIRCLEQ_FOREACH_REVERSE(chain_obj, &chain->lk_list, link)
-		chain_obj->obj->ops->stop(chain_obj->obj);
+	CIRCLEQ_FOREACH_REVERSE(chain_obj, &chain->lk_list, link) {
+		ret = chain_obj->obj->ops->stop(chain_obj->obj);
+		if (ret)
+			return -EINVAL;
+	}
 	return 0;
 }
 
 int kcm_start_chain(struct kcm_chain *chain)
 {
 	kcm_lock();
-	__kcm_start_chain_link(chain);
-	__kcm_start_chain_hw(chain);
-	__kcm_start_chain_op(chain);
+	if (__kcm_start_chain_link(chain))
+		return -EINVAL;
+	if (__kcm_start_chain_hw(chain))
+		return -EINVAL;
+	if (__kcm_start_chain_op(chain))
+		return -EINVAL;
 	kcm_unlock();
+
 	return 0;
 }
 
 int kcm_stop_chain(struct kcm_chain *chain)
 {
 	kcm_lock();
-	__kcm_stop_chain_link(chain);
-	__kcm_stop_chain_hw(chain);
-	__kcm_stop_chain_op(chain);
+	if (__kcm_stop_chain_link(chain))
+		return -EINVAL;
+	if (__kcm_stop_chain_hw(chain))
+		return -EINVAL;
+	if (__kcm_stop_chain_op(chain))
+		return -EINVAL;
 	kcm_unlock();
+
 	return 0;
 }

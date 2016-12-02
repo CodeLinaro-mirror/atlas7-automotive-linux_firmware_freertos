@@ -91,15 +91,24 @@ TaskHandle_t  crash_check_task;
 #define MSG_CREATE_STREAM			0x00000016
 #define MSG_DESTROY_STREAM			0x00000017
 #define MSG_COREDUMP				0x00000018
+#define MSG_CREATE_STREAM_RESP			0x00000019
+#define MSG_DESTROY_STREAM_RESP			0x0000001A
+#define MSG_START_STREAM_RESP			0x0000001B
+#define MSG_STOP_STREAM_RESP			0x0000001C
 
 #define MSG_NEED_ACK				0x1
 #define MSG_NEED_RSP				0x2
+
+#define MSG_RESP_SUCCESS			0x00
+#define MSG_RESP_ERROR				(~0x00)
 
 struct rpmsg_device *audio_rpdev;
 SemaphoreHandle_t crash_mutex;
 
 struct stream_context_t {
-	bool is_running;
+	bool is_created;
+	bool is_started;
+	struct kasobj_fe *fe;
 	u32 rate;
 	u32 channels;
 	u32 buff_addr;
@@ -262,7 +271,7 @@ static void disable_dmac(int ch)
 	REG_UPDATE_BITS(A7DA_DMAC3_DMA_CH_VALID, BIT(ch), BIT(ch));
 }
 
-void destroy_stream(u32 stream, u32 channels)
+int destroy_stream(u32 stream, u32 channels)
 {
 	struct stream_context_t *stream_context;
 	struct kasobj_fe *obj_fe;
@@ -270,26 +279,25 @@ void destroy_stream(u32 stream, u32 channels)
 	if (stream >= MAX_STREAMS) {
 		DebugMsg("Max support streams range is from 0 to %d, the require stream is %d\n",
 			MAX_STREAMS - 1, stream);
-		return;
+		return -EINVAL;;
 	}
 
 	stream_context = &stream_contexts[stream];
-	if (!stream_context->is_running)
-		return;
+	if (!stream_context->is_created)
+		return 0;
 
-	obj_fe = kcm_find_fe(stream);
-	LOG("Audio: %s(), stream_id = %d, obj_fe = 0x%x\r\n", __func__, stream, obj_fe);
-
+	obj_fe = stream_context->fe;
 	if (obj_fe->running_chain) {
-		LOG("Audio: %s(), chain = 0x%x\r\n", __func__, obj_fe->running_chain);
 		kcm_put_chain(obj_fe->running_chain);
 		obj_fe->running_chain = NULL;
 	}
-	stream_context->is_running = false;
+	stream_context->is_created = false;
+
+	return 0;
 }
 
 static struct kasobj_param __on_dram _stream_kasparam;
-void create_stream(u32 stream, u32 rate, u32 channels, u32 buff_addr,
+int create_stream(u32 stream, u32 rate, u32 channels, u32 buff_addr,
 		u32 buff_bytes, u32 period_bytes)
 {
 	struct kasobj_fe *obj_fe = kcm_find_fe(stream);
@@ -299,27 +307,32 @@ void create_stream(u32 stream, u32 rate, u32 channels, u32 buff_addr,
 	static int init_flag = 0;
 	int ret;
 
+	if (!obj_fe) {
+		DebugMsg("Audio(%s): Find front-end failed\r\n", __func__);
+		return -EINVAL;
+	}
+
 	LOG("Audio: %s(), stream_id = %d, obj_fe = 0x%x, channels = %d, buff_addr = 0x%x, buff_bytes = %d, period_bytes = %d\r\n",
 		__func__, stream, obj_fe, channels, buff_addr, buff_bytes, period_bytes);
 
 	if (stream >= MAX_STREAMS) {
 		DebugMsg("Max support streams range is from 0 to %d, the require stream is %d\n",
 			MAX_STREAMS - 1, stream);
-		return;
+		return -EINVAL;;
 	}
 
-	obj_fe = kcm_find_fe(stream);
 	stream_context = &stream_contexts[stream];
-	if (stream_context->is_running) {
+	stream_context->fe = obj_fe;
+	if (stream_context->is_created) {
 		DebugMsg("Audio: Stream is running/busy, create stream(FE = %s) fialed\r\n", obj_fe->obj.name);
-		return;
+		return -EINVAL;;
 	}
 
 	chain = kcm_prepare_chain(obj_fe, obj_fe->db->playback, channels);
 	if (IS_ERR(chain))
 	{
-		DebugMsg("Audio: %s() error\r\n",__func__);
-		return;
+		DebugMsg("Audio: %s() stream '%s' prepare error\r\n", __func__, obj_fe->obj.name);
+		return -EINVAL;
 	}
 
 	stream_context->rate = rate;
@@ -338,8 +351,8 @@ void create_stream(u32 stream, u32 rate, u32 channels, u32 buff_addr,
 
 	ret = kcm_get_chain(chain, kasparam);
 	if (ret) {
-		DebugMsg("%s kcm_get_chain error \r\n",__func__);
-		return;
+		DebugMsg("Audio: %s() create chain '%s' error \r\n", __func__, chain->name);
+		return -EINVAL;
 	}
 	obj_fe->running_chain = chain;
 
@@ -357,30 +370,72 @@ void create_stream(u32 stream, u32 rate, u32 channels, u32 buff_addr,
 
 		init_flag++;
 	}
-	stream_context->is_running = true;
+	stream_context->is_created = true;
+
+	return 0;
 }
 
-void start_stream(u32 stream)
+int start_stream(u32 stream)
 {
-	struct kasobj_fe *obj_fe = kcm_find_fe(stream);
+	struct kasobj_fe *obj_fe;
+	struct stream_context_t *stream_context;
+	int ret;
 
-	if (!obj_fe) {
-		DebugMsg("Audio(%s): Find front-end failed\r\n", __func__);
+	stream_context = &stream_contexts[stream];
+	if (stream_context->is_started)
+		return 0;
+
+	obj_fe = stream_context->fe;
+	ret = kcm_start_chain(obj_fe->running_chain);
+	if (ret) {
+		DebugMsg("Audio(%s): Start stream '%s' failed\r\n", __func__, obj_fe->obj.name);
+		return -EINVAL;
 	}
-	kcm_start_chain(obj_fe->running_chain);
 	if (obj_fe->db->playback && !obj_fe->db->internal)
 		kalimba_data_produced(obj_fe->ep_id[0]);
+
+	stream_context->is_started = true;
+
+	return 0;
 }
 
-void stop_stream(u32 stream)
+int stop_stream(u32 stream)
 {
-        struct kasobj_fe *obj_fe = kcm_find_fe(stream);
+        struct kasobj_fe *obj_fe;
+	struct stream_context_t *stream_context;
+	int ret;
 
-        if (!obj_fe) {
-                DebugMsg("Audio(%s): Find front-end failed\r\n", __func__);
-        }
-	kcm_stop_chain(obj_fe->running_chain);
+	stream_context = &stream_contexts[stream];
+	if (!stream_context->is_started)
+		return 0;
+
+	obj_fe = stream_context->fe;
+	ret = kcm_stop_chain(obj_fe->running_chain);
+	if(ret) {
+		DebugMsg("Audio(%s): Stop stream '%s' failed\r\n", __func__, obj_fe->obj.name);
+		return -EINVAL;
+	}
+	stream_context->is_started = false;
+
+	return 0;
 }
+
+void stream_send_resp(u32 msg_id, u32 ret)
+{
+	u32 msg[2];
+
+	if (!audio_rpdev) {
+		DebugMsg("Audio IPC: Stream response, rpdev is NULL !\r\n");
+		return;
+	}
+	msg[0] = msg_id;
+	if (ret)
+		msg[1] = MSG_RESP_ERROR;
+	else
+		msg[1] = MSG_RESP_SUCCESS;
+	rpmsg_send(audio_rpdev, (void *)msg, 2 * sizeof(u32));
+}
+
 
 void start_chime_stream(u32 stream, u32 rate, u32 channels, u32 buff_addr,
 		u32 buff_bytes, u32 period_bytes)
@@ -448,21 +503,26 @@ int process_audio_msg(u32 msg_id, void *data, int msg_len, void *resp)
 	u32 need_ack_rsp;
 	u32 dsp_cmd_payload_size;
 	u16 *dsp_cmd_payload;
+	u32 ret;
 
 	xSemaphoreTake(crash_mutex, portMAX_DELAY);
 
 	switch (msg_id) {
 	case MSG_CREATE_STREAM:
-		create_stream(msg[0], msg[1], msg[2], msg[3], msg[4], msg[5]);
+		ret = create_stream(msg[0], msg[1], msg[2], msg[3], msg[4], msg[5]);
+		stream_send_resp(MSG_CREATE_STREAM_RESP, ret);
 		break;
 	case MSG_DESTROY_STREAM:
-		destroy_stream(msg[0], msg[1]);
+		ret = destroy_stream(msg[0], msg[1]);
+		stream_send_resp(MSG_DESTROY_STREAM_RESP, ret);
 		break;
 	case MSG_START_STREAM:
-		start_stream(msg[0]);
+		ret = start_stream(msg[0]);
+		stream_send_resp(MSG_START_STREAM_RESP, ret);
 		break;
 	case MSG_STOP_STREAM:
-		stop_stream(msg[0]);
+		ret = stop_stream(msg[0]);
+		stream_send_resp(MSG_STOP_STREAM_RESP, ret);
 		break;
 	case MSG_OPERATOR_CFG:
 		break;
@@ -669,7 +729,7 @@ void stop_all_streams(void)
 	int i;
 
 	for (i = 0; i < MAX_STREAMS; i++) {
-		if (stream_contexts[i].is_running)
+		if (stream_contexts[i].is_created)
 			stop_stream(i);
 			destroy_stream(i, stream_contexts[i].channels);
 	}
@@ -681,7 +741,7 @@ static void resume_stream(void)
 
 	kcm_reset();
 	for (i = 0; i < MAX_STREAMS; i++) {
-		if (stream_contexts[i].is_running) {
+		if (stream_contexts[i].is_created) {
 			create_stream(i, stream_contexts[i].rate, stream_contexts[i].channels,
 					stream_contexts[i].buff_addr, stream_contexts[i].buff_bytes,
 					stream_contexts[i].period_bytes);

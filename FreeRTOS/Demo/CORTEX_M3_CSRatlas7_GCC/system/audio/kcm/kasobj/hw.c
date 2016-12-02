@@ -339,29 +339,53 @@ static int hw_get(struct kasobj *obj, const struct kasobj_param *param)
 
 	/* Create Endpoints */
 	if (db->is_sink)
-		kalimba_get_sink(ops->ep_type, ops->ep_phy_dev,
+		ret = kalimba_get_sink(ops->ep_type, ops->ep_phy_dev,
 				hw->channels, SYSAHB_TO_SYSTEM_MAP((u32)hw->ep_handle),
 				hw->ep_id, __kcm_resp);
 	else
-		kalimba_get_source(ops->ep_type, ops->ep_phy_dev,
+		ret = kalimba_get_source(ops->ep_type, ops->ep_phy_dev,
 				hw->channels, SYSAHB_TO_SYSTEM_MAP((u32)hw->ep_handle),
 				hw->ep_id, __kcm_resp);
+	if (ret) {
+		kcm_err("KASHW '%s': create endpoint failed\r\n", obj->name);
+		return -EINVAL;
+	}
 	for (i = 0; i < hw->channels; i++) {
-		kalimba_config_endpoint(hw->ep_id[i],
+		ret = kalimba_config_endpoint(hw->ep_id[i],
 				ENDPOINT_CONF_AUDIO_SAMPLE_RATE,
 				hw->rate, __kcm_resp);
-		kalimba_config_endpoint(hw->ep_id[i],
+		if (ret) {
+			kcm_err("KASHW '%s': config sample rate failed\r\n", obj->name);
+			return -EINVAL;
+		}
+		ret = kalimba_config_endpoint(hw->ep_id[i],
 				ENDPOINT_CONF_AUDIO_DATA_FORMAT,
 				db->audio_format, __kcm_resp);
-		kalimba_config_endpoint(hw->ep_id[i],
+		if (ret) {
+			kcm_err("KASHW '%s': config data format failed\r\n", obj->name);
+			return -EINVAL;
+		}
+		ret = kalimba_config_endpoint(hw->ep_id[i],
 				ENDPOINT_CONF_DRAM_PACKING_FORMAT,
 				db->pack_format, __kcm_resp);
-		kalimba_config_endpoint(hw->ep_id[i],
+		if (ret) {
+			kcm_err("KASHW '%s': config packing format failed\r\n", obj->name);
+			return -EINVAL;
+		}
+		ret = kalimba_config_endpoint(hw->ep_id[i],
 				ENDPOINT_CONF_INTERLEAVING_MODE,
 				1, __kcm_resp);	/* Needs configure? */
-		kalimba_config_endpoint(hw->ep_id[i],
+		if (ret) {
+			kcm_err("KASHW '%s': config interleaving mode failed\r\n", obj->name);
+			return -EINVAL;
+		}
+		ret = kalimba_config_endpoint(hw->ep_id[i],
 				ENDPOINT_CONF_CLOCK_MASTER,
 				!hw->ep_slave_mode, __kcm_resp);/* param2: 0 - slave endpoint; 1 - master endpoint */
+		if (ret) {
+			kcm_err("KASHW '%s': config clock master failed\r\n", obj->name);
+			return -EINVAL;
+		}
 	}
 
 	kcm_debug("HW '%s' created\r\n", obj->name);
@@ -370,7 +394,7 @@ static int hw_get(struct kasobj *obj, const struct kasobj_param *param)
 
 static int hw_put(struct kasobj *obj)
 {
-	int i;
+	int i, ret = 0;
 	struct kasobj_hw *hw = kasobj_to_hw(obj);
 	const struct kasdb_hw *db = hw->db;
 
@@ -392,10 +416,10 @@ static int hw_put(struct kasobj *obj)
 
 	if (hw->ep_id[0] != KCM_INVALID_EP_ID) {
 		if (hw->db->is_sink)
-			kalimba_close_sink_kcm(hw->channels, hw->ep_id,
+			ret = kalimba_close_sink_kcm(hw->channels, hw->ep_id,
 					__kcm_resp);
 		else
-			kalimba_close_source_kcm(hw->channels, hw->ep_id,
+			ret = kalimba_close_source_kcm(hw->channels, hw->ep_id,
 					__kcm_resp);
 	}
 	for (i = 0; i < db->max_channels; i++)
@@ -408,7 +432,7 @@ static int hw_put(struct kasobj *obj)
 	hw->ep_handle_pa = 0;
 
 	kcm_debug("HW '%s' destroyed\r\n", obj->name);
-	return 0;
+	return ret;
 }
 
 static u16 hw_get_ep(struct kasobj *obj, unsigned pin, int is_sink)

@@ -70,7 +70,9 @@ static int op_get(struct kasobj *obj, const struct kasobj_param *param)
 		op->cap_id = op->db->cap_id;
 		if (op->impl->prepare)
 			ret = op->impl->prepare(op, param);
-		kalimba_create_operator(op->cap_id, &op->op_id, __kcm_resp);
+		ret = kalimba_create_operator(op->cap_id, &op->op_id, __kcm_resp);
+		if (ret)
+			return -EINVAL;
 		if (op->impl->create)
 			ret = op->impl->create(op, param);
 		kcm_debug("OP '%s' created, id = 0x%X\r\n", obj->name, op->op_id);
@@ -87,6 +89,7 @@ static int op_get(struct kasobj *obj, const struct kasobj_param *param)
 static int op_put(struct kasobj *obj)
 {
 	struct kasobj_op *op = kasobj_to_op(obj);
+	int ret;
 
 	if(!obj->life_cnt) {
 		kcm_err("OP '%s' destroying error, life_cnt is 0\r\n", obj->name);
@@ -97,7 +100,9 @@ static int op_put(struct kasobj *obj)
 			kcm_err("OP '%s' destroyed error, life_cnt is still 0\r\n", obj->name);
 			return -EINVAL;
 		}
-		kalimba_destroy_operator_kcm(&op->op_id, 1, __kcm_resp);
+		ret = kalimba_destroy_operator_kcm(&op->op_id, 1, __kcm_resp);
+		if (ret)
+			return -EINVAL;
 		op->op_id = KCM_INVALID_EP_ID;
 		op->used_sink_pins = op->used_source_pins = 0;
 		op->active_sink_pins = op->active_source_pins = 0;
@@ -144,57 +149,67 @@ static u16 op_get_ep(struct kasobj *obj, unsigned pin, int is_sink)
 	return ep_id;
 }
 
-static void op_put_ep(struct kasobj *obj, unsigned pin, int is_sink)
+static int op_put_ep(struct kasobj *obj, unsigned pin, int is_sink)
 {
 	struct kasobj_op *op = kasobj_to_op(obj);
 
 	if (op->op_id == KCM_INVALID_EP_ID) {
 		kcm_err("OP '%s' destroying endpoint, op_id is invalid\r\n", obj->name);
-		return;
+		return -EINVAL;
 	}
 
 	if (pin >= 32) {
 		kcm_err("OP '%s', to many pins(%d)\r\n", obj->name, pin);
-		return;
+		return -EINVAL;
 	}
 
 	if (is_sink)
 		op->used_sink_pins &= ~BIT(pin);
 	else
 		op->used_source_pins &= ~BIT(pin);
+
+	return 0;
 }
 
-static void op_start_ep(struct kasobj *obj, unsigned pin_mask, int is_sink)
+static int op_start_ep(struct kasobj *obj, unsigned pin_mask, int is_sink)
 {
 	struct kasobj_op *op = kasobj_to_op(obj);
+	int ret = 0;
 
 	if (op->op_id == KCM_INVALID_EP_ID) {
 		kcm_err("OP '%s' starting endpoint, op_id is invalid\r\n", obj->name);
-		return;
+		return -EINVAL;
 	}
 
 	if (is_sink) {
 		op->active_sink_pins |= pin_mask;
-		if ((op->used_sink_pins & pin_mask) != pin_mask)
+		if ((op->used_sink_pins & pin_mask) != pin_mask) {
 			kcm_err("KASOP(%s): sink pins error!\r\n", obj->name);
+			return -EINVAL;
+		}
 	} else {
 		op->active_source_pins |= pin_mask;
-		if ((op->used_source_pins & pin_mask) != pin_mask)
+		if ((op->used_source_pins & pin_mask) != pin_mask) {
 			kcm_err("KASOP(%s): source pins error!\r\n", obj->name);
+			return -EINVAL;
+		}
 	}
 
 	if (op->impl->trigger)
-		op->impl->trigger(op,
+		ret = op->impl->trigger(op,
 			KASOP_MAKE_EVENT(kasop_event_start_ep, is_sink));
+
+	return ret;
 }
 
-static void op_stop_ep(struct kasobj *obj, unsigned pin_mask, int is_sink)
+static int op_stop_ep(struct kasobj *obj, unsigned pin_mask, int is_sink)
 {
 	struct kasobj_op *op = kasobj_to_op(obj);
+	int ret = 0;
 
 	if (op->op_id == KCM_INVALID_EP_ID) {
 		kcm_err("OP '%s' stopping endpint, op_id is invalid\r\n", obj->name);
-		return;
+		return -EINVAL;
 	}
 
 	if (is_sink)
@@ -203,8 +218,10 @@ static void op_stop_ep(struct kasobj *obj, unsigned pin_mask, int is_sink)
 		op->active_source_pins &= ~pin_mask;
 
 	if (op->impl->trigger)
-		op->impl->trigger(op,
+		ret = op->impl->trigger(op,
 			KASOP_MAKE_EVENT(kasop_event_stop_ep, is_sink));
+
+	return ret;
 }
 
 static struct kasobj_ops op_ops = {

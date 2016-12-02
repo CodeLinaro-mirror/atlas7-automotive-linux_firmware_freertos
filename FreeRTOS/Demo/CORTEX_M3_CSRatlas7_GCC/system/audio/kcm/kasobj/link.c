@@ -57,7 +57,7 @@ static int link_init(struct kasobj *obj)
 
 static int link_get(struct kasobj *obj, const struct kasobj_param *param)
 {
-	int i;
+	int i, ret;
 	struct kasobj_link *link = kasobj_to_link(obj);
 	const struct kasdb_link *db = link->db;
 	struct kasobj *source = link->source, *sink = link->sink;
@@ -80,8 +80,12 @@ static int link_get(struct kasobj *obj, const struct kasobj_param *param)
 			return -EINVAL;
 		}
 
-		kalimba_connect_endpoints(source_ep, sink_ep,
+		ret = kalimba_connect_endpoints(source_ep, sink_ep,
 				&link->conn_id[i], __kcm_resp);
+		if (ret) {
+			kcm_err("KASLINK '%s': connecting failed\r\n", obj->name);
+			return -EINVAL;
+		}
 	}
 
 	kcm_debug("LK '%s' connected: '%s'-->'%s', %d channels\r\n",
@@ -91,7 +95,7 @@ static int link_get(struct kasobj *obj, const struct kasobj_param *param)
 
 static int link_put(struct kasobj *obj)
 {
-	int i;
+	int i, ret;
 	struct kasobj_link *link = kasobj_to_link(obj);
 	const struct kasdb_link *db = link->db;
 	struct kasobj *source = link->source, *sink = link->sink;
@@ -111,7 +115,11 @@ static int link_put(struct kasobj *obj)
 		return -EINVAL;
 	}
 
-	kalimba_disconnect_endpoints_kcm(db->channels, link->conn_id, __kcm_resp);
+	ret = kalimba_disconnect_endpoints_kcm(db->channels, link->conn_id, __kcm_resp);
+	if (ret) {
+		kcm_err("KASLINK '%s': disconnecting failed\r\n", obj->name);
+		return -EINVAL;
+	}
 	for (i = 0; i < db->channels; i++)
 		link->conn_id[i] = KCM_INVALID_EP_ID;
 
@@ -129,7 +137,7 @@ static int link_put(struct kasobj *obj)
 
 static int link_start(struct kasobj *obj)
 {
-	int i;
+	int i, ret = 0;
 	struct kasobj_link *link = kasobj_to_link(obj);
 	const struct kasdb_link *db = link->db;
 	struct kasobj *source = link->source, *sink = link->sink;
@@ -149,15 +157,16 @@ static int link_start(struct kasobj *obj)
 	}
 
 	if (source->ops->start_ep)
-		source->ops->start_ep(source, source_pins_mask, 0);
+		ret = source->ops->start_ep(source, source_pins_mask, 0);
 	if (sink->ops->start_ep)
-		sink->ops->start_ep(sink, sink_pins_mask, 1);
-	return 0;
+		ret = sink->ops->start_ep(sink, sink_pins_mask, 1);
+
+	return ret;
 }
 
 static int link_stop(struct kasobj *obj)
 {
-	int i;
+	int i, ret = 0;
 	struct kasobj_link *link = kasobj_to_link(obj);
 	const struct kasdb_link *db = link->db;
 	struct kasobj *source = link->source, *sink = link->sink;
@@ -175,11 +184,11 @@ static int link_stop(struct kasobj *obj)
 
 	if (obj->start_cnt && --obj->start_cnt == 0) {
 		if (source->ops->stop_ep)
-			source->ops->stop_ep(source, source_pins_mask, 0);
+			ret = source->ops->stop_ep(source, source_pins_mask, 0);
 		if (sink->ops->stop_ep)
-			sink->ops->stop_ep(sink, sink_pins_mask, 1);
+			ret = sink->ops->stop_ep(sink, sink_pins_mask, 1);
 	}
-	return 0;
+	return ret;
 }
 
 static struct kasobj_ops link_ops = {

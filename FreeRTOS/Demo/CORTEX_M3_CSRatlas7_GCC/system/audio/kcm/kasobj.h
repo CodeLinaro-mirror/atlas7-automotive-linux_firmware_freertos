@@ -52,9 +52,9 @@ struct kasobj_ops {
 	int (*start)(struct kasobj *obj);
 	int (*stop)(struct kasobj *obj);
 	u16 (*get_ep)(struct kasobj *obj, unsigned pin, int is_sink);
-	void (*put_ep)(struct kasobj *obj, unsigned pin, int is_sink);
-	void (*start_ep)(struct kasobj *obj, unsigned pin_mask, int is_sink);
-	void (*stop_ep)(struct kasobj *obj, unsigned pin_mask, int is_sink);
+	int (*put_ep)(struct kasobj *obj, unsigned pin, int is_sink);
+	int (*start_ep)(struct kasobj *obj, unsigned pin_mask, int is_sink);
+	int (*stop_ep)(struct kasobj *obj, unsigned pin_mask, int is_sink);
 };
 
 /* Only for stream dependent objects (FE, resampler, etc) */
