@@ -84,6 +84,12 @@ int kcm_put_chain(struct kcm_chain *chain);
 int kcm_start_chain(struct kcm_chain *chain);
 int kcm_stop_chain(struct kcm_chain *chain);
 int kcm_reset_chain(void);
+int __kcm_start_chain_hw(struct kcm_chain *chain);
+int __kcm_start_chain_link(struct kcm_chain *chain);
+int __kcm_start_chain_op(struct kcm_chain *chain);
+int __kcm_stop_chain_hw(struct kcm_chain *chain);
+int __kcm_stop_chain_link(struct kcm_chain *chain);
+int __kcm_stop_chain_op(struct kcm_chain *chain);
 
 void kcm_lock(void);
 void kcm_unlock(void);

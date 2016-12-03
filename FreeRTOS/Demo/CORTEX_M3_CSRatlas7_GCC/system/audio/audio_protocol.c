@@ -275,6 +275,7 @@ int destroy_stream(u32 stream, u32 channels)
 {
 	struct stream_context_t *stream_context;
 	struct kasobj_fe *obj_fe;
+	int ret;
 
 	if (stream >= MAX_STREAMS) {
 		DebugMsg("Max support streams range is from 0 to %d, the require stream is %d\n",
@@ -288,9 +289,27 @@ int destroy_stream(u32 stream, u32 channels)
 
 	obj_fe = stream_context->fe;
 	if (obj_fe->running_chain) {
-		kcm_put_chain(obj_fe->running_chain);
+		ret = __kcm_stop_chain_link(obj_fe->running_chain);
+		if (ret) {
+			DebugMsg("Audio: %s() stream '%s' stop LINK error\r\n",
+				__func__, obj_fe->obj.name);
+			return -EINVAL;
+		}
+		ret = __kcm_stop_chain_op(obj_fe->running_chain);
+		if (ret) {
+			DebugMsg("Audio: %s() stream '%s' stop OP error\r\n",
+				__func__, obj_fe->obj.name);
+			return -EINVAL;
+		}
+		ret = kcm_put_chain(obj_fe->running_chain);
+		if (ret) {
+			DebugMsg("Audio: %s() stream '%s' destroy error\r\n",
+				__func__, obj_fe->obj.name);
+			return -EINVAL;
+		}
 		obj_fe->running_chain = NULL;
 	}
+	stream_context->is_started = false;
 	stream_context->is_created = false;
 
 	return 0;
@@ -382,14 +401,26 @@ int start_stream(u32 stream)
 	int ret;
 
 	stream_context = &stream_contexts[stream];
-	if (stream_context->is_started)
-		return 0;
-
 	obj_fe = stream_context->fe;
-	ret = kcm_start_chain(obj_fe->running_chain);
+	ret = __kcm_start_chain_hw(obj_fe->running_chain);
 	if (ret) {
-		DebugMsg("Audio(%s): Start stream '%s' failed\r\n", __func__, obj_fe->obj.name);
+		DebugMsg("Audio: %s() stream '%s' start HW error\r\n",
+			__func__, obj_fe->obj.name);
 		return -EINVAL;
+	}
+	if (!stream_context->is_started) {
+		ret = __kcm_start_chain_link(obj_fe->running_chain);
+		if (ret) {
+			DebugMsg("Audio: %s() stream '%s' start LINK error\r\n",
+				__func__, obj_fe->obj.name);
+			return -EINVAL;
+		}
+		ret = __kcm_start_chain_op(obj_fe->running_chain);
+		if (ret) {
+			DebugMsg("Audio: %s() stream '%s' start OP error\r\n",
+				__func__, obj_fe->obj.name);
+			return -EINVAL;
+		}
 	}
 	if (obj_fe->db->playback && !obj_fe->db->internal)
 		kalimba_data_produced(obj_fe->ep_id[0]);
@@ -401,21 +432,18 @@ int start_stream(u32 stream)
 
 int stop_stream(u32 stream)
 {
-        struct kasobj_fe *obj_fe;
+	struct kasobj_fe *obj_fe;
 	struct stream_context_t *stream_context;
 	int ret;
 
 	stream_context = &stream_contexts[stream];
-	if (!stream_context->is_started)
-		return 0;
-
 	obj_fe = stream_context->fe;
-	ret = kcm_stop_chain(obj_fe->running_chain);
-	if(ret) {
-		DebugMsg("Audio(%s): Stop stream '%s' failed\r\n", __func__, obj_fe->obj.name);
+	ret = __kcm_stop_chain_hw(obj_fe->running_chain);
+	if (ret) {
+		DebugMsg("Audio: %s() stream '%s' stop HW error\r\n",
+			__func__, obj_fe->obj.name);
 		return -EINVAL;
 	}
-	stream_context->is_started = false;
 
 	return 0;
 }
