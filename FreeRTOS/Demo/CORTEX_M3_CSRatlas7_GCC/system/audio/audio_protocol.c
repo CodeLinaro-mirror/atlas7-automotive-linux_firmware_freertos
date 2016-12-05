@@ -250,6 +250,7 @@ static void set_dmac_owner(int ch)
 				3 << ((ch - 10) * 3));
 }
 
+#ifdef KALIMBA_IPC_CRASH_CHECK
 static void clear_dmac_owner(int ch)
 {
 	if (ch > 15)
@@ -270,6 +271,7 @@ static void disable_dmac(int ch)
 	REG_UPDATE_BITS(A7DA_DMAC3_DMA_CH_INT, BIT(ch), BIT(ch));
 	REG_UPDATE_BITS(A7DA_DMAC3_DMA_CH_VALID, BIT(ch), BIT(ch));
 }
+#endif	/* KALIMBA_IPC_CRASH_CHECK */
 
 int destroy_stream(u32 stream, u32 channels)
 {
@@ -763,6 +765,7 @@ void stop_all_streams(void)
 	}
 }
 
+#ifdef KALIMBA_IPC_CRASH_CHECK
 static void resume_stream(void)
 {
 	int i;
@@ -819,6 +822,7 @@ static void vkalimba_ipc_crash_check_task(void *pvParameters)
 		vTaskDelay(100);
 	}
 }
+#endif	/* KALIMBA_IPC_CRASH_CHECK */
 
 void audio_protocol_pre_init(void)
 {
@@ -834,10 +838,15 @@ void audio_protocol_init(void)
 	audio_rpdev = rpmsg_create_device("rpmsg-audio",
 			__rpmsg_audio_protocol_cb,
 					0x1234, RPMSG_ADDR_ANY);
+#ifdef KALIMBA_IPC_CRASH_CHECK
 	/* TODO: fix this later */
-	xTaskCreate(vkalimba_ipc_crash_check_task,
-		"kalimba_ipc_crash_check_task", configMINIMAL_STACK_SIZE * 4,
-		NULL, tskIDLE_PRIORITY + 3, &crash_check_task);
+	if (m3_audio_reset)
+		m3_audio_reset = false;
+	else
+		xTaskCreate(vkalimba_ipc_crash_check_task,
+			"kalimba_ipc_crash_check_task", configMINIMAL_STACK_SIZE * 4,
+			NULL, tskIDLE_PRIORITY + 3, &crash_check_task);
+#endif /* KALIMBA_IPC_CRASH_CHECK */
 }
 
 void audio_protocol_deinit(void)
