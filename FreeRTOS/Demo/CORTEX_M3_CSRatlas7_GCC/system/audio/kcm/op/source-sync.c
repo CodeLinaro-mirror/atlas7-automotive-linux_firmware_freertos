@@ -302,7 +302,7 @@ static int source_sync_put(struct kasobj_op *op, u16 ctrl_id,
 	switch (ctrl_id) {
 	case SOURCE_SYNC_CTRL_IDX_ACTIVE_STREAM:
 		if (value < 1)
-			return -EINVAL;
+			return 0;
 		kcm_lock();
 		change_active_stream(op, value);
 		set_routes(op);
